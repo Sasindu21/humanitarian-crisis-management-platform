@@ -1,0 +1,61 @@
+
+# =====================================
+# Humanitarian Crisis Management Platform
+# Git Ignore Configuration
+# =====================================
+
+# React / Node.js
+node_modules/
+dist/
+build/
+coverage/
+.npm/
+*.tsbuildinfo
+
+# ASP.NET Core / C#
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+
+# Local application settings
+appsettings.Development.json
+appsettings.Local.json
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+secrets.json
+
+# SQL Server database files
+*.mdf
+*.ndf
+*.ldf
+*.bak
+*.trn
+
+# Python / AI
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files and logs
+*.log
+*.tmp
+*.temp
+
+# IDE temporary files
+*.swp
+*.swo
