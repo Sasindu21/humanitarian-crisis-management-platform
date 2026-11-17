@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './App.css'
+import { authenticatedFetch } from './AuthGateway.jsx'
 
 const API_URL = '/api/crisis-reports'
 
@@ -110,7 +111,7 @@ function ReportTable({ reports, onEdit, onDelete, deletingId }) {
   )
 }
 
-function App() {
+function App({ user, onLogout }) {
   const [page, setPage] = useState('dashboard')
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
@@ -128,7 +129,7 @@ function App() {
     setApiError('')
 
     try {
-      const response = await fetch(API_URL)
+      const response = await authenticatedFetch(API_URL)
 
       if (!response.ok) {
         throw new Error(await getApiError(response))
@@ -154,7 +155,7 @@ useEffect(() => {
 
   async function fetchInitialReports() {
     try {
-      const response = await fetch(API_URL)
+      const response = await authenticatedFetch(API_URL)
 
       if (!response.ok) {
         throw new Error(await getApiError(response))
@@ -277,7 +278,7 @@ useEffect(() => {
 
     try {
       const isEditing = editingId !== null
-      const response = await fetch(
+      const response = await authenticatedFetch(
         isEditing ? `${API_URL}/${editingId}` : API_URL,
         {
           method: isEditing ? 'PUT' : 'POST',
@@ -317,7 +318,7 @@ useEffect(() => {
     setNotice('')
 
     try {
-      const response = await fetch(`${API_URL}/${report.id}`, {
+      const response = await authenticatedFetch(`${API_URL}/${report.id}`, {
         method: 'DELETE',
       })
 
@@ -350,6 +351,7 @@ useEffect(() => {
         </div>
 
         <p className="nav-label">WORKSPACE</p>
+        <div className="signed-in-user" aria-label="Signed in user"><strong>{user?.fullName || user?.email || 'User'}</strong><small>{Array.isArray(user?.roles) ? user.roles.join(' · ') : 'Viewer'}</small></div>
 
         <nav aria-label="Main navigation" className="navigation">
           <button
@@ -399,6 +401,7 @@ useEffect(() => {
           </div>
 
           <div className="header-actions">
+            <button type="button" className="outline-button" onClick={onLogout}>Log out</button>
             <button
               type="button"
               className="outline-button"
@@ -691,3 +694,4 @@ useEffect(() => {
 }
 
 export default App
+
