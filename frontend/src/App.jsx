@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './App.css'
 import { authenticatedFetch } from './authApi.js'
+import RequestsPage from './RequestsPage.jsx'
 
 const API_URL = '/api/crisis-reports'
 
@@ -369,6 +370,13 @@ useEffect(() => {
           </button>
 
           <button
+            className={`nav-link ${page === 'requests' ? 'active' : ''}`}
+            onClick={() => setPage('requests')}
+          >
+            <span>✚</span> Assistance Requests
+          </button>
+
+          <button
             className={`nav-link ${page === 'form' ? 'active' : ''}`}
             onClick={openCreate}
           >
@@ -394,7 +402,9 @@ useEffect(() => {
                 ? 'Overview Dashboard'
                 : page === 'reports'
                   ? 'Crisis Reports'
-                  : editingId !== null
+                  : page === 'requests'
+                    ? 'Assistance Requests'
+                    : editingId !== null
                     ? 'Edit Crisis Report'
                     : 'Submit Crisis Report'}
             </h1>
@@ -551,6 +561,8 @@ useEffect(() => {
               )}
             </section>
           )}
+
+          {page === 'requests' && <RequestsPage crisisReports={reports} />}
 
           {page === 'form' && (
             <section className="panel form-panel">
