@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace HumanitarianCrisis.Api.Demo;
 
@@ -43,7 +42,7 @@ internal static class TriageDemo
                 return Results.BadRequest(new { message = "Choose a request type, enter a location and at least 10 characters of description, and enter 1–100,000 affected people." });
 
             var request = new Case(Guid.NewGuid(), input.Category!, location, description, input.People,
-                DateTimeOffset.UtcNow, Assess(input.Category!, description, input.People), []);
+                DateTimeOffset.UtcNow, TriageAssessment.Assess(input.Category!, description, input.People), []);
             lock (gate) Save([request, .. rows]);
             return Results.Json(request, statusCode: StatusCodes.Status201Created);
         });
@@ -80,41 +79,10 @@ internal static class TriageDemo
         });
     }
 
-    private static Assessment Assess(string category, string description, int people)
-    {
-        var rules = new (string Pattern, int Points, string Reason)[]
-        {
-            (@"\b(trapped|drowning|unconscious|cannot breathe|not breathing|severe bleeding|life threatening)\b",
-                80, "The description mentions a potentially immediate threat to life."),
-            (@"\b(rising water|building collapse|landslide|washed away|rapid flooding)\b",
-                30, "The description mentions an active hazard."),
-            (@"\b(no drinking water|no clean water|no food|out of medication|without shelter)\b",
-                25, "The description mentions a lack of essential supplies or shelter.")
-        };
-        var score = category == "Rescue" ? 45 : category == "Medicine" ? 30 : 15;
-        var reasons = new List<string> { $"Request type: {category}." };
-        var matches = 0;
-        foreach (var rule in rules)
-        {
-            if (!Regex.IsMatch(description, rule.Pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
-                continue;
-            score += rule.Points;
-            reasons.Add(rule.Reason);
-            matches++;
-        }
-        if (people >= 20)
-        {
-            score += people >= 100 ? 20 : 10;
-            reasons.Add($"The request reports {people} affected people.");
-        }
-        var priority = score >= 80 ? "Critical" : score >= 45 ? "High" : score >= 25 ? "Medium" : "Low";
-        var confidence = matches >= 2 ? "Strong signals" : matches == 1 ? "Some signals" : "Limited signals";
-        return new Assessment(priority, Math.Min(100, score), confidence, reasons.ToArray(), "rules-v1");
-    }
-
     internal sealed record Submission(string? Category, string? Location, string? Description, int People);
     internal sealed record ReviewInput(string? Action, string? Priority, string? Note);
-    internal sealed record Assessment(string Priority, int Score, string Confidence, string[] Reasons, string Method);
+    internal sealed record Assessment(string Priority, int Score, string Confidence, string[] Reasons,
+        string Method, bool NeedsVerification = false);
     internal sealed record Review(string Action, string? Priority, string Note, string Reviewer, DateTimeOffset At);
     internal sealed record Case(Guid Id, string Category, string Location, string Description, int People,
         DateTimeOffset SubmittedAt, Assessment Recommendation, Review[] Reviews);

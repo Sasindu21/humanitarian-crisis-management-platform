@@ -77,6 +77,9 @@ function renderReview(item) {
   assessment.append(element("h3", "AI recommendation"), badge(suggestion.priority),
     element("p", "Score " + suggestion.score + "/100 · " + suggestion.confidence, "muted"),
     reasons, element("p", "Rule-based assessment of English text. Requires coordinator review.", "muted"));
+  if (suggestion.needsVerification) {
+    assessment.append(element("p", "Verify the reported circumstances before deciding.", "decision"));
+  }
   detail.append(assessment);
 
   if (!isFinal(item)) {
