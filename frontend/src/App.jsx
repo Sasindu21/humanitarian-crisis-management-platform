@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './App.css'
-import { authenticatedFetch } from './AuthGateway.jsx'
+import { authenticatedFetch } from './authApi.js'
 
 const API_URL = '/api/crisis-reports'
 
