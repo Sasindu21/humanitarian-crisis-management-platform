@@ -1,5 +1,6 @@
 
 using HumanitarianCrisis.Api.Data;
+using HumanitarianCrisis.Api.Demo;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,6 +20,13 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 var app = builder.Build();
 
+if (app.Configuration.GetValue<bool>("DemoMode"))
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+    app.MapTriageDemo();
+}
+
 // Configure OpenAPI and Swagger UI
 if (app.Environment.IsDevelopment())
 {
@@ -35,7 +43,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+if (!app.Configuration.GetValue<bool>("DemoMode"))
+    app.UseHttpsRedirection();
 
 app.UseAuthorization();
 

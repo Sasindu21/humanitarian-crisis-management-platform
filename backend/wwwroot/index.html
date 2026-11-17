@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HUMANAID | Crisis Operations</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="dashboard.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="brand"><span class="mark">+</span><span>HUMANAID<small>Crisis Operations</small></span></div><span class="mode">● Local demo</span></header>
+  <main>
+    <section class="hero">
+      <div><p class="eyebrow">EMERGENCY COORDINATION</p><h1>Assistance triage</h1><p>Submit a request, review its AI recommendation, and record a coordinator decision.</p></div>
+      <button type="button" id="sample" class="secondary">Load sample request</button>
+    </section>
+    <div class="metrics">
+      <div><span>Requests</span><strong id="total">0</strong></div>
+      <div><span>Awaiting review</span><strong id="pending">0</strong></div>
+      <div><span>Critical suggestions</span><strong id="critical">0</strong></div>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div class="columns">
+      <section class="panel">
+        <h2>Submit a request</h2>
+        <form id="request">
+          <div class="fields">
+            <label>Request type<select name="category"><option>Water</option><option>Food</option><option>Medicine</option><option>Shelter</option><option>Rescue</option></select></label>
+            <label>Affected people<input name="people" type="number" min="1" max="100000" value="1" required></label>
+          </div>
+          <label>Location<input name="location" maxlength="120" placeholder="e.g. Kalutara" required></label>
+          <label>Description<textarea name="description" minlength="10" maxlength="2000" rows="5" placeholder="Describe the immediate needs or risks in English." required></textarea></label>
+          <button>Submit and assess</button>
+        </form>
+        <h2 class="queue-title">Request queue</h2>
+        <div id="queue"></div>
+      </section>
+      <section class="panel" id="review" aria-labelledby="review-title">
+        <h2 id="review-title">Coordinator review</h2>
+        <div id="detail"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
