@@ -1,42 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import App from './App.jsx'
 import './AuthGateway.css'
 
-const STORAGE_KEY = 'humanaid.session'
-
-function getStoredSession() {
-  try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
-    const session = JSON.parse(raw)
-    if (!session?.accessToken || !session?.user) return null
-    const payload = JSON.parse(atob(session.accessToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
-    if (!payload.exp || payload.exp * 1000 <= Date.now()) {
-      sessionStorage.removeItem(STORAGE_KEY)
-      return null
-    }
-    return session
-  } catch {
-    sessionStorage.removeItem(STORAGE_KEY)
-    return null
-  }
-}
-
-export function getAccessToken() {
-  return getStoredSession()?.accessToken ?? null
-}
-
-export async function authenticatedFetch(url, options = {}) {
-  const token = getAccessToken()
-  const headers = new Headers(options.headers || {})
-  if (token) headers.set('Authorization', `Bearer ${token}`)
-  const response = await fetch(url, { ...options, headers })
-  if (response.status === 401 && token) {
-    sessionStorage.removeItem(STORAGE_KEY)
-    window.dispatchEvent(new Event('humanaid:session-expired'))
-  }
-  return response
-}
+import { clearSession, getStoredSession, saveSession } from './authApi.js'
 
 async function getErrorMessage(response) {
   const payload = await response.json().catch(() => null)
@@ -55,15 +21,19 @@ export default function AuthGateway() {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
 
-  // A 401 response removes the session; the next render returns the login screen.
   const [sessionExpired, setSessionExpired] = useState(false)
-  if (session && !getStoredSession() && !sessionExpired) {
-    setSessionExpired(true)
-    setSession(null)
-  }
+
+  useEffect(() => {
+    function handleExpiration() {
+      setSession(null)
+      setSessionExpired(true)
+    }
+    window.addEventListener('humanaid:session-expired', handleExpiration)
+    return () => window.removeEventListener('humanaid:session-expired', handleExpiration)
+  }, [])
 
   function logout() {
-    sessionStorage.removeItem(STORAGE_KEY)
+    clearSession()
     setSession(null)
     setSessionExpired(false)
     setForm({ fullName: '', email: '', password: '' })
@@ -97,7 +67,7 @@ export default function AuthGateway() {
       }
       if (!body?.accessToken || !body?.user) throw new Error('Login response was missing the access token or user.')
       const nextSession = { accessToken: body.accessToken, user: body.user }
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession))
+      saveSession(nextSession)
       setSession(nextSession)
       setSessionExpired(false)
       setForm((previous) => ({ ...previous, password: '' }))
