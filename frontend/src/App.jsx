@@ -1,10 +1,42 @@
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
+import './OperationsTheme.css'
 import { authenticatedFetch } from './authApi.js'
+import { formatSqlDate } from './sqlDate.js'
+import { getWorkspaceAccess } from './workspaceAccess.js'
 import RequestsPage from './RequestsPage.jsx'
+import InventoryPage from './InventoryPage.jsx'
+import AlertsPage from './AlertsPage.jsx'
+import AiReviewPage from './AiReviewPage.jsx'
+import OperationsDashboard from './OperationsDashboard.jsx'
+import SheltersPage from './SheltersPage.jsx'
+import VolunteersPage from './VolunteersPage.jsx'
+import OrganizationsPage from './OrganizationsPage.jsx'
+import TriagePage from './TriagePage.jsx'
+import AllocationsPage from './AllocationsPage.jsx'
+import NotificationsPanel from './NotificationsPanel.jsx'
+import StaffRolesPage from './StaffRolesPage.jsx'
 
 const API_URL = '/api/crisis-reports'
+const LocationPage = lazy(() => import('./LocationPage.jsx'))
+
+const pages = {
+  dashboard: { title: 'Dashboard', icon: '▦' },
+  reports: { title: 'Crisis reports', icon: '☷' },
+  requests: { title: 'Assistance requests', icon: '✚' },
+  inventory: { title: 'Resource inventory', icon: '▤', staffOnly: true },
+  shelters: { title: 'Shelters', icon: '⌂' },
+  volunteers: { title: 'Volunteers', icon: '♧' },
+  organizations: { title: 'Organizations & donations', icon: '◇' },
+  directory: { title: 'Location directory', icon: '≡' },
+  map: { title: 'Sri Lanka map', icon: '◎' },
+  alerts: { title: 'Alerts', icon: '△' },
+  triage: { title: 'AI triage review', icon: '◈', staffOnly: true },
+  allocations: { title: 'Resource allocations', icon: '▥', staffOnly: true },
+  roles: { title: 'Assign roles', icon: '⌑', adminOnly: true },
+  ai: { title: 'AI training demo', icon: '◇', staffOnly: true, demoOnly: true },
+}
 
 const emptyForm = {
   title: '',
@@ -20,24 +52,23 @@ const crisisTypes = [
   'Cyclone', 'Drought', 'Other',
 ]
 
-function formatDate(value) {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleString('en-LK', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      })
-}
-
 async function getApiError(response) {
   const body = await response.json().catch(() => null)
+  const validation = Object.values(body?.errors || {}).flat().join(' ')
+  if (validation) return validation
   return body?.message || body?.title ||
     `Request failed with status ${response.status}`
 }
 
-function ReportTable({ reports, onEdit, onDelete, deletingId }) {
+async function fetchReportList(signal) {
+  const response = await authenticatedFetch(API_URL, { signal })
+  if (!response.ok) throw new Error(await getApiError(response))
+  const data = await response.json()
+  if (!Array.isArray(data)) throw new Error('Unexpected crisis report response.')
+  return data
+}
+
+function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
   if (reports.length === 0) {
     return (
       <div className="empty-state">
@@ -58,7 +89,7 @@ function ReportTable({ reports, onEdit, onDelete, deletingId }) {
             <th>Severity</th>
             <th>Status</th>
             <th>Affected</th>
-            <th>Actions</th>
+            {canManage && <th>Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -70,7 +101,7 @@ function ReportTable({ reports, onEdit, onDelete, deletingId }) {
                   #{report.id} · {report.crisisType}
                 </div>
                 <div className="report-meta">
-                  {formatDate(report.reportedAt)}
+                  {formatSqlDate(report.reportedAt)}
                 </div>
               </td>
               <td>{report.location}</td>
@@ -85,7 +116,7 @@ function ReportTable({ reports, onEdit, onDelete, deletingId }) {
                 </span>
               </td>
               <td>{Number(report.affectedPeople || 0).toLocaleString()}</td>
-              <td>
+              {canManage && <td>
                 <div className="table-actions">
                   <button
                     type="button"
@@ -103,7 +134,7 @@ function ReportTable({ reports, onEdit, onDelete, deletingId }) {
                     {deletingId === report.id ? 'Deleting...' : 'Delete'}
                   </button>
                 </div>
-              </td>
+              </td>}
             </tr>
           ))}
         </tbody>
@@ -113,7 +144,10 @@ function ReportTable({ reports, onEdit, onDelete, deletingId }) {
 }
 
 function App({ user, onLogout }) {
+  const { role, canCoordinate, title } = getWorkspaceAccess(user?.roles)
+  const showDemo = import.meta.env.DEV && import.meta.env.VITE_HUMANAID_TRIAGE_DEMO === 'true'
   const [page, setPage] = useState('dashboard')
+  const [menuOpen, setMenuOpen] = useState(false)
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
   const [apiError, setApiError] = useState('')
@@ -124,73 +158,48 @@ function App({ user, onLogout }) {
   const [editingId, setEditingId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
+  const reportRequest = useRef(null)
+  const heading = useRef(null)
 
-  const loadReports = useCallback(async () => {
-    setLoading(true)
-    setApiError('')
+  const loadReports = useCallback((controller) => {
+    reportRequest.current?.abort()
+    reportRequest.current = controller
 
-    try {
-      const response = await authenticatedFetch(API_URL)
-
-      if (!response.ok) {
-        throw new Error(await getApiError(response))
-      }
-
-      const data = await response.json()
-
-      if (!Array.isArray(data)) {
-        throw new Error('Unexpected API response format.')
-      }
-
-      setReports(data)
-    } catch (error) {
-      setApiError(error.message || 'Unable to connect to the backend.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-
-useEffect(() => {
-  let cancelled = false
-
-  async function fetchInitialReports() {
-    try {
-      const response = await authenticatedFetch(API_URL)
-
-      if (!response.ok) {
-        throw new Error(await getApiError(response))
-      }
-
-      const data = await response.json()
-
-      if (!Array.isArray(data)) {
-        throw new Error('Unexpected API response format.')
-      }
-
-      if (!cancelled) {
+    return fetchReportList(controller.signal).then(
+      (data) => {
+        if (controller.signal.aborted) return
         setReports(data)
         setApiError('')
-      }
-    } catch (error) {
-      if (!cancelled) {
-        setApiError(
-          error.message || 'Unable to connect to the backend.'
-        )
-      }
-    } finally {
-      if (!cancelled) {
         setLoading(false)
-      }
-    }
+      },
+      (error) => {
+        if (controller.signal.aborted) return
+        setApiError(error.message || 'Unable to connect to the backend.')
+        setLoading(false)
+      },
+    )
+  }, [])
+
+  function refreshReports() {
+    setLoading(true)
+    setApiError('')
+    return loadReports(new AbortController())
   }
 
-  fetchInitialReports()
+  useEffect(() => {
+    void loadReports(new AbortController())
+    return () => reportRequest.current?.abort()
+  }, [loadReports])
 
-  return () => {
-    cancelled = true
+  useEffect(() => {
+    heading.current?.focus()
+  }, [page])
+
+  function navigate(nextPage) {
+    setMenuOpen(false)
+    setPage(nextPage)
+    if (page === nextPage) heading.current?.focus()
   }
-}, [])
 
   const filteredReports = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -233,6 +242,7 @@ useEffect(() => {
   }
 
   function openEdit(report) {
+    if (!canCoordinate) return
     setEditingId(report.id)
     setForm({
       title: report.title,
@@ -256,6 +266,7 @@ useEffect(() => {
 
   async function saveReport(event) {
     event.preventDefault()
+    if (saving || (editingId !== null && !canCoordinate)) return
     setNotice('')
 
     const payload = {
@@ -265,6 +276,11 @@ useEffect(() => {
       crisisType: form.crisisType,
       severity: form.severity,
       affectedPeople: Number(form.affectedPeople),
+    }
+
+    if (!payload.title || !payload.description || !payload.location) {
+      setNotice('Title, description and location are required.')
+      return
     }
 
     if (
@@ -292,7 +308,7 @@ useEffect(() => {
         throw new Error(await getApiError(response))
       }
 
-      await loadReports()
+      await refreshReports()
       setEditingId(null)
       setForm({ ...emptyForm })
       setPage('reports')
@@ -309,6 +325,7 @@ useEffect(() => {
   }
 
   async function deleteReport(report) {
+    if (!canCoordinate || deletingId !== null) return
     const confirmed = window.confirm(
       `Delete report #${report.id}: "${report.title}"?`
     )
@@ -327,7 +344,7 @@ useEffect(() => {
         throw new Error(await getApiError(response))
       }
 
-      await loadReports()
+      await refreshReports()
       setNotice(`Report #${report.id} deleted successfully.`)
     } catch (error) {
       setNotice(error.message || 'Unable to delete report.')
@@ -339,9 +356,15 @@ useEffect(() => {
   const recentReports = [...reports]
     .sort((a, b) => new Date(b.reportedAt) - new Date(a.reportedAt))
     .slice(0, 5)
+  const showReportStatus = ['reports', 'form', 'requests'].includes(page) ||
+    (page === 'dashboard' && canCoordinate)
+  const pageTitle = page === 'dashboard' ? title : page === 'form'
+    ? (editingId === null ? 'Submit crisis report' : 'Edit crisis report')
+    : pages[page].title
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#workspace-content">Skip to content</a>
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">H</div>
@@ -351,96 +374,57 @@ useEffect(() => {
           </div>
         </div>
 
-        <p className="nav-label">WORKSPACE</p>
-        <div className="signed-in-user" aria-label="Signed in user"><strong>{user?.fullName || user?.email || 'User'}</strong><small>{Array.isArray(user?.roles) ? user.roles.join(' · ') : 'Viewer'}</small></div>
-
-        <nav aria-label="Main navigation" className="navigation">
-          <button
-            className={`nav-link ${page === 'dashboard' ? 'active' : ''}`}
-            onClick={() => setPage('dashboard')}
-          >
-            <span>▦</span> Dashboard
-          </button>
-
-          <button
-            className={`nav-link ${page === 'reports' ? 'active' : ''}`}
-            onClick={() => setPage('reports')}
-          >
-            <span>☷</span> Crisis Reports
-          </button>
-
-          <button
-            className={`nav-link ${page === 'requests' ? 'active' : ''}`}
-            onClick={() => setPage('requests')}
-          >
-            <span>✚</span> Assistance Requests
-          </button>
-
-          <button
-            className={`nav-link ${page === 'form' ? 'active' : ''}`}
-            onClick={openCreate}
-          >
-            <span>＋</span> New Report
-          </button>
+        <button type="button" className="workspace-menu" aria-expanded={menuOpen}
+          aria-controls="workspace-navigation" onClick={() => setMenuOpen((open) => !open)}>
+          {menuOpen ? 'Close menu' : 'Menu'}
+        </button>
+        <nav id="workspace-navigation" aria-label="Main navigation" className={`navigation${menuOpen ? ' is-open' : ''}`}>
+          {Object.entries(pages).filter(([, item]) =>
+            (!item.staffOnly || canCoordinate) && (!item.adminOnly || role === 'Admin') &&
+            (!item.demoOnly || showDemo)).map(([id, item]) => {
+            const active = page === id || (page === 'form' && id === 'reports')
+            return (
+              <button key={id} type="button" className={`nav-link ${active ? 'active' : ''}`}
+                aria-current={active ? 'page' : undefined} onClick={() => navigate(id)}>
+                <span aria-hidden="true">{item.icon}</span> {item.title}
+              </button>
+            )
+          })}
         </nav>
 
-        <div className="sidebar-bottom">
-          <span className="online-dot" />
-          <div>
-            <strong>Operations Portal</strong>
-            <small>Development environment</small>
+        <div className="sidebar-bottom signed-in-user" aria-label="Signed in user">
+          <div className="account-mark" aria-hidden="true">
+            {(user?.fullName || user?.email || 'U').charAt(0).toUpperCase()}
           </div>
+          <div><strong>{user?.fullName || user?.email || 'User'}</strong><small>{role}</small></div>
         </div>
       </aside>
 
       <div className="main-area">
         <header className="topbar">
           <div>
-            <span className="eyebrow">HUMANITARIAN OPERATIONS</span>
-            <h1>
-              {page === 'dashboard'
-                ? 'Overview Dashboard'
-                : page === 'reports'
-                  ? 'Crisis Reports'
-                  : page === 'requests'
-                    ? 'Assistance Requests'
-                    : editingId !== null
-                    ? 'Edit Crisis Report'
-                    : 'Submit Crisis Report'}
-            </h1>
+            <h1 tabIndex={-1} ref={heading}>{pageTitle}</h1>
           </div>
 
           <div className="header-actions">
+            {page === 'reports' && <button type="button" className="outline-button"
+              onClick={refreshReports} disabled={loading}>Refresh reports</button>}
+            {(page === 'reports' || (page === 'dashboard' && !canCoordinate)) &&
+              <button type="button" className="primary-button" onClick={openCreate}>+ New report</button>}
             <button type="button" className="outline-button" onClick={onLogout}>Log out</button>
-            <button
-              type="button"
-              className="outline-button"
-              onClick={loadReports}
-              disabled={loading}
-            >
-              ↻ Refresh
-            </button>
-            <button
-              type="button"
-              className="primary-button"
-              onClick={openCreate}
-            >
-              + New Report
-            </button>
           </div>
         </header>
 
-        <main className="content">
-          {apiError && (
+        <main className="content" id="workspace-content" tabIndex={-1}>
+          {showReportStatus && apiError && (
             <div className="alert error-alert" role="alert">
-              <strong>Backend connection issue</strong>
+              <strong>Crisis reports unavailable</strong>
               <p>{apiError}</p>
-              <p>Check whether the ASP.NET Core API is running.</p>
-              <button onClick={loadReports}>Retry Connection</button>
+              <button type="button" onClick={refreshReports}>Retry loading reports</button>
             </div>
           )}
 
-          {notice && (
+          {notice && (page === 'reports' || page === 'form') && (
             <div className="alert" role="status">
               {notice}
               <button onClick={() => setNotice('')}>Dismiss</button>
@@ -448,47 +432,8 @@ useEffect(() => {
           )}
 
           {page === 'dashboard' && (
-            <>
-              <section className="welcome-card">
-                <div>
-                  <span className="welcome-label">OPERATIONS OVERVIEW</span>
-                  <h2>Humanitarian response, organized.</h2>
-                  <p>
-                    Monitor reported crises, assess severity and manage
-                    incident information in one workspace.
-                  </p>
-                  <button
-                    className="welcome-button"
-                    onClick={openCreate}
-                  >
-                    Submit a Crisis Report →
-                  </button>
-                </div>
-                <div className="welcome-art" aria-hidden="true">
-                  ◈
-                </div>
-              </section>
-
-              <section className="stat-grid" aria-label="Crisis statistics">
-                {[
-                  { label: 'Total Reports', value: stats.total, symbol: '▤' },
-                  { label: 'Critical Incidents', value: stats.critical, symbol: '!' },
-                  { label: 'Pending Reports', value: stats.pending, symbol: '◷' },
-                  {
-                    label: 'People Affected',
-                    value: stats.affected.toLocaleString(),
-                    symbol: '◎',
-                  },
-                ].map((stat) => (
-                  <article className="stat-card" key={stat.label}>
-                    <div className="stat-icon">{stat.symbol}</div>
-                    <p>{stat.label}</p>
-                    <strong>{loading ? '...' : stat.value}</strong>
-                    <span>Live report data</span>
-                  </article>
-                ))}
-              </section>
-
+            <OperationsDashboard role={role} pages={pages} onNavigate={navigate}
+              onCreate={openCreate} stats={stats} reportStatus={loading ? 'loading' : apiError ? 'error' : 'ready'}>
               <section className="panel">
                 <div className="panel-header">
                   <div>
@@ -504,16 +449,17 @@ useEffect(() => {
                 </div>
                 {loading ? (
                   <div className="state-message">Loading reports...</div>
-                ) : (
+                ) : !apiError && (
                   <ReportTable
                     reports={recentReports}
+                    canManage={canCoordinate}
                     onEdit={openEdit}
                     onDelete={deleteReport}
                     deletingId={deletingId}
                   />
                 )}
               </section>
-            </>
+            </OperationsDashboard>
           )}
 
           {page === 'reports' && (
@@ -521,11 +467,11 @@ useEffect(() => {
               <div className="panel-header">
                 <div>
                   <h2>All Crisis Reports</h2>
-                  <p>Search, review and manage submitted incidents.</p>
+                  <p>{canCoordinate ? 'Search and manage submitted incidents.' : 'Search submitted incidents.'}</p>
                 </div>
-                <span className="count-chip">
+                {!loading && !apiError && <span className="count-chip">
                   {filteredReports.length} reports
-                </span>
+                </span>}
               </div>
 
               <div className="filters">
@@ -551,9 +497,10 @@ useEffect(() => {
 
               {loading ? (
                 <div className="state-message">Loading reports...</div>
-              ) : (
+              ) : !apiError && (
                 <ReportTable
                   reports={filteredReports}
+                  canManage={canCoordinate}
                   onEdit={openEdit}
                   onDelete={deleteReport}
                   deletingId={deletingId}
@@ -562,7 +509,21 @@ useEffect(() => {
             </section>
           )}
 
-          {page === 'requests' && <RequestsPage crisisReports={reports} />}
+          {page === 'requests' && <RequestsPage crisisReports={apiError ? [] : reports} canCoordinate={canCoordinate} />}
+          {page === 'inventory' && canCoordinate && <InventoryPage role={role} />}
+          {(page === 'map' || page === 'directory') && (
+            <Suspense fallback={<p role="status">Loading location data…</p>}>
+              <LocationPage key={page} mapOnly={page === 'map'} />
+            </Suspense>
+          )}
+          {page === 'alerts' && <div className="module-stack"><AlertsPage /><NotificationsPanel /></div>}
+          {page === 'ai' && canCoordinate && showDemo && <AiReviewPage />}
+          {page === 'triage' && canCoordinate && <TriagePage />}
+          {page === 'allocations' && canCoordinate && <AllocationsPage />}
+          {page === 'roles' && role === 'Admin' && <StaffRolesPage />}
+          {page === 'shelters' && <SheltersPage canCoordinate={canCoordinate} />}
+          {page === 'volunteers' && <VolunteersPage canCoordinate={canCoordinate} />}
+          {page === 'organizations' && <OrganizationsPage canCoordinate={canCoordinate} />}
 
           {page === 'form' && (
             <section className="panel form-panel">
@@ -697,8 +658,7 @@ useEffect(() => {
         </main>
 
         <footer className="footer">
-          HUMANAID · Humanitarian Crisis Management Platform
-          <span>Development Prototype</span>
+          <span>HUMANAID · Coursework prototype</span>
         </footer>
       </div>
     </div>

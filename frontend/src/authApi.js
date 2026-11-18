@@ -29,12 +29,19 @@ export function getStoredSession() {
 
 export async function authenticatedFetch(url, options = {}) {
   const token = getStoredSession()?.accessToken
-  const headers = new Headers(options.headers || {})
-  if (token) headers.set('Authorization', `Bearer ${token}`)
-  const response = await fetch(url, { ...options, headers })
-  if (response.status === 401 && token) {
-    clearSession()
+  if (!token) {
     window.dispatchEvent(new Event('humanaid:session-expired'))
+    return Response.json({ message: 'Sign in again to continue.' }, { status: 401 })
+  }
+  const headers = new Headers(options.headers || {})
+  headers.set('Authorization', `Bearer ${token}`)
+  const response = await fetch(url, { ...options, headers })
+  if (response.status === 401) {
+    const activeToken = getStoredSession()?.accessToken
+    if (!activeToken || activeToken === token) {
+      clearSession()
+      window.dispatchEvent(new Event('humanaid:session-expired'))
+    }
   }
   return response
 }

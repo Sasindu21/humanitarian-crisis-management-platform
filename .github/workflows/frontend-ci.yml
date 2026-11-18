@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   frontend:
-    name: Lint and build React frontend
+    name: Lint, test and build React frontend
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -33,5 +33,7 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Unit tests
+        run: npm test
       - name: Production build
         run: npm run build

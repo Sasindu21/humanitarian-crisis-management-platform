@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { authenticatedFetch } from './authApi.js'
+import { formatSqlDate } from './sqlDate.js'
 import './RequestsPage.css'
 
 const types = ['Food', 'Water', 'Medicine', 'Shelter', 'Rescue']
@@ -18,47 +19,42 @@ async function readError(response) {
   return body?.message || body?.title || 'Request failed with HTTP ' + response.status
 }
 
-function dateLabel(value) {
-  if (!value) return '—'
-  const time = new Date(value)
-  return Number.isNaN(time.getTime()) ? '—' : time.toLocaleString('en-LK', {
-    dateStyle: 'medium', timeStyle: 'short',
-  })
-}
-
-export default function RequestsPage({ crisisReports = [] }) {
+export default function RequestsPage({ crisisReports = [], canCoordinate = true }) {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
+  const [listError, setListError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reloadCount, setReloadCount] = useState(0)
-  const [formOpen, setFormOpen] = useState(false)
+  const [formOpen, setFormOpen] = useState(!canCoordinate)
   const [form, setForm] = useState(blankRequest)
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('All')
 
   useEffect(() => {
-    let active = true
+    const controller = new AbortController()
     async function load() {
       try {
-        const response = await authenticatedFetch('/api/emergency-requests')
+        const endpoint = canCoordinate ? '/api/emergency-requests' : '/api/emergency-requests/mine'
+        const response = await authenticatedFetch(endpoint, { signal: controller.signal })
+        if (response.status === 404 && !canCoordinate) throw new Error('Your request history is unavailable.')
         if (!response.ok) throw new Error(await readError(response))
         const body = await response.json()
         if (!Array.isArray(body)) throw new Error('Unexpected request-list response.')
-        if (active) {
+        if (!controller.signal.aborted) {
           setRequests(body)
-          setError('')
+          setListError('')
         }
       } catch (cause) {
-        if (active) setError(cause?.message || 'Unable to load emergency requests.')
+        if (!controller.signal.aborted) setListError(cause?.message || 'Unable to load emergency requests.')
       } finally {
-        if (active) setLoading(false)
+        if (!controller.signal.aborted) setLoading(false)
       }
     }
     void load()
-    return () => { active = false }
-  }, [reloadCount])
+    return () => controller.abort()
+  }, [reloadCount, canCoordinate])
 
   const filtered = useMemo(() => requests.filter((request) => {
     const text = [request.requestType, request.description, request.priority,
@@ -74,6 +70,7 @@ export default function RequestsPage({ crisisReports = [] }) {
 
   async function submit(event) {
     event.preventDefault()
+    if (saving) return
     const crisisReportId = Number(form.crisisReportId)
     const quantityRequested = Number(form.quantityRequested)
     if (!Number.isInteger(crisisReportId) || crisisReportId <= 0) {
@@ -105,9 +102,13 @@ export default function RequestsPage({ crisisReports = [] }) {
         }),
       })
       if (!response.ok) throw new Error(await readError(response))
-      setNotice('Assistance request submitted successfully.')
+      const saved = await response.json().catch(() => null)
+      if (response.status !== 201 || !Number.isInteger(saved?.id) || saved.id < 1) {
+        throw new Error('The server did not confirm submission. Check with your coordinator before retrying.')
+      }
+      setNotice(`Assistance request #${saved.id} submitted.`)
       setForm(blankRequest)
-      setFormOpen(false)
+      if (canCoordinate) setFormOpen(false)
       setLoading(true)
       setReloadCount((count) => count + 1)
     } catch (cause) {
@@ -121,10 +122,10 @@ export default function RequestsPage({ crisisReports = [] }) {
     <section className="panel request-panel">
       <div className="panel-header">
         <div>
-          <h2>Emergency Assistance Requests</h2>
-          <p>View requests and submit a genuine case to the ASP.NET Core API.</p>
+          <h2>{canCoordinate ? 'Incoming assistance requests' : 'Request emergency assistance'}</h2>
+          <p>{canCoordinate ? 'Review submitted requests or record a new case.' : 'Link your request to an existing crisis report.'}</p>
         </div>
-        <div className="request-toolbar">
+        {canCoordinate && <div className="request-toolbar">
           <button type="button" className="outline-button" onClick={() => {
             setLoading(true)
             setReloadCount((count) => count + 1)
@@ -133,7 +134,7 @@ export default function RequestsPage({ crisisReports = [] }) {
             setFormOpen((visible) => !visible)
             setError('')
           }}>{formOpen ? 'Close form' : '+ Request assistance'}</button>
-        </div>
+        </div>}
       </div>
 
       {error && <div className="request-notice request-error" role="alert">{error}</div>}
@@ -141,10 +142,6 @@ export default function RequestsPage({ crisisReports = [] }) {
 
       {formOpen && (
         <form className="request-form" onSubmit={submit}>
-          <div className="request-context">
-            <strong>New assistance request</strong>
-            <p>Requests must be linked to a verified crisis report. Approval and fulfillment are handled by authorized backend workflows.</p>
-          </div>
           <div className="request-fields">
             <label>Crisis event *
               <select name="crisisReportId" value={form.crisisReportId} required onChange={changeField}>
@@ -181,15 +178,17 @@ export default function RequestsPage({ crisisReports = [] }) {
         </form>
       )}
 
-      <div className="request-filterbar">
+      {!canCoordinate && <div className="panel-header"><h2>Your submitted requests</h2></div>}
+      {!loading && listError && <div className="request-notice request-error" role="alert">{listError}</div>}
+      {!listError && <div className="request-filterbar">
         <input type="search" aria-label="Search requests" placeholder="Search category, priority, description…" value={search} onChange={(event) => setSearch(event.target.value)} />
         <select aria-label="Filter by status" value={status} onChange={(event) => setStatus(event.target.value)}>
           {['All', 'Pending', 'Approved', 'InProgress', 'Fulfilled', 'Cancelled'].map((value) =>
             <option key={value} value={value}>{value === 'All' ? 'All statuses' : value}</option>)}
         </select>
-      </div>
+      </div>}
 
-      {loading ? <div className="state-message">Loading assistance requests…</div> :
+      {loading ? <div className="state-message" role="status">Loading assistance requests…</div> : !listError && (
         filtered.length === 0 ? <div className="empty-state"><h3>No matching requests</h3><p>Only records returned by the backend are displayed here.</p></div> :
           <div className="table-scroll"><table className="reports-table">
             <thead><tr><th>Case</th><th>Type</th><th>Priority</th><th>Quantity</th><th>Status</th><th>Requested</th></tr></thead>
@@ -200,10 +199,10 @@ export default function RequestsPage({ crisisReports = [] }) {
                 <td><span className={'pill ' + String(request.priority || 'Medium').toLowerCase()}>{request.priority}</span></td>
                 <td>{Number(request.quantityRequested || 0).toLocaleString('en-LK')} {request.unitOfMeasure}</td>
                 <td><span className="status-pill">{request.status}</span></td>
-                <td>{dateLabel(request.requestedAt)}</td>
+                <td>{formatSqlDate(request.requestedAt)}</td>
               </tr>)}</tbody>
           </table></div>
-      }
+      )}
     </section>
   )
 }
