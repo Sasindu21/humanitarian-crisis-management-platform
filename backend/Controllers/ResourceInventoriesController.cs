@@ -1,0 +1,325 @@
+﻿
+using System.ComponentModel.DataAnnotations;
+using HumanitarianCrisis.Api.Data;
+using HumanitarianCrisis.Api.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+namespace HumanitarianCrisis.Api.Controllers;
+
+[ApiController]
+[Route("api/resource-inventories")]
+public class ResourceInventoriesController : ControllerBase
+{
+    private readonly ApplicationDbContext _db;
+
+    public ResourceInventoriesController(ApplicationDbContext db)
+    {
+        _db = db;
+    }
+
+    // GET: api/resource-inventories
+    [HttpGet]
+    public async Task<ActionResult<List<ResourceInventoryResponse>>> GetAll()
+    {
+        var inventories = await _db.ResourceInventories
+            .AsNoTracking()
+            .OrderBy(i => i.Id)
+            .Select(i => new ResourceInventoryResponse
+            {
+                Id = i.Id,
+                ResourceTypeId = i.ResourceTypeId,
+                ResourceCode = i.ResourceType.Code,
+                ResourceName = i.ResourceType.NameEnglish,
+                UnitOfMeasure = i.ResourceType.UnitOfMeasure,
+                QuantityAvailable = i.QuantityAvailable,
+                StorageLocation = i.StorageLocation,
+                GNDivisionId = i.GNDivisionId,
+                LastUpdatedAt = i.LastUpdatedAt
+            })
+            .ToListAsync();
+
+        return Ok(inventories);
+    }
+
+    // GET: api/resource-inventories/1
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ResourceInventoryResponse>> GetById(int id)
+    {
+        var inventory = await _db.ResourceInventories
+            .AsNoTracking()
+            .Where(i => i.Id == id)
+            .Select(i => new ResourceInventoryResponse
+            {
+                Id = i.Id,
+                ResourceTypeId = i.ResourceTypeId,
+                ResourceCode = i.ResourceType.Code,
+                ResourceName = i.ResourceType.NameEnglish,
+                UnitOfMeasure = i.ResourceType.UnitOfMeasure,
+                QuantityAvailable = i.QuantityAvailable,
+                StorageLocation = i.StorageLocation,
+                GNDivisionId = i.GNDivisionId,
+                LastUpdatedAt = i.LastUpdatedAt
+            })
+            .FirstOrDefaultAsync();
+
+        if (inventory == null)
+        {
+            return NotFound(new
+            {
+                message = "Resource inventory not found."
+            });
+        }
+
+        return Ok(inventory);
+    }
+
+    // POST: api/resource-inventories
+    [HttpPost]
+    public async Task<ActionResult<ResourceInventoryResponse>> Create(
+        [FromBody] ResourceInventoryRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.StorageLocation))
+        {
+            return BadRequest(new
+            {
+                message = "Storage location is required."
+            });
+        }
+
+        var resourceType = await _db.ResourceTypes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r =>
+                r.Id == request.ResourceTypeId && r.IsActive);
+
+        if (resourceType == null)
+        {
+            return BadRequest(new
+            {
+                message = "Resource type does not exist or is inactive."
+            });
+        }
+
+        if (request.GNDivisionId.HasValue)
+        {
+            var exists = await _db.GNDivisions
+                .AnyAsync(g => g.Id == request.GNDivisionId.Value);
+
+            if (!exists)
+            {
+                return BadRequest(new
+                {
+                    message = "GN Division does not exist."
+                });
+            }
+        }
+
+        var inventory = new ResourceInventory
+        {
+            ResourceTypeId = request.ResourceTypeId,
+            QuantityAvailable = request.QuantityAvailable,
+            StorageLocation = request.StorageLocation.Trim(),
+            GNDivisionId = request.GNDivisionId,
+            LastUpdatedAt = DateTime.UtcNow
+        };
+
+        _db.ResourceInventories.Add(inventory);
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
+        {
+            return Conflict(new
+            {
+                message = "A referenced resource type or GN Division is no longer available."
+            });
+        }
+
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = inventory.Id },
+            ToResponse(inventory, resourceType));
+    }
+
+    // PUT: api/resource-inventories/1
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(
+        int id,
+        [FromBody] ResourceInventoryRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.StorageLocation))
+        {
+            return BadRequest(new
+            {
+                message = "Storage location is required."
+            });
+        }
+
+        var inventory = await _db.ResourceInventories
+            .FirstOrDefaultAsync(i => i.Id == id);
+
+        if (inventory == null)
+        {
+            return NotFound(new
+            {
+                message = "Resource inventory not found."
+            });
+        }
+
+        var resourceType = await _db.ResourceTypes
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r =>
+                r.Id == request.ResourceTypeId && r.IsActive);
+
+        if (resourceType == null)
+        {
+            return BadRequest(new
+            {
+                message = "Resource type does not exist or is inactive."
+            });
+        }
+
+        if (request.GNDivisionId.HasValue)
+        {
+            var exists = await _db.GNDivisions
+                .AnyAsync(g => g.Id == request.GNDivisionId.Value);
+
+            if (!exists)
+            {
+                return BadRequest(new
+                {
+                    message = "GN Division does not exist."
+                });
+            }
+        }
+
+        inventory.ResourceTypeId = request.ResourceTypeId;
+        inventory.QuantityAvailable = request.QuantityAvailable;
+        inventory.StorageLocation = request.StorageLocation.Trim();
+        inventory.GNDivisionId = request.GNDivisionId;
+        inventory.LastUpdatedAt = DateTime.UtcNow;
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
+        {
+            return Conflict(new
+            {
+                message = "A referenced resource type or GN Division is no longer available."
+            });
+        }
+
+        return Ok(ToResponse(inventory, resourceType));
+    }
+
+    // DELETE: api/resource-inventories/1
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var inventory = await _db.ResourceInventories
+            .FirstOrDefaultAsync(i => i.Id == id);
+
+        if (inventory == null)
+        {
+            return NotFound(new
+            {
+                message = "Resource inventory not found."
+            });
+        }
+
+        var hasAllocations = await _db.ResourceAllocations
+            .AnyAsync(a => a.ResourceInventoryId == id);
+
+        if (hasAllocations)
+        {
+            return Conflict(new
+            {
+                message = "Cannot delete inventory referenced by resource allocations."
+            });
+        }
+
+        _db.ResourceInventories.Remove(inventory);
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
+        {
+            return Conflict(new
+            {
+                message = "Inventory is referenced by another record."
+            });
+        }
+
+        return NoContent();
+    }
+
+    private static ResourceInventoryResponse ToResponse(
+        ResourceInventory inventory,
+        ResourceType resourceType)
+    {
+        return new ResourceInventoryResponse
+        {
+            Id = inventory.Id,
+            ResourceTypeId = inventory.ResourceTypeId,
+            ResourceCode = resourceType.Code,
+            ResourceName = resourceType.NameEnglish,
+            UnitOfMeasure = resourceType.UnitOfMeasure,
+            QuantityAvailable = inventory.QuantityAvailable,
+            StorageLocation = inventory.StorageLocation,
+            GNDivisionId = inventory.GNDivisionId,
+            LastUpdatedAt = inventory.LastUpdatedAt
+        };
+    }
+
+    private static bool IsForeignKeyViolation(DbUpdateException ex)
+    {
+        return ex.InnerException is SqlException sql
+            && sql.Number == 547;
+    }
+}
+
+// Request DTO
+public class ResourceInventoryRequest
+{
+    [Range(1, int.MaxValue)]
+    public int ResourceTypeId { get; set; }
+
+    [Range(typeof(decimal), "0", "9999999999999999.99")]
+    public decimal QuantityAvailable { get; set; }
+
+    [Required]
+    [StringLength(200)]
+    public string StorageLocation { get; set; } = string.Empty;
+
+    [Range(1, int.MaxValue)]
+    public int? GNDivisionId { get; set; }
+}
+
+// Response DTO
+public class ResourceInventoryResponse
+{
+    public int Id { get; set; }
+
+    public int ResourceTypeId { get; set; }
+
+    public string ResourceCode { get; set; } = string.Empty;
+
+    public string ResourceName { get; set; } = string.Empty;
+
+    public string UnitOfMeasure { get; set; } = string.Empty;
+
+    public decimal QuantityAvailable { get; set; }
+
+    public string StorageLocation { get; set; } = string.Empty;
+
+    public int? GNDivisionId { get; set; }
+
+    public DateTime LastUpdatedAt { get; set; }
+}

@@ -1,12 +1,13 @@
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
-using System.Threading;
+using System.Threading.Tasks;
+using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace HumanitarianCrisis.Api.Controllers;
 
@@ -14,23 +15,34 @@ namespace HumanitarianCrisis.Api.Controllers;
 [Route("api/crisis-reports")]
 public class CrisisReportsController : ControllerBase
 {
-    private static readonly ConcurrentDictionary<int, CrisisReport>
-        Reports = new();
+    private readonly ApplicationDbContext _context;
 
-    private static int _lastId = 0;
+    public CrisisReportsController(ApplicationDbContext context)
+    {
+        _context = context;
+    }
 
     // GET: api/crisis-reports
     [HttpGet]
-    public ActionResult<IEnumerable<CrisisReport>> GetAll()
+    public async Task<ActionResult<IEnumerable<CrisisReport>>> GetAll()
     {
-        return Ok(Reports.Values.OrderBy(r => r.Id).ToList());
+        var reports = await _context.CrisisReports
+            .AsNoTracking()
+            .OrderBy(r => r.Id)
+            .ToListAsync();
+
+        return Ok(reports);
     }
 
     // GET: api/crisis-reports/1
     [HttpGet("{id:int}")]
-    public ActionResult<CrisisReport> GetById(int id)
+    public async Task<ActionResult<CrisisReport>> GetById(int id)
     {
-        if (!Reports.TryGetValue(id, out var report))
+        var report = await _context.CrisisReports
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+        if (report == null)
         {
             return NotFound(new
             {
@@ -43,12 +55,11 @@ public class CrisisReportsController : ControllerBase
 
     // POST: api/crisis-reports
     [HttpPost]
-    public ActionResult<CrisisReport> Create(
+    public async Task<ActionResult<CrisisReport>> Create(
         [FromBody] CreateCrisisReportRequest request)
     {
         var report = new CrisisReport
         {
-            Id = Interlocked.Increment(ref _lastId),
             Title = request.Title.Trim(),
             Description = request.Description.Trim(),
             Location = request.Location.Trim(),
@@ -59,7 +70,8 @@ public class CrisisReportsController : ControllerBase
             ReportedAt = DateTime.UtcNow
         };
 
-        Reports[report.Id] = report;
+        _context.CrisisReports.Add(report);
+        await _context.SaveChangesAsync();
 
         return CreatedAtAction(
             nameof(GetById),
@@ -70,45 +82,14 @@ public class CrisisReportsController : ControllerBase
 
     // PUT: api/crisis-reports/1
     [HttpPut("{id:int}")]
-    public ActionResult<CrisisReport> Update(
+    public async Task<ActionResult<CrisisReport>> Update(
         int id,
         [FromBody] CreateCrisisReportRequest request)
     {
-        while (true)
-        {
-            if (!Reports.TryGetValue(id, out var existing))
-            {
-                return NotFound(new
-                {
-                    message = "Crisis report not found."
-                });
-            }
+        var report = await _context.CrisisReports
+            .FindAsync(id);
 
-            var updated = new CrisisReport
-            {
-                Id = existing.Id,
-                Title = request.Title.Trim(),
-                Description = request.Description.Trim(),
-                Location = request.Location.Trim(),
-                CrisisType = request.CrisisType.Trim(),
-                Severity = request.Severity,
-                AffectedPeople = request.AffectedPeople,
-                Status = existing.Status,
-                ReportedAt = existing.ReportedAt
-            };
-
-            if (Reports.TryUpdate(id, updated, existing))
-            {
-                return Ok(updated);
-            }
-        }
-    }
-
-    // DELETE: api/crisis-reports/1
-    [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
-    {
-        if (!Reports.TryRemove(id, out _))
+        if (report == null)
         {
             return NotFound(new
             {
@@ -116,11 +97,57 @@ public class CrisisReportsController : ControllerBase
             });
         }
 
+        report.Title = request.Title.Trim();
+        report.Description = request.Description.Trim();
+        report.Location = request.Location.Trim();
+        report.CrisisType = request.CrisisType.Trim();
+        report.Severity = request.Severity;
+        report.AffectedPeople = request.AffectedPeople;
+
+        // Preserve original status and reporting date.
+        await _context.SaveChangesAsync();
+
+        return Ok(report);
+    }
+
+    // DELETE: api/crisis-reports/1
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var report = await _context.CrisisReports
+            .FindAsync(id);
+
+        if (report == null)
+        {
+            return NotFound(new
+            {
+                message = "Crisis report not found."
+            });
+        }
+
+        // Prevent deletion when emergency requests
+        // depend on this crisis report.
+        var hasEmergencyRequests =
+            await _context.EmergencyRequests
+                .AnyAsync(r => r.CrisisReportId == id);
+
+        if (hasEmergencyRequests)
+        {
+            return Conflict(new
+            {
+                message =
+                    "Cannot delete a crisis report with linked emergency requests."
+            });
+        }
+
+        _context.CrisisReports.Remove(report);
+        await _context.SaveChangesAsync();
+
         return NoContent();
     }
 }
 
-// Request DTO for creating and updating crisis reports
+// Request DTO for creating and updating crisis reports.
 public class CreateCrisisReportRequest
 {
     [Required]
