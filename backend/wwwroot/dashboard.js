@@ -42,22 +42,56 @@ function render() {
   get("total").textContent = cases.length;
   get("pending").textContent = cases.filter(item => !isFinal(item)).length;
   get("critical").textContent = cases.filter(item => item.recommendation.priority === "Critical").length;
-  const queue = get("queue");
-  queue.replaceChildren();
-  if (cases.length === 0) queue.append(element("p", "New requests appear here.", "empty"));
-  for (const item of cases) {
-    const button = element("button", undefined, "case");
-    button.type = "button";
-    button.setAttribute("aria-pressed", String(item.id === selectedId));
-    const title = element("span", item.category + " · " + item.location);
-    const state = lastReview(item);
-    if (state) title.append(element("small", " · " + state.action, "muted"));
-    button.append(title, badge(item.recommendation.priority));
-    button.onclick = () => { selectedId = item.id; render(); };
-    queue.append(button);
-  }
+  renderQueue();
   renderReview(cases.find(item => item.id === selectedId));
 }
+
+const severity = { Critical: 4, High: 3, Medium: 2, Low: 1 };
+
+function renderQueue() {
+  const search = get("queue-search").value.trim().toLowerCase();
+  const state = get("queue-state").value;
+  const priority = get("queue-priority").value;
+  const visible = cases.filter(item => {
+    if (priority !== "all" && item.recommendation.priority !== priority) return false;
+    if (state === "reviewed" && !isFinal(item)) return false;
+    if (state === "pending" && isFinal(item)) return false;
+    if (state === "verification" && (isFinal(item) || !item.recommendation.needsVerification)) return false;
+    return [item.category, item.location, item.description].some(value => value.toLowerCase().includes(search));
+  }).sort((a, b) => Number(isFinal(a)) - Number(isFinal(b))
+    || severity[b.recommendation.priority] - severity[a.recommendation.priority]
+    || Date.parse(a.submittedAt) - Date.parse(b.submittedAt));
+
+  get("queue-count").textContent = `${visible.length} of ${cases.length} requests`;
+  const queue = get("queue");
+  queue.replaceChildren();
+  if (visible.length === 0) {
+    queue.append(element("p", cases.length ? "No requests match these filters." : "New requests appear here.", "empty"));
+  }
+  for (const item of visible) {
+    const button = element("button", undefined, "case");
+    button.type = "button";
+    button.dataset.caseId = item.id;
+    button.setAttribute("aria-pressed", String(item.id === selectedId));
+    const title = element("span", item.category + " · " + item.location, "case-main");
+    const review = lastReview(item);
+    const reviewLabel = isFinal(item) ? ({ Approve: "Approved", Override: "Overridden", Reject: "Rejected" })[review.action]
+      : review?.action === "Defer" ? "Deferred" : "Awaiting review";
+    title.append(element("small", reviewLabel +
+      (item.recommendation.needsVerification && !isFinal(item) ? " · Needs verification" : ""), "muted"));
+    button.append(title, badge(item.recommendation.priority));
+    button.onclick = () => {
+      selectedId = item.id;
+      render();
+      Array.from(queue.querySelectorAll("button")).find(row => row.dataset.caseId === selectedId)?.focus();
+    };
+    queue.append(button);
+  }
+}
+
+get("queue-search").addEventListener("input", renderQueue);
+get("queue-state").addEventListener("change", renderQueue);
+get("queue-priority").addEventListener("change", renderQueue);
 
 function renderReview(item) {
   const detail = get("detail");

@@ -33,6 +33,20 @@
           <button>Submit and assess</button>
         </form>
         <h2 class="queue-title">Request queue</h2>
+        <div class="queue-filters" role="group" aria-label="Filter requests">
+          <label>Search requests<input id="queue-search" type="search" placeholder="Location, type or description"></label>
+          <div class="fields">
+            <label>Review status<select id="queue-state">
+              <option value="all">All statuses</option><option value="pending">Awaiting review</option>
+              <option value="verification">Needs verification</option><option value="reviewed">Reviewed</option>
+            </select></label>
+            <label>Suggested priority<select id="queue-priority">
+              <option value="all">All priorities</option><option>Critical</option><option>High</option>
+              <option>Medium</option><option>Low</option>
+            </select></label>
+          </div>
+          <p id="queue-count" class="muted" role="status"></p>
+        </div>
         <div id="queue"></div>
       </section>
       <section class="panel" id="review" aria-labelledby="review-title">
