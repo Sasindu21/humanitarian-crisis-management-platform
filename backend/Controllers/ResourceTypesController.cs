@@ -2,6 +2,8 @@
 using System.ComponentModel.DataAnnotations;
 using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Models;
+using HumanitarianCrisis.Api.Operations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HumanitarianCrisis.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = OperationsAccess.Staff)]
 [Route("api/resource-types")]
 public class ResourceTypesController : ControllerBase
 {

@@ -18,6 +18,13 @@ var builder = WebApplication.CreateBuilder(args);
 // =====================================================
 
 builder.Services.AddControllers();
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient("official-weather", client =>
+{
+    client.BaseAddress = new Uri("https://was.meteo.gov.lk");
+    client.Timeout = TimeSpan.FromSeconds(8);
+    client.MaxResponseContentBufferSize = 1_048_576;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
 
 // =====================================================
 // 2. OpenAPI + Swagger JWT Bearer Support
@@ -228,11 +235,28 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+if (app.Configuration.GetValue<bool>("Operations:MigrateOnStartup"))
+{
+    await using var migrationScope = app.Services.CreateAsyncScope();
+    await migrationScope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+}
+
 // =====================================================
 // 9. Seed HUMANAID Roles
 // =====================================================
 
 await IdentityRoleSeeder.SeedRolesAsync(app.Services);
+
+if (app.Environment.IsDevelopment() &&
+    app.Configuration["Operations:GrantAdminEmail"] is { Length: > 0 } adminEmail)
+{
+    await using var adminScope = app.Services.CreateAsyncScope();
+    var users = adminScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+    var admin = await users.FindByEmailAsync(adminEmail)
+        ?? throw new InvalidOperationException("Register the local development administrator before granting the role.");
+    if (!await users.IsInRoleAsync(admin, "Admin") && !(await users.AddToRoleAsync(admin, "Admin")).Succeeded)
+        throw new InvalidOperationException("Unable to assign the local development administrator role.");
+}
 
 // =====================================================
 // 10. Swagger UI

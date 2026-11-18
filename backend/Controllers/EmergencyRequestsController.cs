@@ -6,12 +6,15 @@ using System.Linq;
 using System.Threading.Tasks;
 using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Models;
+using HumanitarianCrisis.Api.Operations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace HumanitarianCrisis.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/emergency-requests")]
 public class EmergencyRequestsController : ControllerBase
 {
@@ -27,8 +30,20 @@ public class EmergencyRequestsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<EmergencyRequestResponse>>> GetAll(
         [FromQuery] int? crisisReportId)
+        => Ok(await ListRequests(crisisReportId, ownerOnly: !User.IsStaff()));
+
+    [HttpGet("mine")]
+    public async Task<ActionResult<IEnumerable<EmergencyRequestResponse>>> GetMine()
+        => Ok(await ListRequests(crisisReportId: null, ownerOnly: true));
+
+    private async Task<List<EmergencyRequestResponse>> ListRequests(int? crisisReportId, bool ownerOnly)
     {
         var query = _context.EmergencyRequests.AsNoTracking();
+        if (ownerOnly)
+        {
+            var requesterId = User.ActorId();
+            query = query.Where(r => r.RequesterUserId == requesterId);
+        }
 
         if (crisisReportId.HasValue)
         {
@@ -54,16 +69,18 @@ public class EmergencyRequestsController : ControllerBase
             })
             .ToListAsync();
 
-        return Ok(requests);
+        return requests;
     }
 
     // GET: api/emergency-requests/1
     [HttpGet("{id:int}")]
     public async Task<ActionResult<EmergencyRequestResponse>> GetById(int id)
     {
+        var staff = User.IsStaff();
+        var requesterId = User.ActorId();
         var request = await _context.EmergencyRequests
             .AsNoTracking()
-            .Where(r => r.Id == id)
+            .Where(r => r.Id == id && (staff || r.RequesterUserId == requesterId))
             .Select(r => new EmergencyRequestResponse
             {
                 Id = r.Id,
@@ -96,6 +113,9 @@ public class EmergencyRequestsController : ControllerBase
     public async Task<ActionResult<EmergencyRequestResponse>> Create(
         [FromBody] SaveEmergencyRequestRequest request)
     {
+        if (decimal.Round(request.QuantityRequested, 2) != request.QuantityRequested)
+            return BadRequest(new { message = "Quantity supports up to two decimal places." });
+
         var crisis = await _context.CrisisReports
             .FindAsync(request.CrisisReportId);
 
@@ -123,6 +143,7 @@ public class EmergencyRequestsController : ControllerBase
 
         var emergencyRequest = new EmergencyRequest
         {
+            RequesterUserId = User.ActorId(),
             CrisisReportId = request.CrisisReportId,
             RequestType = request.RequestType.Trim(),
             Description = request.Description.Trim(),
@@ -149,10 +170,14 @@ public class EmergencyRequestsController : ControllerBase
 
     // PUT: api/emergency-requests/1
     [HttpPut("{id:int}")]
+    [Authorize(Roles = OperationsAccess.Staff)]
     public async Task<ActionResult<EmergencyRequestResponse>> Update(
         int id,
         [FromBody] SaveEmergencyRequestRequest request)
     {
+        if (decimal.Round(request.QuantityRequested, 2) != request.QuantityRequested)
+            return BadRequest(new { message = "Quantity supports up to two decimal places." });
+
         var existing = await _context.EmergencyRequests
             .FindAsync(id);
 
@@ -176,11 +201,11 @@ public class EmergencyRequestsController : ControllerBase
         var hasAllocations = await _context.ResourceAllocations
             .AnyAsync(a => a.EmergencyRequestId == id);
 
-        if (hasAllocations)
+        if (hasAllocations || await _context.TriageRecommendations.AnyAsync(row => row.EmergencyRequestId == id))
         {
             return Conflict(new
             {
-                message = "Cannot modify a request with linked allocations."
+                message = "Cannot modify a request with allocations or a recorded assessment."
             });
         }
 
@@ -218,13 +243,20 @@ public class EmergencyRequestsController : ControllerBase
         existing.Priority = request.Priority;
 
         // Status and RequestedAt remain unchanged.
-        await _context.SaveChangesAsync();
-
-        return Ok(ToResponse(existing, crisis.Title));
+        try
+        {
+            await _context.SaveChangesAsync();
+            return Ok(ToResponse(existing, crisis.Title));
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new { message = "This request changed. Refresh before editing it." });
+        }
     }
 
     // DELETE: api/emergency-requests/1
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = OperationsAccess.Staff)]
     public async Task<IActionResult> Delete(int id)
     {
         var existing = await _context.EmergencyRequests
@@ -249,19 +281,25 @@ public class EmergencyRequestsController : ControllerBase
         var hasAllocations = await _context.ResourceAllocations
             .AnyAsync(a => a.EmergencyRequestId == id);
 
-        if (hasAllocations)
+        if (hasAllocations || await _context.TriageRecommendations.AnyAsync(row => row.EmergencyRequestId == id))
         {
             return Conflict(new
             {
-                message = "Cannot delete a request with linked allocations."
+                message = "Cannot delete a request with allocations or a recorded assessment."
             });
         }
 
         _context.EmergencyRequests.Remove(existing);
 
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        try
+        {
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new { message = "This request changed. Refresh before deleting it." });
+        }
     }
 
     private static EmergencyRequestResponse ToResponse(

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261117183040_AddIdentityAndRoles";
+    public override string LastMigrationId => "20261118061052_AddPublicShelterCoordinates";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -98,6 +98,40 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                 b.ToTable("AspNetUsers");
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.CaseNotification", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("EmergencyRequestId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(220)
+                    .HasColumnType("nvarchar(220)");
+
+                b.Property<DateTimeOffset?>("ReadAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "CreatedAt");
+
+                b.ToTable("CaseNotifications");
             });
 
         modelBuilder.Entity("HumanitarianCrisis.Api.Models.CrisisReport", b =>
@@ -224,6 +258,65 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Districts");
             });
 
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.DonationRecord", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Campaign")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("Description")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("DonorName")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<int?>("EmergencyRequestId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(15)
+                    .HasColumnType("nvarchar(15)");
+
+                b.Property<decimal>("Quantity")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<DateTimeOffset>("RecordedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("RecordedBy")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<int>("ReliefOrganizationId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Unit")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EmergencyRequestId");
+
+                b.HasIndex("ReliefOrganizationId", "RecordedAt");
+
+                b.ToTable("DonationRecords");
+            });
+
         modelBuilder.Entity("HumanitarianCrisis.Api.Models.EmergencyRequest", b =>
             {
                 var id = b.Property<int>("Id")
@@ -259,6 +352,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("RequestedAt")
                     .HasColumnType("datetime2");
 
+                b.Property<string>("RequesterUserId")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasColumnType("nvarchar(max)");
@@ -268,11 +365,19 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(30)
                     .HasColumnType("nvarchar(30)");
 
+                b.Property<byte[]>("Version")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
                 b.HasKey("Id");
 
                 b.HasIndex("CrisisReportId");
 
                 b.HasIndex("GNDivisionId");
+
+                b.HasIndex("RequesterUserId");
 
                 b.ToTable("EmergencyRequests");
             });
@@ -352,6 +457,33 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Provinces");
             });
 
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.ReliefOrganization", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("District")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("PublicWebsite")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.HasKey("Id");
+
+                b.ToTable("ReliefOrganizations");
+            });
+
         modelBuilder.Entity("HumanitarianCrisis.Api.Models.ResourceAllocation", b =>
             {
                 var id = b.Property<int>("Id")
@@ -409,6 +541,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 b.Property<DateTime>("LastUpdatedAt")
+                    .IsConcurrencyToken()
                     .HasColumnType("datetime2");
 
                 b.Property<decimal>("QuantityAvailable")
@@ -474,6 +607,280 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("ResourceTypes");
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.Shelter", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Accessibility")
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<string>("Address")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<int>("Capacity")
+                    .HasColumnType("int");
+
+                b.Property<string>("District")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<double?>("Latitude")
+                    .HasColumnType("float");
+
+                b.Property<double?>("Longitude")
+                    .HasColumnType("float");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<int>("Occupied")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.ToTable("Shelters", t =>
+                    {
+                        t.HasCheckConstraint("CK_Shelters_Coordinates", "([Latitude] IS NULL AND [Longitude] IS NULL) OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL AND [Latitude] BETWEEN 5.8 AND 10.1 AND [Longitude] BETWEEN 79.4 AND 82)");
+
+                        t.HasCheckConstraint("CK_Shelters_Occupancy", "[Capacity] > 0 AND [Occupied] >= 0 AND [Occupied] <= [Capacity]");
+                    });
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.ShelterPlacement", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("ActorId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("EmergencyRequestId")
+                    .HasColumnType("int");
+
+                b.Property<int>("People")
+                    .HasColumnType("int");
+
+                b.Property<DateTimeOffset?>("ReleasedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("ReleasedBy")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<int>("ShelterId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EmergencyRequestId");
+
+                b.HasIndex("ShelterId");
+
+                b.ToTable("ShelterPlacements");
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.TriageRecommendation", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Confidence")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("EmergencyRequestId")
+                    .HasColumnType("int");
+
+                b.Property<string>("GeneratedBy")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("Method")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("nvarchar(40)");
+
+                b.Property<string>("Priority")
+                    .IsRequired()
+                    .HasMaxLength(12)
+                    .HasColumnType("nvarchar(12)");
+
+                b.Property<string>("ReasonsJson")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<int>("Score")
+                    .HasColumnType("int");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(12)
+                    .HasColumnType("nvarchar(12)");
+
+                b.Property<byte[]>("Version")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EmergencyRequestId")
+                    .IsUnique();
+
+                b.ToTable("TriageRecommendations");
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.TriageReview", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Action")
+                    .IsRequired()
+                    .HasMaxLength(12)
+                    .HasColumnType("nvarchar(12)");
+
+                b.Property<string>("ActorId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("Note")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("Priority")
+                    .HasMaxLength(12)
+                    .HasColumnType("nvarchar(12)");
+
+                b.Property<DateTimeOffset>("ReviewedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("TriageRecommendationId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TriageRecommendationId");
+
+                b.ToTable("TriageReview");
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.VolunteerAssignment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTimeOffset>("AssignedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("AssignedBy")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<DateTimeOffset?>("CompletedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<int>("EmergencyRequestId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Task")
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<int>("VolunteerProfileId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("EmergencyRequestId");
+
+                b.HasIndex("VolunteerProfileId");
+
+                b.ToTable("VolunteerAssignments");
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.VolunteerProfile", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<bool>("Available")
+                    .HasColumnType("bit");
+
+                b.Property<string>("District")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("Skills")
+                    .IsRequired()
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<string>("UserId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<bool>("Verified")
+                    .HasColumnType("bit");
+
+                b.Property<DateTimeOffset?>("VerifiedAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<string>("VerifiedBy")
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId")
+                    .IsUnique();
+
+                b.ToTable("VolunteerProfiles");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -631,6 +1038,24 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Province");
             });
 
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.DonationRecord", b =>
+            {
+                b.HasOne("HumanitarianCrisis.Api.Models.EmergencyRequest", "EmergencyRequest")
+                    .WithMany()
+                    .HasForeignKey("EmergencyRequestId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("HumanitarianCrisis.Api.Models.ReliefOrganization", "ReliefOrganization")
+                    .WithMany()
+                    .HasForeignKey("ReliefOrganizationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("EmergencyRequest");
+
+                b.Navigation("ReliefOrganization");
+            });
+
         modelBuilder.Entity("HumanitarianCrisis.Api.Models.EmergencyRequest", b =>
             {
                 b.HasOne("HumanitarianCrisis.Api.Models.CrisisReport", "CrisisReport")
@@ -642,6 +1067,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("HumanitarianCrisis.Api.Models.GNDivision", "GNDivision")
                     .WithMany()
                     .HasForeignKey("GNDivisionId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("HumanitarianCrisis.Api.Models.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("RequesterUserId")
                     .OnDelete(DeleteBehavior.Restrict);
 
                 b.Navigation("CrisisReport");
@@ -697,6 +1127,73 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("ResourceType");
             });
 
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.ShelterPlacement", b =>
+            {
+                b.HasOne("HumanitarianCrisis.Api.Models.EmergencyRequest", "EmergencyRequest")
+                    .WithMany()
+                    .HasForeignKey("EmergencyRequestId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HumanitarianCrisis.Api.Models.Shelter", "Shelter")
+                    .WithMany()
+                    .HasForeignKey("ShelterId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("EmergencyRequest");
+
+                b.Navigation("Shelter");
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.TriageRecommendation", b =>
+            {
+                b.HasOne("HumanitarianCrisis.Api.Models.EmergencyRequest", "EmergencyRequest")
+                    .WithMany()
+                    .HasForeignKey("EmergencyRequestId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("EmergencyRequest");
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.TriageReview", b =>
+            {
+                b.HasOne("HumanitarianCrisis.Api.Models.TriageRecommendation", null)
+                    .WithMany("Reviews")
+                    .HasForeignKey("TriageRecommendationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.VolunteerAssignment", b =>
+            {
+                b.HasOne("HumanitarianCrisis.Api.Models.EmergencyRequest", "EmergencyRequest")
+                    .WithMany()
+                    .HasForeignKey("EmergencyRequestId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("HumanitarianCrisis.Api.Models.VolunteerProfile", "VolunteerProfile")
+                    .WithMany()
+                    .HasForeignKey("VolunteerProfileId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("EmergencyRequest");
+
+                b.Navigation("VolunteerProfile");
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.VolunteerProfile", b =>
+            {
+                b.HasOne("HumanitarianCrisis.Api.Models.ApplicationUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
             {
                 b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -746,6 +1243,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("HumanitarianCrisis.Api.Models.TriageRecommendation", b =>
+            {
+                b.Navigation("Reviews");
             });
 #pragma warning restore 612, 618
     }

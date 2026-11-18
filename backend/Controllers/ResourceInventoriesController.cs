@@ -2,6 +2,8 @@
 using System.ComponentModel.DataAnnotations;
 using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Models;
+using HumanitarianCrisis.Api.Operations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HumanitarianCrisis.Api.Controllers;
 
 [ApiController]
+[Authorize(Roles = OperationsAccess.Staff)]
 [Route("api/resource-inventories")]
 public class ResourceInventoriesController : ControllerBase
 {
@@ -80,6 +83,9 @@ public class ResourceInventoriesController : ControllerBase
     public async Task<ActionResult<ResourceInventoryResponse>> Create(
         [FromBody] ResourceInventoryRequest request)
     {
+        if (decimal.Round(request.QuantityAvailable, 2) != request.QuantityAvailable)
+            return BadRequest(new { message = "Quantity supports up to two decimal places." });
+
         if (string.IsNullOrWhiteSpace(request.StorageLocation))
         {
             return BadRequest(new
@@ -150,6 +156,9 @@ public class ResourceInventoriesController : ControllerBase
         int id,
         [FromBody] ResourceInventoryRequest request)
     {
+        if (decimal.Round(request.QuantityAvailable, 2) != request.QuantityAvailable)
+            return BadRequest(new { message = "Quantity supports up to two decimal places." });
+
         if (string.IsNullOrWhiteSpace(request.StorageLocation))
         {
             return BadRequest(new
@@ -196,6 +205,12 @@ public class ResourceInventoriesController : ControllerBase
             }
         }
 
+        if (request.ExpectedLastUpdatedAt is DateTime expected && expected != inventory.LastUpdatedAt)
+            return Conflict(new { message = "Inventory changed. Reload the record before editing it." });
+        if (inventory.ResourceTypeId != request.ResourceTypeId &&
+            await _db.ResourceAllocations.AnyAsync(row => row.ResourceInventoryId == id))
+            return Conflict(new { message = "The resource type cannot change after an allocation is recorded." });
+
         inventory.ResourceTypeId = request.ResourceTypeId;
         inventory.QuantityAvailable = request.QuantityAvailable;
         inventory.StorageLocation = request.StorageLocation.Trim();
@@ -205,6 +220,10 @@ public class ResourceInventoriesController : ControllerBase
         try
         {
             await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new { message = "Inventory changed. Reload the record before editing it." });
         }
         catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
         {
@@ -288,6 +307,8 @@ public class ResourceInventoriesController : ControllerBase
 // Request DTO
 public class ResourceInventoryRequest
 {
+    public DateTime? ExpectedLastUpdatedAt { get; set; }
+
     [Range(1, int.MaxValue)]
     public int ResourceTypeId { get; set; }
 

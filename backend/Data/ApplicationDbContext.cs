@@ -44,10 +44,49 @@ public class ApplicationDbContext
     public DbSet<ResourceAllocation> ResourceAllocations
         => Set<ResourceAllocation>();
 
+    public DbSet<Shelter> Shelters => Set<Shelter>();
+    public DbSet<ShelterPlacement> ShelterPlacements => Set<ShelterPlacement>();
+    public DbSet<VolunteerProfile> VolunteerProfiles => Set<VolunteerProfile>();
+    public DbSet<VolunteerAssignment> VolunteerAssignments => Set<VolunteerAssignment>();
+    public DbSet<ReliefOrganization> ReliefOrganizations => Set<ReliefOrganization>();
+    public DbSet<DonationRecord> DonationRecords => Set<DonationRecord>();
+    public DbSet<TriageRecommendation> TriageRecommendations => Set<TriageRecommendation>();
+    public DbSet<CaseNotification> CaseNotifications => Set<CaseNotification>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<EmergencyRequest>()
+            .HasOne<ApplicationUser>().WithMany().HasForeignKey(row => row.RequesterUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<Shelter>().ToTable(table =>
+        {
+            table.HasCheckConstraint("CK_Shelters_Occupancy", "[Capacity] > 0 AND [Occupied] >= 0 AND [Occupied] <= [Capacity]");
+            table.HasCheckConstraint("CK_Shelters_Coordinates",
+                "([Latitude] IS NULL AND [Longitude] IS NULL) OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL AND [Latitude] BETWEEN 5.8 AND 10.1 AND [Longitude] BETWEEN 79.4 AND 82)");
+        });
+        modelBuilder.Entity<ResourceInventory>().Property(row => row.LastUpdatedAt).IsConcurrencyToken();
+        modelBuilder.Entity<ShelterPlacement>()
+            .HasOne(row => row.EmergencyRequest).WithMany().OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<VolunteerProfile>()
+            .HasIndex(row => row.UserId).IsUnique();
+        modelBuilder.Entity<VolunteerProfile>()
+            .HasOne<ApplicationUser>().WithMany().HasForeignKey(row => row.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<VolunteerAssignment>()
+            .HasOne(row => row.EmergencyRequest).WithMany().OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<DonationRecord>()
+            .HasOne(row => row.EmergencyRequest).WithMany().OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<DonationRecord>()
+            .HasIndex(row => new { row.ReliefOrganizationId, row.RecordedAt });
+        modelBuilder.Entity<TriageRecommendation>()
+            .HasIndex(row => row.EmergencyRequestId).IsUnique();
+        modelBuilder.Entity<TriageRecommendation>()
+            .HasOne(row => row.EmergencyRequest).WithMany().OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CaseNotification>()
+            .HasIndex(row => new { row.UserId, row.CreatedAt });
 
         // Province Code must be unique
         modelBuilder.Entity<Province>()

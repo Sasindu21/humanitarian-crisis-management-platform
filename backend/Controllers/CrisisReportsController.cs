@@ -6,12 +6,15 @@ using System.Linq;
 using System.Threading.Tasks;
 using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Models;
+using HumanitarianCrisis.Api.Operations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace HumanitarianCrisis.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/crisis-reports")]
 public class CrisisReportsController : ControllerBase
 {
@@ -82,6 +85,7 @@ public class CrisisReportsController : ControllerBase
 
     // PUT: api/crisis-reports/1
     [HttpPut("{id:int}")]
+    [Authorize(Roles = OperationsAccess.Staff)]
     public async Task<ActionResult<CrisisReport>> Update(
         int id,
         [FromBody] CreateCrisisReportRequest request)
@@ -112,6 +116,7 @@ public class CrisisReportsController : ControllerBase
 
     // DELETE: api/crisis-reports/1
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = OperationsAccess.Staff)]
     public async Task<IActionResult> Delete(int id)
     {
         var report = await _context.CrisisReports
