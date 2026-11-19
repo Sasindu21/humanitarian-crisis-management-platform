@@ -666,4 +666,3 @@ function App({ user, onLogout }) {
 }
 
 export default App
-
