@@ -235,6 +235,9 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 if (app.Configuration.GetValue<bool>("Operations:MigrateOnStartup"))
 {
     await using var migrationScope = app.Services.CreateAsyncScope();
@@ -287,6 +290,25 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapFallback(async context =>
+{
+    if (context.Request.Path.StartsWithSegments("/api")
+        || Path.HasExtension(context.Request.Path))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    var index = Path.Combine(app.Environment.WebRootPath, "index.html");
+    if (!File.Exists(index))
+    {
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        await context.Response.WriteAsync("Build the frontend before starting the website.");
+        return;
+    }
+    context.Response.ContentType = "text/html; charset=utf-8";
+    await context.Response.SendFileAsync(index);
+});
 
 // =====================================================
 // 12. Development-Only Authorization Tests
