@@ -148,6 +148,81 @@ test('SQL-backed coordination, review, allocation, shelters, volunteering, donat
   await api(`${placements}/${placement.id}/release`, 204, as(coordinator, 'PUT'))
   assert.equal((await api('/shelters', 200, as(requester))).find((row) => row.id === shelter.id).occupied, 0)
 
+  const approveShelterRequest = async (quantity) => {
+    const request = await createRequest('Shelter', 'Shelter quantity validation exercise.', quantity, 'people')
+    const assessment = await api(`/triage/${request.id}`, 201, as(coordinator, 'POST'))
+    await api(`/triage/${assessment.id}/reviews`, 200, as(coordinator, 'POST', { action: 'Approve' }))
+    return request
+  }
+  const roomyShelters = await Promise.all(['A', 'B'].map((label) =>
+    api('/shelters', 201, as(coordinator, 'POST', {
+      ...shelterInput, name: `Quantity shelter ${label} ${fixture}`, capacity: 10,
+    }))))
+  const roomyPaths = roomyShelters.map((row) => `/shelters/${row.id}/placements`)
+  const shelterState = async () => {
+    const [directory, first, second, notices] = await Promise.all([
+      api('/shelters', 200, as(requester)),
+      ...roomyPaths.map((path) => api(path, 200, as(coordinator))),
+      api('/notifications', 200, as(requester)),
+    ])
+    return {
+      occupancy: roomyShelters.map((shelter) => directory.find((row) => row.id === shelter.id).occupied),
+      placements: [first, second], notices,
+    }
+  }
+  const place = (index, people, request = shelterCase) => api(roomyPaths[index], 201,
+    as(coordinator, 'POST', { emergencyRequestId: request.id, people }))
+  const rejectQuantity = async (index, people, request = shelterCase) => {
+    const before = await shelterState()
+    const conflict = await api(roomyPaths[index], 409,
+      as(coordinator, 'POST', { emergencyRequestId: request.id, people }))
+    assert.match(conflict.message, /quantity.*(request|required)|request.*quantity/i)
+    assert.deepEqual(await shelterState(), before, 'A rejected placement must not change occupancy, placements, or notices.')
+  }
+  const release = (index, placement) => api(`${roomyPaths[index]}/${placement.id}/release`, 204,
+    as(coordinator, 'PUT'))
+
+  await rejectQuantity(0, 5) // Ample shelter capacity, but the individual placement exceeds the request.
+  const first = await place(0, 2)
+  await rejectQuantity(0, 3) // Repeated placements in the same shelter share the request limit.
+  await rejectQuantity(1, 3) // Placements in other shelters also count toward that limit.
+  const second = await place(1, 2) // Exactly the requested total is allowed.
+  await rejectQuantity(0, 1)
+  const independentCase = await approveShelterRequest(2)
+  await place(0, 2, independentCase) // A different request has its own limit.
+  await release(0, first)
+  const afterRelease = await shelterState()
+  await release(0, first)
+  assert.deepEqual(await shelterState(), afterRelease, 'Repeated release must remain idempotent.')
+  const replacement = await place(0, 2) // Released people no longer count toward the request total.
+  await release(0, replacement)
+  await release(1, second)
+
+  const beforeConcurrent = await shelterState()
+  const acrossShelters = await Promise.all(roomyPaths.map((path) =>
+    raw(path, as(coordinator, 'POST', { emergencyRequestId: shelterCase.id, people: 3 }))))
+  assert.deepEqual(acrossShelters.map((response) => response.status).sort(), [201, 409])
+  assert.match((await acrossShelters.find((response) => !response.ok).json()).message,
+    /quantity.*(request|required)|request.*quantity/i)
+  const afterConcurrent = await shelterState()
+  assert.equal(afterConcurrent.placements.flat()
+    .filter((row) => row.emergencyRequestId === shelterCase.id && row.releasedAt === null)
+    .reduce((total, row) => total + row.people, 0), 3)
+  assert.equal(afterConcurrent.occupancy.reduce((total, people) => total + people, 0),
+    beforeConcurrent.occupancy.reduce((total, people) => total + people, 0) + 3)
+  assert.equal(afterConcurrent.notices.length, beforeConcurrent.notices.length + 1)
+
+  const fractionalCase = await approveShelterRequest('2.50')
+  await rejectQuantity(0, 3, fractionalCase)
+  await place(0, 2, fractionalCase)
+  await rejectQuantity(1, 1, fractionalCase)
+  const capacityCase = await approveShelterRequest(20)
+  const beforeCapacity = await shelterState()
+  const capacityConflict = await api(roomyPaths[0], 409,
+    as(coordinator, 'POST', { emergencyRequestId: capacityCase.id, people: 11 }))
+  assert.match(capacityConflict.message, /space|capacity/i)
+  assert.deepEqual(await shelterState(), beforeCapacity)
+
   await api('/volunteers/me', 204, as(other, 'PUT', { district: 'Colombo', skills: 'First aid', available: true }))
   const volunteer = (await api('/volunteers/me', 200, as(other))).profile
   const assignments = `/volunteers/${volunteer.id}/assignments`

@@ -60,13 +60,21 @@ public sealed class SheltersController(ApplicationDbContext db) : ControllerBase
     [Authorize(Roles = OperationsAccess.Staff)]
     public async Task<IActionResult> Place(int id, PlacementInput input, CancellationToken ct)
     {
-        var request = await db.EmergencyRequests.AsNoTracking()
-            .SingleOrDefaultAsync(row => row.Id == input.EmergencyRequestId, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Serialize placements for this request, including placements in different shelters.
+        var request = await db.EmergencyRequests
+            .FromSql($"SELECT * FROM [EmergencyRequests] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {input.EmergencyRequestId}")
+            .AsNoTracking().SingleOrDefaultAsync(ct);
         if (request is null) return NotFound(new { message = "Assistance request not found." });
         if (request.RequestType != "Shelter" || request.Status is not ("Approved" or "InProgress"))
             return Conflict(new { message = "Choose an approved shelter assistance request." });
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var activePeople = await db.ShelterPlacements
+            .Where(row => row.EmergencyRequestId == request.Id && row.ReleasedAt == null)
+            .SumAsync(row => (long)row.People, ct);
+        if (input.People > request.QuantityRequested - activePeople)
+            return Conflict(new { message = "This placement exceeds the quantity still required by the assistance request." });
+
         var affected = await db.Shelters.Where(row => row.Id == id && row.Capacity - row.Occupied >= input.People)
             .ExecuteUpdateAsync(update => update.SetProperty(row => row.Occupied, row => row.Occupied + input.People), ct);
         if (affected == 0)
