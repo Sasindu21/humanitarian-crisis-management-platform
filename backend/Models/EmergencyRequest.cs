@@ -9,6 +9,12 @@ public class EmergencyRequest
 {
     public int Id { get; set; }
 
+    [StringLength(450)]
+    public string? RequesterUserId { get; set; }
+
+    [Timestamp]
+    public byte[] Version { get; set; } = [];
+
     // Related Crisis Report
     public int CrisisReportId { get; set; }
 
