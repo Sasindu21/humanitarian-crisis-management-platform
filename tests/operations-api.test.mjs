@@ -90,7 +90,7 @@ test('SQL-backed coordination, review, allocation, shelters, volunteering, donat
 
   const assessment = await api(`/triage/${water.id}`, 201, as(coordinator, 'POST'))
   assert.equal(assessment.state, 'Pending')
-  assert.equal(assessment.method, 'rules-v2')
+  assert.equal(assessment.method, 'rules-v3-i18n')
   assert.ok(assessment.reasons.length > 1)
   assert.equal((await api(`/emergency-requests/${water.id}`, 200, as(requester))).status, 'Pending')
   await api(`/triage/${water.id}`, 409, as(coordinator, 'POST'))
