@@ -48,8 +48,13 @@ public class ApplicationDbContext
     public DbSet<ShelterPlacement> ShelterPlacements => Set<ShelterPlacement>();
     public DbSet<VolunteerProfile> VolunteerProfiles => Set<VolunteerProfile>();
     public DbSet<VolunteerAssignment> VolunteerAssignments => Set<VolunteerAssignment>();
+    public DbSet<VolunteerAssignmentAudit> VolunteerAssignmentAudits => Set<VolunteerAssignmentAudit>();
     public DbSet<ReliefOrganization> ReliefOrganizations => Set<ReliefOrganization>();
+    public DbSet<DonationCampaign> DonationCampaigns => Set<DonationCampaign>();
     public DbSet<DonationRecord> DonationRecords => Set<DonationRecord>();
+    public DbSet<DonationMovement> DonationMovements => Set<DonationMovement>();
+    public DbSet<DonationExpenditure> DonationExpenditures => Set<DonationExpenditure>();
+    public DbSet<DonationAuditEvent> DonationAuditEvents => Set<DonationAuditEvent>();
     public DbSet<TriageRecommendation> TriageRecommendations => Set<TriageRecommendation>();
     public DbSet<CaseNotification> CaseNotifications => Set<CaseNotification>();
 
@@ -57,6 +62,12 @@ public class ApplicationDbContext
         ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
+        {
+            modelBuilder.Entity<EmergencyRequest>().Property(row => row.Version).ValueGeneratedNever();
+            modelBuilder.Entity<TriageRecommendation>().Property(row => row.Version).ValueGeneratedNever();
+        }
 
         modelBuilder.Entity<EmergencyRequest>()
             .HasOne<ApplicationUser>().WithMany().HasForeignKey(row => row.RequesterUserId)
@@ -67,6 +78,9 @@ public class ApplicationDbContext
             table.HasCheckConstraint("CK_Shelters_Coordinates",
                 "([Latitude] IS NULL AND [Longitude] IS NULL) OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL AND [Latitude] BETWEEN 5.8 AND 10.1 AND [Longitude] BETWEEN 79.4 AND 82)");
         });
+        modelBuilder.Entity<ResourceInventory>().ToTable(table => table.HasCheckConstraint(
+            "CK_ResourceInventories_Coordinates",
+            "(([Latitude] IS NULL AND [Longitude] IS NULL) OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL AND [Latitude] BETWEEN 5.8 AND 10.1 AND [Longitude] BETWEEN 79.4 AND 82)) AND ([IsPublicLocation] = 0 OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL))"));
         modelBuilder.Entity<ResourceInventory>().Property(row => row.LastUpdatedAt).IsConcurrencyToken();
         modelBuilder.Entity<ShelterPlacement>()
             .HasOne(row => row.EmergencyRequest).WithMany().OnDelete(DeleteBehavior.Restrict);
@@ -77,10 +91,42 @@ public class ApplicationDbContext
             .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<VolunteerAssignment>()
             .HasOne(row => row.EmergencyRequest).WithMany().OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<VolunteerAssignment>()
+            .HasIndex(row => new { row.VolunteerProfileId, row.ScheduledStart, row.ScheduledEnd });
+        modelBuilder.Entity<VolunteerAssignmentAudit>()
+            .HasOne(row => row.VolunteerAssignment).WithMany().HasForeignKey(row => row.VolunteerAssignmentId)
+            .OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<DonationRecord>()
             .HasOne(row => row.EmergencyRequest).WithMany().OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<DonationRecord>()
+            .HasOne(row => row.DonationCampaign).WithMany().HasForeignKey(row => row.CampaignId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<DonationRecord>()
             .HasIndex(row => new { row.ReliefOrganizationId, row.RecordedAt });
+        modelBuilder.Entity<DonationRecord>().HasIndex(row => new { row.Status, row.RecordedAt });
+        modelBuilder.Entity<DonationRecord>().HasIndex(row => new { row.CampaignId, row.Status });
+        modelBuilder.Entity<DonationCampaign>().HasIndex(row => new { row.Status, row.StartsAt, row.EndsAt });
+        modelBuilder.Entity<DonationCampaign>().ToTable(table => table.HasCheckConstraint(
+            "CK_DonationCampaigns_TargetAndDates", "[TargetAmount] > 0 AND [EndsAt] > [StartsAt]"));
+        modelBuilder.Entity<DonationMovement>()
+            .HasOne(row => row.DonationRecord).WithMany(row => row.Movements).HasForeignKey(row => row.DonationRecordId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<DonationMovement>()
+            .HasOne(row => row.EmergencyRequest).WithMany().HasForeignKey(row => row.EmergencyRequestId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<DonationMovement>().HasIndex(row => new { row.DonationRecordId, row.Kind, row.RecordedAt });
+        modelBuilder.Entity<DonationMovement>().ToTable(table => table.HasCheckConstraint(
+            "CK_DonationMovements_Quantity", "[Quantity] > 0"));
+        modelBuilder.Entity<DonationExpenditure>()
+            .HasOne(row => row.Campaign).WithMany().HasForeignKey(row => row.CampaignId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<DonationExpenditure>()
+            .HasOne(row => row.EmergencyRequest).WithMany().HasForeignKey(row => row.EmergencyRequestId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<DonationExpenditure>().HasIndex(row => new { row.Status, row.RecordedAt });
+        modelBuilder.Entity<DonationExpenditure>().ToTable(table => table.HasCheckConstraint(
+            "CK_DonationExpenditures_Amount", "[Amount] > 0"));
+        modelBuilder.Entity<DonationAuditEvent>().HasIndex(row => new { row.EntityType, row.EntityId, row.OccurredAt });
         modelBuilder.Entity<TriageRecommendation>()
             .HasIndex(row => row.EmergencyRequestId).IsUnique();
         modelBuilder.Entity<TriageRecommendation>()

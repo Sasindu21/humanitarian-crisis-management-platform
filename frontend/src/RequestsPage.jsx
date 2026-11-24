@@ -147,7 +147,7 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
               <select name="crisisReportId" value={form.crisisReportId} required onChange={changeField}>
                 <option value="">Select a crisis report</option>
                 {crisisReports.map((report) => <option value={report.id} key={report.id}>
-                  #{report.id} · {report.title} ({report.location})
+                  #{report.id} · {report.title} ({report.location || 'Location restricted'})
                 </option>)}
               </select>
             </label>
@@ -168,7 +168,7 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
               </select>
             </label>
             <label className="request-full">Description *
-              <textarea required maxLength={2000} rows={4} name="description" value={form.description} onChange={changeField} placeholder="What is needed and why?" />
+              <textarea required maxLength={2000} rows={4} name="description" value={form.description} onChange={changeField} placeholder="What is needed and why? English, Sinhala or Tamil are supported." />
             </label>
           </div>
           {crisisReports.length === 0 && <p className="request-hint">No crisis reports available yet. Create a crisis report first, then return here.</p>}

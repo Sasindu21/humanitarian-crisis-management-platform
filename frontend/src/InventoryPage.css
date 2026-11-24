@@ -82,6 +82,20 @@
   font-weight: 400;
 }
 
+.inventory-fields .inventory-public-location {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.inventory-fields .inventory-public-location input {
+  flex: 0 0 18px;
+  width: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+}
+
 .inventory-filter {
   padding: 16px 24px;
   border-bottom: 1px solid #e4eaef;

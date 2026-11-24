@@ -15,13 +15,11 @@ public class District
     [StringLength(100)]
     public string NameEnglish { get; set; } = string.Empty;
 
-    [Required]
     [StringLength(100)]
-    public string NameSinhala { get; set; } = string.Empty;
+    public string? NameSinhala { get; set; }
 
-    [Required]
     [StringLength(100)]
-    public string NameTamil { get; set; } = string.Empty;
+    public string? NameTamil { get; set; }
 
     // Foreign Key - Province
     public int ProvinceId { get; set; }

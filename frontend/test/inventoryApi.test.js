@@ -15,12 +15,24 @@ test('inventory payload preserves decimal precision and accepts a blank GN divis
     quantityAvailable: '12.25',
     storageLocation: 'District store',
     gnDivisionId: null,
+    latitude: null,
+    longitude: null,
+    isPublicLocation: false,
   })
 
   const exactStock = buildInventoryPayload({ ...form, quantityAvailable: '9999999999999999.99', gnDivisionId: '62' })
   assert.equal(exactStock.quantityAvailable, '9999999999999999.99')
   assert.equal(exactStock.gnDivisionId, 62)
   assert.equal(buildInventoryPayload({ ...form, quantityAvailable: '0' }).quantityAvailable, '0')
+  assert.deepEqual(buildInventoryPayload({ ...form, latitude: '7.2', longitude: '80.1', isPublicLocation: true }), {
+    resourceTypeId: 17,
+    quantityAvailable: '12.25',
+    storageLocation: 'District store',
+    gnDivisionId: null,
+    latitude: 7.2,
+    longitude: 80.1,
+    isPublicLocation: true,
+  })
 })
 
 test('inventory payload rejects values outside the API contract', () => {
@@ -30,6 +42,8 @@ test('inventory payload rejects values outside the API contract', () => {
   assert.throws(() => buildInventoryPayload({ ...form, resourceTypeId: '' }), /resource type/i)
   assert.throws(() => buildInventoryPayload({ ...form, gnDivisionId: '2147483648' }), /GN division/i)
   assert.throws(() => buildInventoryPayload({ ...form, storageLocation: '   ' }), /storage location/i)
+  assert.throws(() => buildInventoryPayload({ ...form, latitude: '7.2' }), /both valid sri lanka coordinates/i)
+  assert.throws(() => buildInventoryPayload({ ...form, isPublicLocation: true }), /public map coordinates/i)
 })
 
 function stubSession(t) {

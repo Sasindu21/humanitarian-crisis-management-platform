@@ -24,6 +24,14 @@ public class ResourceInventory
     [StringLength(200)]
     public string StorageLocation { get; set; } = string.Empty;
 
+    [Range(5.8, 10.1)]
+    public double? Latitude { get; set; }
+
+    [Range(79.4, 82)]
+    public double? Longitude { get; set; }
+
+    public bool IsPublicLocation { get; set; }
+
     // Optional GN Division
     public int? GNDivisionId { get; set; }
 

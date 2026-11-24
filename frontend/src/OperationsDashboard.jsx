@@ -1,5 +1,6 @@
 import { RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData } from './useOperationsData.js'
+import OperationsAnalyticsDashboard from './OperationsAnalyticsDashboard.jsx'
 
 function OperationsSummary() {
   const summary = useOperationsData('/api/operations-summary')
@@ -121,6 +122,7 @@ export default function OperationsDashboard({ role, pages, onNavigate, onCreate,
 
       {isStaff && <OperationsSummary />}
       {isStaff && <DemandForecast />}
+      {isStaff && <OperationsAnalyticsDashboard />}
       {isStaff && children}
     </div>
   )

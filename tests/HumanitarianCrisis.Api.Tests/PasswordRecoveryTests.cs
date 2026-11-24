@@ -249,8 +249,9 @@ public sealed class PasswordRecoveryTests
     [Fact]
     public async Task Forgot_password_limits_requests_by_connection_ip_and_ignores_spoofed_forwarding_headers()
     {
-        using var app = new RecoveryApplication();
+        using var app = new RecoveryApplication(syntheticClientIps: true);
         using var client = app.Client();
+        client.DefaultRequestHeaders.Add("X-Test-Client-IP", "203.0.113.24");
         for (var attempt = 0; attempt < 5; attempt++)
         {
             client.DefaultRequestHeaders.Remove("X-Forwarded-For");

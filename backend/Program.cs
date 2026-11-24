@@ -1,20 +1,60 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Net;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using HumanitarianCrisis.Api.Analytics;
 using HumanitarianCrisis.Api.Data;
+using HumanitarianCrisis.Api.Health;
+using HumanitarianCrisis.Api.Middleware;
 using HumanitarianCrisis.Api.Models;
 using HumanitarianCrisis.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var corsOrigins = new List<string>();
+foreach (var configuredOrigin in builder.Configuration.GetSection("Cors:AllowedOrigins")
+             .GetChildren().Select(section => section.Value))
+{
+    if (string.IsNullOrWhiteSpace(configuredOrigin)) continue;
+    if (!Uri.TryCreate(configuredOrigin, UriKind.Absolute, out var origin)
+        || origin.UserInfo.Length != 0
+        || origin.AbsolutePath != "/"
+        || origin.Query.Length != 0
+        || origin.Fragment.Length != 0
+        || (origin.Scheme != Uri.UriSchemeHttps
+            && !(builder.Environment.IsDevelopment() && origin.Scheme == Uri.UriSchemeHttp && origin.IsLoopback)))
+        throw new InvalidOperationException(
+            "Cors:AllowedOrigins must contain exact HTTPS origins; HTTP loopback is allowed only in Development.");
+    corsOrigins.Add(origin.GetLeftPart(UriPartial.Authority));
+}
+var allowedCorsOrigins = corsOrigins.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+var trustedProxyAddresses = new List<IPAddress>();
+foreach (var configuredAddress in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies")
+             .GetChildren().Select(section => section.Value))
+{
+    if (string.IsNullOrWhiteSpace(configuredAddress)) continue;
+    if (!IPAddress.TryParse(configuredAddress, out var address))
+        throw new InvalidOperationException("ForwardedHeaders:KnownProxies must contain IP addresses.");
+    trustedProxyAddresses.Add(address);
+}
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    foreach (var address in trustedProxyAddresses) options.KnownProxies.Add(address);
+});
 
 // HUMANAID Email Service
 builder.Services.AddScoped<HumanitarianCrisis.Api.Services.SmtpEmailSender>();
@@ -38,8 +78,17 @@ builder.Services.AddRateLimiter(options =>
         var seconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
             ? Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)) : 60;
         context.HttpContext.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        await context.HttpContext.Response.WriteAsJsonAsync(
-            new { message = "Too many requests. Please try again later." }, cancellationToken);
+        await context.HttpContext.RequestServices.GetRequiredService<IProblemDetailsService>().WriteAsync(
+            new ProblemDetailsContext
+            {
+                HttpContext = context.HttpContext,
+                ProblemDetails = new ProblemDetails
+                {
+                    Status = StatusCodes.Status429TooManyRequests,
+                    Title = "Too many requests.",
+                    Detail = "Please wait before trying again."
+                }
+            });
     };
     // Restrict the global budget to recovery endpoints so other operations are unaffected.
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
@@ -60,6 +109,16 @@ builder.Services.AddRateLimiter(options =>
         {
             PermitLimit = 10, Window = TimeSpan.FromMinutes(15), QueueLimit = 0
         }));
+    options.AddPolicy("auth-login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(15), QueueLimit = 0
+        }));
+    options.AddPolicy("auth-register", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5, Window = TimeSpan.FromHours(1), QueueLimit = 0
+        }));
 });
 
 // =====================================================
@@ -67,6 +126,16 @@ builder.Services.AddRateLimiter(options =>
 // =====================================================
 
 builder.Services.AddControllers();
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddProblemDetails();
+builder.Services.AddCors(options => options.AddPolicy("Frontend", policy => policy
+    .WithOrigins(allowedCorsOrigins)
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .WithExposedHeaders("Retry-After")));
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
+builder.Services.AddScoped<IOperationsAnalyticsService, OperationsAnalyticsService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient("official-weather", client =>
 {
@@ -300,8 +369,24 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 app.Use(async (context, next) =>
 {
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["Permissions-Policy"] = "geolocation=(self), camera=(), microphone=()";
+    context.Response.Headers["X-Permitted-Cross-Domain-Policies"] = "none";
+    if (!app.Environment.IsDevelopment())
+    {
+        context.Response.Headers["Content-Security-Policy"] =
+            "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; "
+            + "script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: "
+            + "https://tile.openstreetmap.org https://*.tile.openstreetmap.org; "
+            + "font-src 'self' data:; connect-src 'self' https://was.meteo.gov.lk";
+    }
     if (context.Request.Path.StartsWithSegments("/reset-password")
         || context.Request.Path.Equals("/api/auth/forgot-password", StringComparison.OrdinalIgnoreCase)
         || context.Request.Path.Equals("/api/auth/reset-password", StringComparison.OrdinalIgnoreCase))
@@ -312,6 +397,8 @@ app.Use(async (context, next) =>
     }
     await next();
 });
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.UseHttpsRedirection();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -360,15 +447,66 @@ if (app.Environment.IsDevelopment())
 // =====================================================
 // 11. Request Pipeline
 // =====================================================
-
-app.UseHttpsRedirection();
-
 app.UseRouting();
+app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.Use(async (context, next) =>
+{
+    var method = context.Request.Method;
+    var isMutation = HttpMethods.IsPost(method) || HttpMethods.IsPut(method)
+        || HttpMethods.IsPatch(method) || HttpMethods.IsDelete(method);
+    var isStaff = context.User.IsInRole("Admin") || context.User.IsInRole("Coordinator");
+    if (!isMutation || !isStaff || !context.Request.Path.StartsWithSegments("/api"))
+    {
+        await next();
+        return;
+    }
+
+    var logger = context.RequestServices.GetRequiredService<ILoggerFactory>()
+        .CreateLogger("AdministrativeAudit");
+    var actorId = context.User.FindFirstValue("sub")
+        ?? context.User.FindFirstValue(ClaimTypes.NameIdentifier)
+        ?? "unknown";
+    var endpoint = context.GetEndpoint()?.DisplayName ?? "unmatched";
+    try
+    {
+        await next();
+        logger.LogInformation(
+            "Authorized staff mutation completed. ActorId={ActorId} Method={Method} Endpoint={Endpoint} StatusCode={StatusCode} TraceId={TraceId}",
+            actorId, method, endpoint, context.Response.StatusCode, context.TraceIdentifier);
+    }
+    catch
+    {
+        logger.LogInformation(
+            "Authorized staff mutation failed. ActorId={ActorId} Method={Method} Endpoint={Endpoint} TraceId={TraceId}",
+            actorId, method, endpoint, context.TraceIdentifier);
+        throw;
+    }
+});
 
 app.MapControllers();
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false,
+    ResponseWriter = static async (context, report) =>
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(new { status = report.Status.ToString() });
+    }
+});
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = static async (context, report) =>
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(new { status = report.Status.ToString() });
+    }
+});
 
 app.MapFallback(async context =>
 {

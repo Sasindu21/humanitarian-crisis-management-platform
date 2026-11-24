@@ -1,0 +1,14 @@
+@baseUrl = http://localhost:5083
+@accessToken = replace-with-a-development-access-token
+
+### The default reporting window is the last 30 UTC dates.
+GET {{baseUrl}}/api/operations-analytics
+Authorization: Bearer {{accessToken}}
+
+### Filter by date, province, district and crisis report status.
+GET {{baseUrl}}/api/operations-analytics?from=2026-01-01&to=2026-01-31&provinceId=1&districtId=1&reportStatus=Pending
+Authorization: Bearer {{accessToken}}
+
+### Invalid reversed date range returns 400.
+GET {{baseUrl}}/api/operations-analytics?from=2026-02-01&to=2026-01-01
+Authorization: Bearer {{accessToken}}

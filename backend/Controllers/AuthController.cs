@@ -8,12 +8,14 @@ using HumanitarianCrisis.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 
 namespace HumanitarianCrisis.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
+[RequestSizeLimit(32_768)]
 public class AuthController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
@@ -36,7 +38,7 @@ public class AuthController : ControllerBase
     // =====================================================
 
     [AllowAnonymous]
-    [HttpPost("register")]
+    [HttpPost("register"), EnableRateLimiting("auth-register")]
     public async Task<IActionResult> Register(
         [FromBody] RegisterRequest request)
     {
@@ -127,7 +129,7 @@ public class AuthController : ControllerBase
     // =====================================================
 
     [AllowAnonymous]
-    [HttpPost("login")]
+    [HttpPost("login"), EnableRateLimiting("auth-login")]
     public async Task<IActionResult> Login(
         [FromBody] LoginRequest request)
     {

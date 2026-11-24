@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Models;
 using HumanitarianCrisis.Api.Operations;
@@ -40,9 +41,10 @@ public sealed class OrganizationsController(ApplicationDbContext db) : Controlle
     [Authorize(Roles = OperationsAccess.Staff)]
     public async Task<IActionResult> Donations(int id, CancellationToken ct) =>
         Ok(await db.DonationRecords.AsNoTracking().Where(row => row.ReliefOrganizationId == id)
-            .OrderByDescending(row => row.RecordedAt)
+            .OrderByDescending(row => row.Id)
             .Select(row => new { row.Id, row.DonorName, row.Campaign, row.Kind, row.Description,
-                row.Quantity, row.Unit, row.RecordedAt, row.EmergencyRequestId })
+                row.Quantity, row.Unit, row.RecordedAt, row.EmergencyRequestId, row.Status,
+                FlaggedForReview = row.IsFlagged == true, row.FlagReason })
             .ToListAsync(ct));
 
     [HttpGet("{id:int}/donations/summary")]
@@ -66,22 +68,43 @@ public sealed class OrganizationsController(ApplicationDbContext db) : Controlle
             return BadRequest(new { message = "Use a three-letter currency code such as LKR." });
         if (decimal.Round(input.Quantity, 2) != input.Quantity)
             return BadRequest(new { message = "Quantity supports up to two decimal places." });
+        var donorName = input.DonorName.Trim();
+        var description = input.Description.Trim();
+        var now = DateTimeOffset.UtcNow;
+        var duplicate = await DonationReviewRules.IsPossibleDuplicateAsync(db, id, donorName, input.Kind,
+            input.Quantity, unit, description, now, ct);
         var donation = new DonationRecord
         {
             ReliefOrganizationId = id,
-            DonorName = input.DonorName.Trim(),
+            DonorName = donorName,
             Campaign = input.Campaign?.Trim(),
             Kind = input.Kind,
             Quantity = input.Quantity,
             Unit = unit,
-            Description = input.Description.Trim(),
+            Description = description,
             RecordedBy = User.ActorId(),
-            RecordedAt = DateTimeOffset.UtcNow,
-            EmergencyRequestId = input.EmergencyRequestId
+            RecordedAt = now,
+            EmergencyRequestId = input.EmergencyRequestId,
+            Status = "PendingReview",
+            IsFlagged = duplicate,
+            FlagReason = duplicate ? DonationReviewRules.SimilarContributionReason : null
         };
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         db.DonationRecords.Add(donation);
         await db.SaveChangesAsync(ct);
-        return StatusCode(StatusCodes.Status201Created, new { donation.Id });
+        db.DonationAuditEvents.Add(new DonationAuditEvent
+        {
+            EntityType = "Donation",
+            EntityId = donation.Id,
+            Action = duplicate ? "FlaggedForReview" : "SubmittedForReview",
+            Note = duplicate ? DonationReviewRules.SimilarContributionReason : "",
+            ActorId = User.ActorId(),
+            OccurredAt = now
+        });
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return Created($"/api/donations/{donation.Id}",
+            new { donation.Id, donation.Status, flaggedForReview = duplicate });
     }
 
     public sealed record OrganizationInput([Required, StringLength(150)] string Name,

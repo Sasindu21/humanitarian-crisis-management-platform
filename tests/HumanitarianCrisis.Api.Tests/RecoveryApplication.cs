@@ -54,6 +54,7 @@ internal sealed class RecoveryApplication : WebApplicationFactory<Program>
             ["Operations__MigrateOnStartup"] = "false",
             ["Operations__GrantAdminEmail"] = "",
             ["PasswordReset__FrontendOrigin"] = frontendOrigin,
+            ["Cors__AllowedOrigins__0"] = FrontendOrigin,
         };
         foreach (var (name, value) in settings)
         {
@@ -128,8 +129,8 @@ internal sealed class RecoveryApplication : WebApplicationFactory<Program>
         }
     }
 
-    // Only the global-budget test enables this hook. The application itself never
-    // trusts caller forwarding headers; the separate spoofing test proves that.
+    // Explicit isolated rate-limit tests enable this hook; the application itself
+    // never trusts caller-supplied test or forwarding headers.
     private sealed class SyntheticClientIpStartupFilter : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>

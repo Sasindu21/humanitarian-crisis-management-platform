@@ -68,6 +68,62 @@ function DuplicateCheck({ requestId }) {
   )
 }
 
+function OperationalRecommendations({ request }) {
+  const [expanded, setExpanded] = useState(false)
+  const data = useOperationsData(expanded ? `/api/triage/${request.id}/recommendations` : null)
+
+  return (
+    <div>
+      <button type="button" className="primary-button" aria-expanded={expanded} disabled={data.loading}
+        onClick={() => setExpanded((current) => !current)}>
+        {expanded ? 'Hide operational suggestions' : 'Find resource, shelter and volunteer suggestions'}
+      </button>
+      {expanded && <RequestFeedback data={data} />}
+      {data.data && (
+        <div aria-live="polite">
+          <p className="operations-detail">
+            Advisory suggestions only. A coordinator must approve the request before reserving resources,
+            placing people, assigning volunteers or dispatching supplies.
+          </p>
+          <h3>Resource matches</h3>
+          {data.data.resources.length === 0 ? <p>No active resource with a matching type, unit and available quantity was found.</p> : (
+            <ul className="operations-reasons">{data.data.resources.map((item) => (
+              <li key={item.id}>
+                <strong>{item.resourceName}</strong> · {item.quantityAvailable} {item.unitOfMeasure} available
+                {' · '}suggested up to {item.suggestedQuantity} {item.unitOfMeasure} · score {item.score}/100
+                <br />{item.storageLocation}
+                <ul>{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+              </li>
+            ))}</ul>
+          )}
+          {request.requestType === 'Shelter' && <>
+            <h3>Shelter matches</h3>
+            {data.data.shelters.length === 0 ? <p>No shelter with available places was found.</p> : (
+              <ul className="operations-reasons">{data.data.shelters.map((item) => (
+                <li key={item.id}>
+                  <strong>{item.name}</strong> · {item.district} · {item.availablePlaces} places available · score {item.score}/100
+                  <br />{item.address}
+                  <ul>{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+                </li>
+              ))}</ul>
+            )}
+          </>}
+          <h3>Volunteer matches</h3>
+          {data.data.volunteers.length === 0 ? <p>No verified, available volunteer with a matching skill was found.</p> : (
+            <ul className="operations-reasons">{data.data.volunteers.map((item) => (
+              <li key={item.id}>
+                <strong>{item.fullName}</strong> · {item.district} · {item.skills} · score {item.score}/100
+                <ul>{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+              </li>
+            ))}</ul>
+          )}
+          <p className="operations-detail">Location ranking uses recorded GN division, district or location labels; the system has no reliable travel-distance or road-condition data.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function TriagePage() {
   const cases = useOperationsData('/api/emergency-requests')
   const assessments = useOperationsData('/api/triage')
@@ -87,7 +143,7 @@ export default function TriagePage() {
 
   return (
     <div className="module-stack">
-      <RecordsPanel title="Assistance triage" description="English-language rules suggest a priority using the request description, type and reported impact. A coordinator makes the decision. Resource dispatch requires a separate action.">
+      <RecordsPanel title="Assistance triage" description="Rule-based English, Sinhala and Tamil signals suggest a priority using request type, description and reported impact. Language coverage is limited, so a coordinator must verify every recommendation.">
         <RequestFeedback data={assessments} />
         <RequestFeedback data={cases} />
         <MutationFeedback mutation={mutation} />
@@ -109,6 +165,7 @@ export default function TriagePage() {
               <p className="operations-detail">Confidence signal: {row.confidence} · {row.method} · {dateFormat.format(new Date(row.createdAt))} Sri Lanka time</p>
               <ul className="operations-reasons">{row.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
               <DuplicateCheck requestId={row.emergencyRequestId} />
+              {request && <OperationalRecommendations request={request} />}
               {row.reviews.length > 0 && (
                 <div>
                   <h3>Decision history</h3>

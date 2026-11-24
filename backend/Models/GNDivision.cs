@@ -28,4 +28,14 @@ public class GNDivision
 
     // Navigation Property
     public DSDivision DSDivision { get; set; } = null!;
+
+    [StringLength(500)]
+    public string? OfficialSourceUrl { get; set; }
+
+    public bool IsOfficiallyVerified { get; set; }
+
+    [StringLength(450)]
+    public string? VerifiedBy { get; set; }
+
+    public DateTimeOffset? VerifiedAt { get; set; }
 }

@@ -20,17 +20,27 @@ obj/
 *.suo
 TestResults/
 
-# Local application settings
-appsettings.Development.json
-appsettings.Local.json
+# Local application settings; appsettings.json remains the checked-in defaults file
+appsettings.*.json
+!appsettings.example.json
 
 # Environment variables and secrets
 .env
 .env.*
 !.env.example
 *.pfx
+*.p12
+*.pem
 *.key
+*.jwt
+*.token
 secrets.json
+*.secrets.json
+*.secret*
+*.credentials*
+credentials.json
+service-account*.json
+**/.secrets/
 
 # SQL Server database files
 *.mdf
@@ -38,6 +48,26 @@ secrets.json
 *.ldf
 *.bak
 *.trn
+*.bacpac
+
+# Local database files and private data exports; force-add only reviewed, sanitized fixtures
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.jsonl
+*.sql.gz
+**/private-data/
+**/personal-data/
+database/backups/
+database/exports/
 
 # Python / AI
 __pycache__/

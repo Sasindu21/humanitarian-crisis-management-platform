@@ -6,14 +6,17 @@ using Microsoft.EntityFrameworkCore;
 namespace HumanitarianCrisis.Api.Controllers;
 
 [ApiController]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("api/[controller]")]
 public class HealthController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
+    private readonly ILogger<HealthController> _logger;
 
-    public HealthController(ApplicationDbContext db)
+    public HealthController(ApplicationDbContext db, ILogger<HealthController> logger)
     {
         _db = db;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -28,9 +31,24 @@ public class HealthController : ControllerBase
     }
 
     [HttpGet("database")]
-    public async Task<IActionResult> GetDatabaseHealth()
+    public async Task<IActionResult> GetDatabaseHealth(CancellationToken cancellationToken)
     {
-        bool connected = await _db.Database.CanConnectAsync();
+        bool connected;
+        try
+        {
+            connected = await _db.Database.CanConnectAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                "Database health probe failed. ExceptionType={ExceptionType}",
+                exception.GetType().Name);
+            connected = false;
+        }
 
         if (!connected)
         {

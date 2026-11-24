@@ -1,0 +1,109 @@
+@baseUrl = http://localhost:5083
+@token = replace-with-a-signed-in-access-token
+
+### Read imported provinces
+GET {{baseUrl}}/api/locations/provinces
+Authorization: Bearer {{token}}
+
+### Read districts in a province
+GET {{baseUrl}}/api/locations/districts?provinceId=1
+Authorization: Bearer {{token}}
+
+### Admin-only, idempotent import of missing 9-province/25-district reference rows
+POST {{baseUrl}}/api/locations/import-official-baseline
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### Search official DS divisions in a district
+GET {{baseUrl}}/api/locations/ds-divisions?districtId=1&search=Colombo
+Authorization: Bearer {{token}}
+
+### Read one verified DS division (Admin may also read pending entries)
+GET {{baseUrl}}/api/locations/ds-divisions/1
+Authorization: Bearer {{token}}
+
+### Admin-only: add a source-cited DS division for separate review
+POST {{baseUrl}}/api/locations/ds-divisions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "districtId": 1,
+  "code": "<official DS division code>",
+  "nameEnglish": "<official English name>",
+  "nameSinhala": "<official Sinhala name>",
+  "nameTamil": "<official Tamil name>",
+  "officialSourceUrl": "https://<official-host>.gov.lk/<source-path>"
+}
+
+### Admin-only: verify a DS division after checking its cited source
+PUT {{baseUrl}}/api/locations/ds-divisions/1/verify
+Authorization: Bearer {{token}}
+
+### Admin-only: edit a DS division (requires re-verification)
+PUT {{baseUrl}}/api/locations/ds-divisions/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "districtId": 1,
+  "code": "<official DS division code>",
+  "nameEnglish": "<official English name>",
+  "nameSinhala": "<official Sinhala name>",
+  "nameTamil": "<official Tamil name>",
+  "officialSourceUrl": "https://<official-host>.gov.lk/<source-path>"
+}
+
+### Search official GN divisions in a DS division
+GET {{baseUrl}}/api/locations/gn-divisions?dsDivisionId=1&search=Colombo
+Authorization: Bearer {{token}}
+
+### Read one verified GN division (Admin may also read pending entries)
+GET {{baseUrl}}/api/locations/gn-divisions/1
+Authorization: Bearer {{token}}
+
+### Admin-only: add a source-cited GN division for separate review
+POST {{baseUrl}}/api/locations/gn-divisions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "dsDivisionId": 1,
+  "code": "<official GN division code>",
+  "nameEnglish": "<official English name>",
+  "nameSinhala": "<official Sinhala name>",
+  "nameTamil": "<official Tamil name>",
+  "officialSourceUrl": "https://<official-host>.gov.lk/<source-path>"
+}
+
+### Admin-only: verify a GN division after checking its cited source and parent DS record
+PUT {{baseUrl}}/api/locations/gn-divisions/1/verify
+Authorization: Bearer {{token}}
+
+### Admin-only: edit a GN division (requires re-verification)
+PUT {{baseUrl}}/api/locations/gn-divisions/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "dsDivisionId": 1,
+  "code": "<official GN division code>",
+  "nameEnglish": "<official English name>",
+  "nameSinhala": "<official Sinhala name>",
+  "nameTamil": "<official Tamil name>",
+  "officialSourceUrl": "https://<official-host>.gov.lk/<source-path>"
+}
+
+### Publicly safe, district-level active incident summaries
+GET {{baseUrl}}/api/map/incidents?crisisType=Flood
+Authorization: Bearer {{token}}
+
+### Mapped public-coordinate shelters
+GET {{baseUrl}}/api/map/shelters
+Authorization: Bearer {{token}}
+
+### Public collection points (staff also see private mapped stock)
+GET {{baseUrl}}/api/map/resources
+Authorization: Bearer {{token}}

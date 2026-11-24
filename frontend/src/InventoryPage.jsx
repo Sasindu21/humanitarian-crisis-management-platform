@@ -10,6 +10,9 @@ const blankInventory = {
   quantityAvailable: '',
   storageLocation: '',
   gnDivisionId: '',
+  latitude: '',
+  longitude: '',
+  isPublicLocation: false,
 }
 
 const quantityFormat = new Intl.NumberFormat('en-LK', { maximumFractionDigits: 2 })
@@ -109,12 +112,15 @@ export default function InventoryPage({ role }) {
       storageLocation: inventory.storageLocation,
       lastUpdatedAt: inventory.lastUpdatedAt,
       gnDivisionId: inventory.gnDivisionId == null ? '' : String(inventory.gnDivisionId),
+      latitude: inventory.latitude == null ? '' : String(inventory.latitude),
+      longitude: inventory.longitude == null ? '' : String(inventory.longitude),
+      isPublicLocation: Boolean(inventory.isPublicLocation),
     } : { id: null, ...blankInventory })
   }
 
   function changeField(event) {
-    const { name, value } = event.target
-    setForm((current) => ({ ...current, [name]: value }))
+    const { name, value, type, checked } = event.target
+    setForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }))
   }
 
   function selectForDeletion(inventory) {
@@ -213,6 +219,21 @@ export default function InventoryPage({ role }) {
               GN division ID (optional)
               <input type="number" name="gnDivisionId" min="1" max="2147483647" step="1" value={form.gnDivisionId} onChange={changeField} disabled={submitting} />
             </label>
+            <label>
+              Public latitude
+              <input type="number" name="latitude" min="5.8" max="10.1" step="any"
+                value={form.latitude} onChange={changeField} disabled={submitting} />
+            </label>
+            <label>
+              Public longitude
+              <input type="number" name="longitude" min="79.4" max="82" step="any"
+                value={form.longitude} onChange={changeField} disabled={submitting} />
+            </label>
+            <label className="inventory-public-location">
+              <input type="checkbox" name="isPublicLocation" checked={form.isPublicLocation}
+                onChange={changeField} disabled={submitting || !form.latitude || !form.longitude} />
+              Show this location as a public collection point
+            </label>
           </div>
           <div className="inventory-actions">
             <button type="submit" className="primary-button" disabled={submitting || loading || !hasActiveType}>{submitting ? 'Saving…' : 'Save inventory'}</button>
@@ -265,6 +286,9 @@ export default function InventoryPage({ role }) {
                   <td>{quantityFormat.format(inventory.quantityAvailable)} {inventory.unitOfMeasure}</td>
                   <td>
                     {inventory.storageLocation}
+                    {inventory.isPublicLocation && <div className="report-meta">Public collection point</div>}
+                    {inventory.latitude != null && inventory.longitude != null
+                      && <div className="report-meta">Coordinates recorded</div>}
                     {inventory.gnDivisionId != null && <div className="report-meta">GN division #{inventory.gnDivisionId}</div>}
                   </td>
                     <td>{formatSqlDate(inventory.lastUpdatedAt)}</td>

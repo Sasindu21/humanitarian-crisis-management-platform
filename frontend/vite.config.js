@@ -15,7 +15,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
   const demoEnabled = command === 'serve' && !isPreview && env.VITE_HUMANAID_TRIAGE_DEMO === 'true'
   const proxy = {
     '^/api(?:/|$)': {
-      target: env.HUMANAID_API_TARGET || 'http://localhost:5000',
+      target: env.HUMANAID_API_TARGET || 'http://localhost:5083',
       changeOrigin: true,
     },
   }

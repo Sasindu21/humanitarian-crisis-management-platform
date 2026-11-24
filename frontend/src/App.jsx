@@ -104,7 +104,7 @@ function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
                   {formatSqlDate(report.reportedAt)}
                 </div>
               </td>
-              <td>{report.location}</td>
+              <td>{report.location || (canManage ? '—' : 'Details restricted')}</td>
               <td>
                 <span className={`pill ${String(report.severity).toLowerCase()}`}>
                   {report.severity}
@@ -513,7 +513,7 @@ function App({ user, onLogout }) {
           {page === 'inventory' && canCoordinate && <InventoryPage role={role} />}
           {(page === 'map' || page === 'directory') && (
             <Suspense fallback={<p role="status">Loading location data…</p>}>
-              <LocationPage key={page} mapOnly={page === 'map'} />
+              <LocationPage key={page} mapOnly={page === 'map'} role={role} />
             </Suspense>
           )}
           {page === 'alerts' && <div className="module-stack"><AlertsPage /><NotificationsPanel /></div>}
@@ -523,7 +523,7 @@ function App({ user, onLogout }) {
           {page === 'roles' && role === 'Admin' && <StaffRolesPage />}
           {page === 'shelters' && <SheltersPage canCoordinate={canCoordinate} />}
           {page === 'volunteers' && <VolunteersPage canCoordinate={canCoordinate} />}
-          {page === 'organizations' && <OrganizationsPage canCoordinate={canCoordinate} />}
+          {page === 'organizations' && <OrganizationsPage canCoordinate={canCoordinate} role={role} />}
 
           {page === 'form' && (
             <section className="panel form-panel">

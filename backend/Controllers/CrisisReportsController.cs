@@ -16,6 +16,7 @@ namespace HumanitarianCrisis.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/crisis-reports")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class CrisisReportsController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
@@ -27,23 +28,32 @@ public class CrisisReportsController : ControllerBase
 
     // GET: api/crisis-reports
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<CrisisReport>>> GetAll()
+    public async Task<ActionResult<IEnumerable<CrisisReportResponse>>> GetAll(CancellationToken cancellationToken)
     {
+        var staff = User.IsStaff();
         var reports = await _context.CrisisReports
             .AsNoTracking()
             .OrderBy(r => r.Id)
-            .ToListAsync();
+            .Select(r => new CrisisReportResponse(
+                r.Id, r.Title, staff ? r.Description : null, staff ? r.Location : null,
+                r.CrisisType, r.Severity, r.Status, r.AffectedPeople, r.ReportedAt))
+            .ToListAsync(cancellationToken);
 
         return Ok(reports);
     }
 
     // GET: api/crisis-reports/1
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<CrisisReport>> GetById(int id)
+    public async Task<ActionResult<CrisisReportResponse>> GetById(int id, CancellationToken cancellationToken)
     {
+        var staff = User.IsStaff();
         var report = await _context.CrisisReports
             .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.Id == id);
+            .Where(r => r.Id == id)
+            .Select(r => new CrisisReportResponse(
+                r.Id, r.Title, staff ? r.Description : null, staff ? r.Location : null,
+                r.CrisisType, r.Severity, r.Status, r.AffectedPeople, r.ReportedAt))
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (report == null)
         {
@@ -58,8 +68,9 @@ public class CrisisReportsController : ControllerBase
 
     // POST: api/crisis-reports
     [HttpPost]
-    public async Task<ActionResult<CrisisReport>> Create(
-        [FromBody] CreateCrisisReportRequest request)
+    public async Task<ActionResult<CrisisReportResponse>> Create(
+        [FromBody] CreateCrisisReportRequest request,
+        CancellationToken cancellationToken)
     {
         var report = new CrisisReport
         {
@@ -74,24 +85,25 @@ public class CrisisReportsController : ControllerBase
         };
 
         _context.CrisisReports.Add(report);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return CreatedAtAction(
             nameof(GetById),
             new { id = report.Id },
-            report
+            ToResponse(report, includePrivateDetails: true)
         );
     }
 
     // PUT: api/crisis-reports/1
     [HttpPut("{id:int}")]
     [Authorize(Roles = OperationsAccess.Staff)]
-    public async Task<ActionResult<CrisisReport>> Update(
+    public async Task<ActionResult<CrisisReportResponse>> Update(
         int id,
-        [FromBody] CreateCrisisReportRequest request)
+        [FromBody] CreateCrisisReportRequest request,
+        CancellationToken cancellationToken)
     {
         var report = await _context.CrisisReports
-            .FindAsync(id);
+            .SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
         if (report == null)
         {
@@ -109,18 +121,18 @@ public class CrisisReportsController : ControllerBase
         report.AffectedPeople = request.AffectedPeople;
 
         // Preserve original status and reporting date.
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
-        return Ok(report);
+        return Ok(ToResponse(report, includePrivateDetails: true));
     }
 
     // DELETE: api/crisis-reports/1
     [HttpDelete("{id:int}")]
     [Authorize(Roles = OperationsAccess.Staff)]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var report = await _context.CrisisReports
-            .FindAsync(id);
+            .SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
         if (report == null)
         {
@@ -134,7 +146,7 @@ public class CrisisReportsController : ControllerBase
         // depend on this crisis report.
         var hasEmergencyRequests =
             await _context.EmergencyRequests
-                .AnyAsync(r => r.CrisisReportId == id);
+                .AnyAsync(r => r.CrisisReportId == id, cancellationToken);
 
         if (hasEmergencyRequests)
         {
@@ -146,11 +158,29 @@ public class CrisisReportsController : ControllerBase
         }
 
         _context.CrisisReports.Remove(report);
-        await _context.SaveChangesAsync();
+        await _context.SaveChangesAsync(cancellationToken);
 
         return NoContent();
     }
+
+    private static CrisisReportResponse ToResponse(CrisisReport report, bool includePrivateDetails) =>
+        new(report.Id, report.Title,
+            includePrivateDetails ? report.Description : null,
+            includePrivateDetails ? report.Location : null,
+            report.CrisisType, report.Severity, report.Status, report.AffectedPeople, report.ReportedAt);
 }
+
+/// <summary>Represents a crisis report with private description and location withheld from non-staff.</summary>
+public sealed record CrisisReportResponse(
+    int Id,
+    string Title,
+    string? Description,
+    string? Location,
+    string CrisisType,
+    string Severity,
+    string Status,
+    int AffectedPeople,
+    DateTime ReportedAt);
 
 // Request DTO for creating and updating crisis reports.
 public class CreateCrisisReportRequest

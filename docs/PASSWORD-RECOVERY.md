@@ -4,7 +4,12 @@ The backend uses the existing ASP.NET Core Identity account store. No database
 migration is required. Passwords and reset tokens must never be placed in source,
 Git, tickets, screenshots, or chat messages.
 
-## Configure Gmail privately
+**SMTP delivery is intentionally disabled for final integration. Do not enter
+email credentials or send real email until explicitly approved.** The website
+launcher overrides SMTP and reset-link settings to empty values, even if User
+Secrets or process-level credentials exist.
+
+## Future SMTP configuration (pending approval)
 
 1. Sign in to the Google account that HUMANAID will send email from. Enable
    [2-Step Verification](https://myaccount.google.com/signinoptions/two-step-verification).
@@ -14,11 +19,10 @@ Git, tickets, screenshots, or chat messages.
    passwords; use the account administrator or another supported mail provider.
    Do not bypass Google account security. See
    [Google's app-password guidance](https://support.google.com/accounts/answer/185833).
-3. In a private PowerShell window, from the repository root, run:
+3. Only after approval, in a private PowerShell window, from the repository root, run:
 
    ```powershell
    .\scripts\Configure-Smtp.ps1
-   .\scripts\Start-Website.ps1
    ```
 
    Enter the Gmail address and the generated 16-character app password at the
@@ -26,6 +30,9 @@ Git, tickets, screenshots, or chat messages.
    Google's grouped password and removes them. Do not use your normal Google
    password. The script reports configuration status only; it does not send mail
    or verify Google authentication.
+
+   The integration launchers continue to disable email. Configuring credentials
+   alone will not enable mail through `Start-Website.ps1` or `START-WEBSITE.cmd`.
 
 The default settings last only for that PowerShell process. Start the backend in
 the same window. Closing the window removes that process's environment settings.

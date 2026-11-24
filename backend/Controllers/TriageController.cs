@@ -16,18 +16,124 @@ namespace HumanitarianCrisis.Api.Controllers;
 [Route("api/triage")]
 public sealed class TriageController(ApplicationDbContext db) : ControllerBase
 {
+    [HttpGet("{requestId:int}/recommendations")]
+    public async Task<IActionResult> Recommendations(int requestId, CancellationToken cancellationToken)
+    {
+        var request = await db.EmergencyRequests.AsNoTracking()
+            .Include(row => row.CrisisReport)
+            .Include(row => row.GNDivision)
+                .ThenInclude(row => row!.DSDivision)
+                    .ThenInclude(row => row.District)
+            .SingleOrDefaultAsync(row => row.Id == requestId, cancellationToken);
+        if (request is null) return NotFound();
+        if (request.Status is "Fulfilled" or "Cancelled")
+            return Conflict(new { message = "Recommendations are available only for open requests." });
+
+        var gn = request.GNDivision;
+        var district = gn?.DSDivision.District;
+        var location = new OperationalRecommendationEngine.LocationContext(
+            gn?.Id, district?.Id, gn?.NameEnglish, gn?.NameSinhala, gn?.NameTamil,
+            district?.NameEnglish, district?.NameSinhala, district?.NameTamil, request.CrisisReport.Location);
+
+        var allocated = await db.ResourceAllocations.AsNoTracking()
+            .Where(row => row.EmergencyRequestId == request.Id
+                && row.Status != "Cancelled" && row.Status != "Rejected")
+            .SumAsync(row => (decimal?)row.QuantityAllocated, cancellationToken) ?? 0m;
+        var resources = await db.ResourceInventories.AsNoTracking()
+            .Where(row => row.ResourceType.IsActive && row.QuantityAvailable > 0
+                && row.ResourceType.UnitOfMeasure.ToLower() == request.UnitOfMeasure.Trim().ToLower())
+            .OrderByDescending(row => row.LastUpdatedAt)
+            .Select(row => new
+            {
+                row.Id,
+                row.ResourceType.Code,
+                row.ResourceType.NameEnglish,
+                row.ResourceType.NameSinhala,
+                row.ResourceType.NameTamil,
+                row.ResourceType.UnitOfMeasure,
+                row.QuantityAvailable,
+                row.StorageLocation,
+                GnDivisionId = row.GNDivisionId,
+                GnEnglish = row.GNDivision == null ? null : row.GNDivision.NameEnglish,
+                GnSinhala = row.GNDivision == null ? null : row.GNDivision.NameSinhala,
+                GnTamil = row.GNDivision == null ? null : row.GNDivision.NameTamil,
+                DistrictId = row.GNDivision == null ? (int?)null : row.GNDivision.DSDivision.DistrictId,
+                DistrictEnglish = row.GNDivision == null ? null : row.GNDivision.DSDivision.District.NameEnglish,
+                DistrictSinhala = row.GNDivision == null ? null : row.GNDivision.DSDivision.District.NameSinhala,
+                DistrictTamil = row.GNDivision == null ? null : row.GNDivision.DSDivision.District.NameTamil
+            })
+            .ToListAsync(cancellationToken);
+        var resourceSuggestions = OperationalRecommendationEngine.MatchResources(
+            request.RequestType, request.UnitOfMeasure, Math.Max(0, request.QuantityRequested - allocated), location,
+            resources.Select(row => new OperationalRecommendationEngine.ResourceCandidate(
+                row.Id, row.Code, row.NameEnglish, row.NameSinhala, row.NameTamil, row.UnitOfMeasure,
+                row.QuantityAvailable, row.StorageLocation,
+                new OperationalRecommendationEngine.LocationCoverage(row.GnDivisionId, row.DistrictId,
+                    row.GnEnglish, row.GnSinhala, row.GnTamil,
+                    row.DistrictEnglish, row.DistrictSinhala, row.DistrictTamil))));
+
+        var placed = await db.ShelterPlacements.AsNoTracking()
+            .Where(row => row.EmergencyRequestId == request.Id && row.ReleasedAt == null)
+            .SumAsync(row => (int?)row.People, cancellationToken) ?? 0;
+        var shelters = await db.Shelters.AsNoTracking()
+            .Where(row => row.Capacity > row.Occupied)
+            .OrderByDescending(row => row.Capacity - row.Occupied)
+            .Select(row => new { row.Id, row.Name, row.District, row.Address, row.Accessibility, row.Capacity, row.Occupied })
+            .ToListAsync(cancellationToken);
+        var shelterSuggestions = OperationalRecommendationEngine.MatchShelters(
+            request.RequestType, request.Description,
+            Math.Max(0, (int)Math.Floor(request.QuantityRequested - placed)), location,
+            shelters.Select(row => new OperationalRecommendationEngine.ShelterCandidate(
+                row.Id, row.Name, row.District, row.Address, row.Accessibility, row.Capacity, row.Occupied,
+                new OperationalRecommendationEngine.LocationCoverage(null, null, null, null, null,
+                    row.District, row.District, row.District))));
+
+        var volunteers = await (
+            from profile in db.VolunteerProfiles.AsNoTracking()
+            join user in db.Users.AsNoTracking() on profile.UserId equals user.Id
+            where profile.Available && profile.Verified
+                && !db.VolunteerAssignments.Any(assignment =>
+                    assignment.VolunteerProfileId == profile.Id
+                    && ((assignment.Status == null && assignment.CompletedAt == null)
+                        || (assignment.Status != null && assignment.Status != "Declined"
+                            && assignment.Status != "Cancelled" && assignment.Status != "Completed")))
+            orderby profile.Id
+            select new { profile.Id, user.FullName, profile.Skills, profile.District })
+            .ToListAsync(cancellationToken);
+        var volunteerSuggestions = OperationalRecommendationEngine.MatchVolunteers(
+            request.RequestType, location,
+            volunteers.Select(row => new OperationalRecommendationEngine.VolunteerCandidate(
+                row.Id, row.FullName, row.Skills, row.District, true, true,
+                new OperationalRecommendationEngine.LocationCoverage(null, null, null, null, null,
+                    row.District, row.District, row.District))));
+
+        return Ok(new
+        {
+            requestId = request.Id,
+            request.Status,
+            generatedAt = DateTimeOffset.UtcNow,
+            advisoryOnly = true,
+            humanApprovalRequired = true,
+            resources = resourceSuggestions,
+            shelters = shelterSuggestions,
+            volunteers = volunteerSuggestions
+        });
+    }
+
     [HttpGet("{requestId:int}/possible-duplicates")]
     public async Task<IActionResult> PossibleDuplicates(int requestId, CancellationToken cancellationToken)
     {
-        var request = await db.EmergencyRequests.AsNoTracking()
+        var request = await db.EmergencyRequests.AsNoTracking().Include(row => row.CrisisReport)
             .SingleOrDefaultAsync(row => row.Id == requestId, cancellationToken);
         if (request is null) return NotFound();
 
         var cutoff = request.RequestedAt.AddDays(-7);
         var candidates = await db.EmergencyRequests.AsNoTracking()
-            .Where(row => row.Id != request.Id && row.CrisisReportId == request.CrisisReportId
-                && row.RequestType == request.RequestType && row.GNDivisionId == request.GNDivisionId
-                && row.UnitOfMeasure == request.UnitOfMeasure && row.QuantityRequested == request.QuantityRequested
+            .Where(row => row.Id != request.Id
+                && (row.CrisisReportId == request.CrisisReportId
+                    || row.CrisisReport.Location == request.CrisisReport.Location
+                    || (request.GNDivisionId.HasValue && row.GNDivisionId == request.GNDivisionId))
+                && row.RequestType == request.RequestType
                 && row.RequestedAt >= cutoff && row.RequestedAt <= request.RequestedAt
                 && row.Status != "Cancelled")
             .OrderByDescending(row => row.RequestedAt).ThenByDescending(row => row.Id)
@@ -40,7 +146,8 @@ public sealed class TriageController(ApplicationDbContext db) : ControllerBase
         {
             var other = Words(row.Description);
             var shared = words.Count(other.Contains);
-            return shared >= 4 && shared * 5 >= (words.Count + other.Count - shared) * 4;
+            var union = words.Count + other.Count - shared;
+            return shared >= 4 && union > 0 && shared * 10 >= union * 7;
         }).Take(5));
     }
 

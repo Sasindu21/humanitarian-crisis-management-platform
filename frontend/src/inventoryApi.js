@@ -46,6 +46,9 @@ export function buildInventoryPayload(fields) {
     .replace(/^\./, '0.').replace(/^0+(?=\d)/, '')
   const storageLocation = fields.storageLocation.trim()
   const gnDivisionId = fields.gnDivisionId === '' ? null : Number(fields.gnDivisionId)
+  const latitude = fields.latitude === '' || fields.latitude == null ? null : Number(fields.latitude)
+  const longitude = fields.longitude === '' || fields.longitude == null ? null : Number(fields.longitude)
+  const isPublicLocation = fields.isPublicLocation === true || fields.isPublicLocation === 'true'
 
   if (!Number.isInteger(resourceTypeId) || resourceTypeId < 1 || resourceTypeId > MAX_ID) {
     throw new Error('Choose an active resource type.')
@@ -59,9 +62,17 @@ export function buildInventoryPayload(fields) {
   if (gnDivisionId !== null && (!Number.isInteger(gnDivisionId) || gnDivisionId < 1 || gnDivisionId > MAX_ID)) {
     throw new Error('Enter a valid GN division ID or leave that field blank.')
   }
+  if ((latitude === null) !== (longitude === null)
+    || (latitude !== null && (!Number.isFinite(latitude) || latitude < 5.8 || latitude > 10.1))
+    || (longitude !== null && (!Number.isFinite(longitude) || longitude < 79.4 || longitude > 82))) {
+    throw new Error('Enter both valid Sri Lanka coordinates or leave both blank.')
+  }
+  if (isPublicLocation && latitude === null) {
+    throw new Error('Enter public map coordinates before marking this collection point as public.')
+  }
 
   // ASP.NET Core's web JSON settings accept quoted decimals without rounding their digits.
-  return { resourceTypeId, quantityAvailable, storageLocation, gnDivisionId }
+  return { resourceTypeId, quantityAvailable, storageLocation, gnDivisionId, latitude, longitude, isPublicLocation }
 }
 
 export async function saveInventory(fields, id = null) {

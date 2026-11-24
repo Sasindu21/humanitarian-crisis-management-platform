@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using HumanitarianCrisis.Api.Models;
+using HumanitarianCrisis.Api.Operations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -21,7 +22,7 @@ public sealed class StaffRolesController(UserManager<ApplicationUser> users, ILo
         if (!result.Succeeded)
             return Conflict(new { message = "The account role has changed. Refresh before retrying." });
         logger.LogInformation("Administrator {ActorId} granted {Role} to account {AccountId}.",
-            User.Identity?.Name, input.Role, account.Id);
+            User.ActorId(), input.Role, account.Id);
         return NoContent();
     }
 

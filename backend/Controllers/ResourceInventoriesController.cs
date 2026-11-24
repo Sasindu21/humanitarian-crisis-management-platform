@@ -38,6 +38,9 @@ public class ResourceInventoriesController : ControllerBase
                 UnitOfMeasure = i.ResourceType.UnitOfMeasure,
                 QuantityAvailable = i.QuantityAvailable,
                 StorageLocation = i.StorageLocation,
+                Latitude = i.Latitude,
+                Longitude = i.Longitude,
+                IsPublicLocation = i.IsPublicLocation,
                 GNDivisionId = i.GNDivisionId,
                 LastUpdatedAt = i.LastUpdatedAt
             })
@@ -62,6 +65,9 @@ public class ResourceInventoriesController : ControllerBase
                 UnitOfMeasure = i.ResourceType.UnitOfMeasure,
                 QuantityAvailable = i.QuantityAvailable,
                 StorageLocation = i.StorageLocation,
+                Latitude = i.Latitude,
+                Longitude = i.Longitude,
+                IsPublicLocation = i.IsPublicLocation,
                 GNDivisionId = i.GNDivisionId,
                 LastUpdatedAt = i.LastUpdatedAt
             })
@@ -93,6 +99,8 @@ public class ResourceInventoriesController : ControllerBase
                 message = "Storage location is required."
             });
         }
+        if (HasInvalidCoordinates(request))
+            return BadRequest(new { message = "Enter both valid coordinates; public map locations require coordinates." });
 
         var resourceType = await _db.ResourceTypes
             .AsNoTracking()
@@ -126,6 +134,9 @@ public class ResourceInventoriesController : ControllerBase
             ResourceTypeId = request.ResourceTypeId,
             QuantityAvailable = request.QuantityAvailable,
             StorageLocation = request.StorageLocation.Trim(),
+            Latitude = request.Latitude,
+            Longitude = request.Longitude,
+            IsPublicLocation = request.IsPublicLocation,
             GNDivisionId = request.GNDivisionId,
             LastUpdatedAt = DateTime.UtcNow
         };
@@ -166,6 +177,8 @@ public class ResourceInventoriesController : ControllerBase
                 message = "Storage location is required."
             });
         }
+        if (HasInvalidCoordinates(request))
+            return BadRequest(new { message = "Enter both valid coordinates; public map locations require coordinates." });
 
         var inventory = await _db.ResourceInventories
             .FirstOrDefaultAsync(i => i.Id == id);
@@ -214,6 +227,9 @@ public class ResourceInventoriesController : ControllerBase
         inventory.ResourceTypeId = request.ResourceTypeId;
         inventory.QuantityAvailable = request.QuantityAvailable;
         inventory.StorageLocation = request.StorageLocation.Trim();
+        inventory.Latitude = request.Latitude;
+        inventory.Longitude = request.Longitude;
+        inventory.IsPublicLocation = request.IsPublicLocation;
         inventory.GNDivisionId = request.GNDivisionId;
         inventory.LastUpdatedAt = DateTime.UtcNow;
 
@@ -292,6 +308,9 @@ public class ResourceInventoriesController : ControllerBase
             UnitOfMeasure = resourceType.UnitOfMeasure,
             QuantityAvailable = inventory.QuantityAvailable,
             StorageLocation = inventory.StorageLocation,
+            Latitude = inventory.Latitude,
+            Longitude = inventory.Longitude,
+            IsPublicLocation = inventory.IsPublicLocation,
             GNDivisionId = inventory.GNDivisionId,
             LastUpdatedAt = inventory.LastUpdatedAt
         };
@@ -301,6 +320,12 @@ public class ResourceInventoriesController : ControllerBase
     {
         return ex.InnerException is SqlException sql
             && sql.Number == 547;
+    }
+
+    private static bool HasInvalidCoordinates(ResourceInventoryRequest request)
+    {
+        var paired = request.Latitude.HasValue == request.Longitude.HasValue;
+        return !paired || (request.IsPublicLocation && !request.Latitude.HasValue);
     }
 }
 
@@ -318,6 +343,14 @@ public class ResourceInventoryRequest
     [Required]
     [StringLength(200)]
     public string StorageLocation { get; set; } = string.Empty;
+
+    [Range(5.8, 10.1)]
+    public double? Latitude { get; set; }
+
+    [Range(79.4, 82)]
+    public double? Longitude { get; set; }
+
+    public bool IsPublicLocation { get; set; }
 
     [Range(1, int.MaxValue)]
     public int? GNDivisionId { get; set; }
@@ -339,6 +372,12 @@ public class ResourceInventoryResponse
     public decimal QuantityAvailable { get; set; }
 
     public string StorageLocation { get; set; } = string.Empty;
+
+    public double? Latitude { get; set; }
+
+    public double? Longitude { get; set; }
+
+    public bool IsPublicLocation { get; set; }
 
     public int? GNDivisionId { get; set; }
 

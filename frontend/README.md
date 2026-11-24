@@ -1,10 +1,10 @@
 # HUMANAID frontend
 
-The React workspace covers citizen crisis and assistance intake, coordinator and administrator operations, and volunteer profiles and assignments. Use the companion `feature/operations-api-20261118` checkout for ASP.NET Core and SQL Server.
+The React frontend is integrated in this repository with the ASP.NET Core API and SQL Server backend. For the complete local application, use the repository-root [single-command startup](../README.md#local-installation-and-startup) and [operations guide](../docs/HUMANAID-operations.md).
 
 ## Run locally
 
-Install Node.js 24 or newer. Run the companion API with a disposable database and synthetic test accounts. The operations guide covers migrations and role setup. [HUMANAID operations guide](https://github.com/Sasindu21/humanitarian-crisis-management-platform/blob/feature/operations-api-20261118/docs/HUMANAID-operations.md)
+Install Node.js 24 or newer. For frontend-only development, start the API with an isolated SQL Server database and synthetic accounts. The operations guide covers migrations and role setup.
 
 ```powershell
 cd frontend
@@ -12,7 +12,7 @@ npm ci
 npm run dev
 ```
 
-The development proxy sends `/api` to `http://localhost:5000`. Set `HUMANAID_API_TARGET` in the terminal or `.env.local` to use a different address. To deploy `dist`, serve the frontend and API under the same HTTPS origin and route `/api/*` to ASP.NET Core. The API needs outbound HTTPS access to `was.meteo.gov.lk` for official advisories.
+The development proxy sends `/api` to the backend's default HTTP address, `http://localhost:5083` (see `backend/Properties/launchSettings.json`). Set `HUMANAID_API_TARGET` in the terminal or `.env.local` to use a different address. To deploy `dist`, serve the frontend and API under the same HTTPS origin and route `/api/*` to ASP.NET Core. The API needs outbound HTTPS access to `was.meteo.gov.lk` for official advisories.
 
 Public signup creates a Viewer. A user signs in again after an administrator grants a new role. The API enforces access independently of navigation.
 
@@ -27,10 +27,13 @@ Public signup creates a Viewer. A user signs in again after an administrator gra
 | Volunteers | Manage an own profile and complete assignments. Verify and assign volunteers with staff access. |
 | Organizations | Register organizations, record contributions received externally, and view aggregate counts |
 | Location | Search nine provinces and 25 districts, select or zoom a district, inspect public shelter locations |
+| Analytics | Staff-only database-backed KPIs and aggregate charts/tables for crisis, resource, shelter, volunteer, donation and triage activity; date, province, district and report-status filters; CSV and print |
 | Alerts | Official weather feed in English, Sinhala, and Tamil, plus account-specific assistance updates |
 | Admin | Grant Coordinator or Volunteer to a registered account |
 
 The UI shows service feedback when an API is unavailable. Official contact links and the bundled district map remain available after sign-in. Donations are recorded manually, directions open in OpenStreetMap, and case notices appear in the app.
+
+The Admin and Coordinator dashboard's analytics view uses the authorized `GET /api/operations-analytics` endpoint. It reads existing records and requires no migration. See [operations analytics and reporting](../docs/OPERATIONS-ANALYTICS.md) for role access, filters, aggregation scope, and metric interpretation.
 
 ## Verify
 
@@ -42,7 +45,7 @@ npm run build
 
 GitHub Actions runs these checks. Use the operations guide for browser acceptance at desktop and mobile widths, including role access, keyboard navigation, empty and failed requests, and alert fallback.
 
-The optional **AI training demo** is a separate loopback Development exercise. Run the `feature/ai-testing` service at `http://127.0.0.1:5098` with `DemoMode=true` and a scratch `DemoDataPath`. Start Vite with `VITE_HUMANAID_TRIAGE_DEMO=true` and open it on loopback. The training demo uses built-in examples and a separate data store. **AI triage review** uses the authenticated API and its SQL audit history.
+The optional AI training demo is not part of this integrated repository or production workflow. **AI triage review** uses the authenticated API and its SQL audit history.
 
 ### Sources
 
