@@ -4,6 +4,60 @@
 >
 > **Deadline**: 30 November 2026, 23:00. Confirm the NLearn submission locations and latest lecturer announcements before submission.
 
+## Final integration status - 24 November 2026
+
+This update records the latest available verification evidence.
+The original planning sections below are retained as the
+historical baseline from 18 November 2026.
+
+| Workstream | Current status |
+|---|---|
+| Planning | Original coursework delivery plan preserved |
+| GitHub | Integration branch committed and pushed before this documentation update |
+| Frontend | React implementation integrated; recorded lint, build and 22 automated tests passed |
+| Backend | ASP.NET Core implementation integrated; recorded 71 automated tests passed |
+| Database | Isolated SQL Server verification recorded; 31 tables and seven migrations |
+| Location management | Nine provinces and 25 districts verified in the isolated database |
+| AI | Explainable rule-based recommendations with human review; not a validated ML model |
+| Testing | Latest Backend CI run 45448932153 succeeded for commit 34832c6 |
+| Final report | Technical test report available; academic final report not yet verified |
+| Presentation | Final recording and submission not yet verified |
+
+### Remaining limitations
+
+- Live SMTP remains disabled.
+- Financial transaction processing remains disabled.
+- Verified DS and GN division datasets are unavailable.
+- Some live geolocation and map-marker scenarios remain unverified.
+- AI recommendations are advisory and require human approval.
+- Full academic role coverage must be checked against the coursework.
+- Frontend CI passed on an earlier commit; final release checks remain required.
+
+### Remaining consolidation tasks
+
+- Review the outstanding SQL schema reference differences.
+- Review separate local worktrees and preserved utilities.
+- Verify original coursework and submission requirements.
+- Complete the academic report and presentation.
+- Review and approve the integration pull request.
+- Verify the final release before removing duplicate worktrees or databases.
+- Preserve verified backups and contributor history.
+
+### Verification references
+
+- docs/FINAL-TEST-REPORT.md
+- docs/HUMANAID-operations.md
+- docs/AI-Triage-Demo.md
+- docs/LOCATION-AND-MAPPING.md
+- docs/OPERATIONS-ANALYTICS.md
+- docs/PASSWORD-RECOVERY.md
+- docs/VOLUNTEER-DONATION-MANAGEMENT.md
+- Backend CI run: 45448932153
+- Verified backend CI commit: 34832c6
+
+---
+
+
 ## 0. Source-of-truth and merge safety
 
 - GitHub repo: `Sasindu21/humanitarian-crisis-management-platform` (private).
