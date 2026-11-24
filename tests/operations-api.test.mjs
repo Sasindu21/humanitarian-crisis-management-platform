@@ -232,11 +232,19 @@ test('SQL-backed coordination, review, allocation, shelters, volunteering, donat
   await api('/volunteers/me', 204, as(other, 'PUT', { district: 'Colombo', skills: 'First aid', available: true }))
   const volunteer = (await api('/volunteers/me', 200, as(other))).profile
   const assignments = `/volunteers/${volunteer.id}/assignments`
-  const assignmentInput = { emergencyRequestId: shelterCase.id, task: 'Confirm supplies at the exercise shelter' }
+  const assignmentInput = { emergencyRequestId: shelterCase.id, task: 'Confirm supplies at the exercise shelter', scheduledStart: new Date(Date.now() + 60 * 60 * 1000).toISOString(), scheduledEnd: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString() }
   await api(assignments, 409, as(coordinator, 'POST', assignmentInput))
   await api(`/volunteers/${volunteer.id}/verification`, 204, as(coordinator, 'PUT'))
   const assignment = await api(assignments, 201, as(coordinator, 'POST', assignmentInput))
   await api(`/volunteers/assignments/${assignment.id}/complete`, 404, as(requester, 'PUT'))
+  await api(`/volunteers/assignments/${assignment.id}/complete`, 409, as(other, 'PUT'))
+
+  const accepted = await api(`/volunteers/assignments/${assignment.id}/status`, 200, as(other, 'PUT', { action: 'Accept' }))
+  assert.equal(accepted.status, 'Accepted')
+
+  const started = await api(`/volunteers/assignments/${assignment.id}/status`, 200, as(other, 'PUT', { action: 'Start' }))
+  assert.equal(started.status, 'InProgress')
+
   await api(`/volunteers/assignments/${assignment.id}/complete`, 204, as(other, 'PUT'))
   assert.ok((await api('/volunteers/me', 200, as(other))).assignments[0].completedAt)
 
