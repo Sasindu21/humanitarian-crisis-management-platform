@@ -2,16 +2,65 @@
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Models;
+using HumanitarianCrisis.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// HUMANAID Email Service
+builder.Services.AddScoped<HumanitarianCrisis.Api.Services.SmtpEmailSender>();
+builder.Services.AddScoped<IEmailSender>(services => services.GetRequiredService<SmtpEmailSender>());
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<PasswordResetQueue>();
+builder.Services.AddHostedService<PasswordResetEmailWorker>();
+builder.Services.AddOptions<PasswordResetOptions>()
+    .Bind(builder.Configuration.GetSection("PasswordReset"))
+    .Validate(options => PasswordResetOptions.IsValidOrigin(options.FrontendOrigin, builder.Environment.IsDevelopment()),
+        "PasswordReset:FrontendOrigin must be an HTTPS origin; HTTP loopback is allowed only in Development.")
+    .ValidateOnStart();
+builder.Services.AddDataProtection().SetApplicationName("HUMANAID");
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(30));
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        var seconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
+            ? Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)) : 60;
+        context.HttpContext.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Too many requests. Please try again later." }, cancellationToken);
+    };
+    // Restrict the global budget to recovery endpoints so other operations are unaffected.
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.RateLimiting.EnableRateLimitingAttribute>()
+            ?.PolicyName is "password-forgot" or "password-reset"
+        ? RateLimitPartition.GetFixedWindowLimiter("password-recovery", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 100, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
+        })
+        : RateLimitPartition.GetNoLimiter("other"));
+    options.AddPolicy("password-forgot", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0
+        }));
+    options.AddPolicy("password-reset", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(15), QueueLimit = 0
+        }));
+});
 
 // =====================================================
 // 1. Register API Services
@@ -221,6 +270,22 @@ builder.Services
                 RoleClaimType = "role",
                 NameClaimType = "sub"
             };
+
+        // A password reset changes the Identity security stamp. Validate it for every JWT
+        // so access issued before the reset cannot keep accessing the account for an hour.
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var id = context.Principal?.FindFirstValue("sub");
+                var stamp = context.Principal?.FindFirstValue("security_stamp");
+                var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+                var user = id is null ? null : await users.FindByIdAsync(id);
+                if (user is null || string.IsNullOrEmpty(stamp)
+                    || !string.Equals(stamp, await users.GetSecurityStampAsync(user), StringComparison.Ordinal))
+                    context.Fail("The session is no longer valid. Please sign in again.");
+            }
+        };
     });
 
 // =====================================================
@@ -235,6 +300,18 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/reset-password")
+        || context.Request.Path.Equals("/api/auth/forgot-password", StringComparison.OrdinalIgnoreCase)
+        || context.Request.Path.Equals("/api/auth/reset-password", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+    }
+    await next();
+});
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -286,6 +363,8 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -354,3 +433,5 @@ if (app.Environment.IsDevelopment())
 // =====================================================
 
 app.Run();
+
+public partial class Program { }

@@ -1,10 +1,22 @@
 param(
-    [string]$SqlServer = '.\SQLEXPRESS',
+    [string]$SqlServer = '',
     [string]$Database = 'HUMANAID_Development',
     [string]$GrantAdminEmail = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
+
+if ([string]::IsNullOrWhiteSpace($SqlServer)) {
+    $express = Get-Service -Name 'MSSQL$SQLEXPRESS' -ErrorAction SilentlyContinue
+    $default = Get-Service -Name 'MSSQLSERVER' -ErrorAction SilentlyContinue
+    if ($express.Status -eq 'Running') {
+        $SqlServer = '.\SQLEXPRESS'
+    } elseif ($default.Status -eq 'Running') {
+        $SqlServer = 'localhost'
+    } else {
+        throw 'No running local SQL Server instance was found. Start SQL Server or pass its instance name with -SqlServer.'
+    }
+}
 
 $settingsDirectory = Join-Path $env:LOCALAPPDATA 'HUMANAID'
 $keyFile = Join-Path $settingsDirectory 'development-signing-key.txt'

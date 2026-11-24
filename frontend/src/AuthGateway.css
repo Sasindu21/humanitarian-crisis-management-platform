@@ -9,3 +9,4 @@
 .auth-toggle{font-size:13px;color:#c4dcd7;text-align:center;margin:23px 0 0}.auth-toggle button{color:#73f0c9;background:transparent;border:0;cursor:pointer;font-weight:800}.auth-toggle button:hover{text-decoration:underline}
 .auth-feedback{border-radius:10px;border:1px solid rgba(108,238,199,.5);background:rgba(39,149,114,.14);padding:12px;color:#dcfff2;font-size:13px}.auth-error{border-color:rgba(255,125,125,.45);background:rgba(173,41,41,.18);color:#ffd7d7}
 .auth-footer{margin-top:30px;color:#9dbeb7;font-size:11px;text-align:center}@media(max-width:480px){.auth-card{padding:26px 20px;border-radius:16px}}
+.auth-password-hint{margin:-6px 0 0;color:#bad6d2;font-size:12px;line-height:1.5}.auth-toggle button:disabled{cursor:wait;opacity:.65}.auth-form input:disabled{opacity:.75}

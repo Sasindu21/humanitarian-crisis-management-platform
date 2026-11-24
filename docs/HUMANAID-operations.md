@@ -1,6 +1,6 @@
 # HUMANAID operations guide
 
-The SE205.3 implementation uses a React workspace and an authenticated ASP.NET Core API with SQL Server. Run the two review branches from separate checkouts of the same repository.
+The SE205.3 implementation uses a React workspace and an authenticated ASP.NET Core API with SQL Server. This integration checkout includes both the frontend and backend. The branches below record where the components were developed.
 
 | Component | Branch |
 | --- | --- |
@@ -11,6 +11,8 @@ The SE205.3 implementation uses a React workspace and an authenticated ASP.NET C
 ## Start the API
 
 Install the .NET 11 SDK, SQL Server, and Node.js 24 or newer. Use a disposable local database and synthetic accounts for coursework demonstrations.
+
+To build and serve the complete website from this checkout, run `./scripts/Start-Website.ps1 -SqlServer localhost -Database HUMANAID_Coursework_Demo` from the repository root. Open `http://localhost:5110` once the server is listening. Adjust the SQL Server instance name to match your installation.
 
 ```powershell
 cd backend
@@ -81,6 +83,6 @@ Run `npm ci`, `npm run lint`, `npm test` and `npm run build` in the frontend che
 
 - English rules yield a heuristic priority score and qualitative confidence. Accuracy measurement, multilingual triage and case reopening after a final rejection remain open.
 - The map covers 25 districts and recorded public shelter points. OpenStreetMap opens directions externally. Live vehicles, in-app route distances, and comprehensive DS/GN data remain open. SQL retains the DS/GN relationships.
-- Official weather advisories are cached at the API for two minutes. Other hazards link to the Disaster Management Centre. Case notifications are in-app. Email, SMS and push delivery require a provider. [Official CAP and RSS documentation](https://was.meteo.gov.lk/api-docs)
+- Official weather advisories are cached at the API for two minutes. Other hazards link to the Disaster Management Centre. Case notifications are in-app. Password recovery supports SMTP after [private configuration](PASSWORD-RECOVERY.md). SMS and push delivery are outside the current prototype. [Official CAP and RSS documentation](https://was.meteo.gov.lk/api-docs)
 - Donations record contributions received externally. Payment processing and finance reconciliation remain open. The aggregate view exposes counts without donor data.
 - The shared crisis list assumes public incident details. Formal UAT, production security review, accessibility audit and load testing remain open.

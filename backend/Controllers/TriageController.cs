@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Models;
 using HumanitarianCrisis.Api.Operations;
@@ -15,6 +16,38 @@ namespace HumanitarianCrisis.Api.Controllers;
 [Route("api/triage")]
 public sealed class TriageController(ApplicationDbContext db) : ControllerBase
 {
+    [HttpGet("{requestId:int}/possible-duplicates")]
+    public async Task<IActionResult> PossibleDuplicates(int requestId, CancellationToken cancellationToken)
+    {
+        var request = await db.EmergencyRequests.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.Id == requestId, cancellationToken);
+        if (request is null) return NotFound();
+
+        var cutoff = request.RequestedAt.AddDays(-7);
+        var candidates = await db.EmergencyRequests.AsNoTracking()
+            .Where(row => row.Id != request.Id && row.CrisisReportId == request.CrisisReportId
+                && row.RequestType == request.RequestType && row.GNDivisionId == request.GNDivisionId
+                && row.UnitOfMeasure == request.UnitOfMeasure && row.QuantityRequested == request.QuantityRequested
+                && row.RequestedAt >= cutoff && row.RequestedAt <= request.RequestedAt
+                && row.Status != "Cancelled")
+            .OrderByDescending(row => row.RequestedAt).ThenByDescending(row => row.Id)
+            .Take(200).Select(row => new { row.Id, row.Description, row.Status })
+            .ToListAsync(cancellationToken);
+
+        var words = Words(request.Description);
+        if (words.Count < 4) return Ok(Array.Empty<object>());
+        return Ok(candidates.Where(row =>
+        {
+            var other = Words(row.Description);
+            var shared = words.Count(other.Contains);
+            return shared >= 4 && shared * 5 >= (words.Count + other.Count - shared) * 4;
+        }).Take(5));
+    }
+
+    private static HashSet<string> Words(string description) =>
+        Regex.Matches(description.Normalize().ToUpperInvariant(), @"[\p{L}\p{M}\p{N}]+")
+            .Select(match => match.Value).ToHashSet(StringComparer.Ordinal);
+
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken cancellationToken)
     {

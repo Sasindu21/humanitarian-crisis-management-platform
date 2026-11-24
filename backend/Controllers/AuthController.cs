@@ -286,7 +286,11 @@ public class AuthController : ControllerBase
 
             new Claim(
                 "fullName",
-                user.FullName)
+                user.FullName),
+
+            new Claim(
+                "security_stamp",
+                user.SecurityStamp ?? throw new InvalidOperationException("User security stamp is missing."))
         };
 
         // Add email claim if available.

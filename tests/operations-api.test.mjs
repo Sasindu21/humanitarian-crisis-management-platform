@@ -73,6 +73,12 @@ test('SQL-backed coordination, review, allocation, shelters, volunteering, donat
     }))
 
   const water = await createRequest('Water', 'Rising water and no drinking water reported.', '5.00', 'litres')
+  const similar = await createRequest('Water', 'Rising water and no drinking water reported!', '5.00', 'litres')
+  const distinct = await createRequest('Water', 'School kitchen needs water for cooking.', '5.00', 'litres')
+  const duplicatePath = (id) => `/triage/${id}/possible-duplicates`
+  await api(duplicatePath(similar.id), 403, as(requester))
+  assert.deepEqual((await api(duplicatePath(similar.id), 200, as(coordinator))).map((row) => row.id), [water.id])
+  assert.deepEqual(await api(duplicatePath(distinct.id), 200, as(coordinator)), [])
   const own = await api('/emergency-requests/mine', 200, as(requester))
   assert.equal(own[0].id, water.id)
   assert.deepEqual(await api('/emergency-requests', 200, as(other)), [])
