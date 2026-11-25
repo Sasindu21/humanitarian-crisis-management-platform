@@ -225,6 +225,9 @@ test('SQL-backed coordination, review, allocation, shelters, volunteering, donat
   assert.match((await acrossShelters.find((response) => !response.ok).json()).message,
     /quantity.*(request|required)|request.*quantity/i)
   const afterConcurrent = await shelterState()
+  afterConcurrent.notices = await waitForNotices(requester, (notices) => notices.some((notice) =>
+    notice.emergencyRequestId === shelterCase.id &&
+    notice.message.includes('shelter placement for 3 people')))
   assert.equal(afterConcurrent.placements.flat()
     .filter((row) => row.emergencyRequestId === shelterCase.id && row.releasedAt === null)
     .reduce((total, row) => total + row.people, 0), 3)
