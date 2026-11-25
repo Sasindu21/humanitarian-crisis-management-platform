@@ -14,6 +14,7 @@ using HumanitarianCrisis.Api.Models;
 using HumanitarianCrisis.Api.Operations;
 using HumanitarianCrisis.Api.Operations.Triage;
 using HumanitarianCrisis.Api.Services;
+using HumanitarianCrisis.Api.Services.Communications;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
@@ -117,6 +118,9 @@ builder.Services.AddRateLimiter(options =>
         {
             PermitLimit = 10, Window = TimeSpan.FromMinutes(15), QueueLimit = 0
         }));
+    options.AddPolicy("geocoding", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue("sub") ?? context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.AddPolicy("auth-register", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
         {
@@ -233,6 +237,25 @@ builder.Services.AddOptions<OutboxOptions>().Bind(builder.Configuration.GetSecti
 builder.Services.AddSingleton<OutboxSignal>();
 builder.Services.AddTransient<OutboxSignalInterceptor>();
 builder.Services.AddScoped<IOutboxEventSubscriber, InAppNotificationSubscriber>();
+// External channels (Observer + Strategy): email and SMS deliveries recorded on the ledger.
+builder.Services.AddOptions<SmsOptions>().Bind(builder.Configuration.GetSection(SmsOptions.Section));
+builder.Services.AddHttpClient(SmsSenderFactory.HttpClientName, (services, client) =>
+    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(
+        services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SmsOptions>>().Value.TimeoutSeconds, 2, 30)));
+builder.Services.AddSingleton<ISmsSender>(SmsSenderFactory.Create);
+builder.Services.AddScoped<INotificationChannel, EmailNotificationChannel>();
+builder.Services.AddScoped<INotificationChannel, SmsNotificationChannel>();
+builder.Services.AddScoped<IOutboxEventSubscriber, ExternalChannelSubscriber>();
+
+// Geocoding through OpenStreetMap Nominatim with caching (memory cache registered above), throttling and timeouts.
+builder.Services.AddOptions<GeocodingOptions>().Bind(builder.Configuration.GetSection(GeocodingOptions.Section));
+builder.Services.AddHttpClient(GeocodingOptions.HttpClientName, (services, client) =>
+{
+    var geocoding = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<GeocodingOptions>>().Value;
+    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(geocoding.TimeoutSeconds, 2, 20));
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(geocoding.UserAgent);
+});
+builder.Services.AddSingleton<IGeocodingService, NominatimGeocodingService>();
 builder.Services.AddScoped<OutboxProcessor>();
 builder.Services.AddHostedService<OutboxDispatcher>();
 

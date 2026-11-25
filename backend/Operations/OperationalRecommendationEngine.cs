@@ -30,6 +30,10 @@ internal static class OperationalRecommendationEngine
         new("elderly support", ["elderly", "older adult", "වැඩිහිටි", "முதியோர்"])
     ];
 
+    /// <summary>True when a resource type serves the given request type (shared by matching and shortage ranking).</summary>
+    internal static bool MatchesResourceType(string requestType, string code, string nameEnglish, string nameSinhala, string nameTamil) =>
+        ResourceTerms.TryGetValue(requestType, out var terms) && ContainsAny($"{code} {nameEnglish} {nameSinhala} {nameTamil}", terms);
+
     internal static ResourceSuggestion[] MatchResources(
         string requestType,
         string requestUnit,
