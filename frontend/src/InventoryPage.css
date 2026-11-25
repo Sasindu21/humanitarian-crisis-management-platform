@@ -1,0 +1,126 @@
+.inventory-panel {
+  overflow: hidden;
+}
+
+.inventory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inventory-row-actions button {
+  padding: 7px 10px;
+}
+
+.inventory-actions .inventory-danger {
+  border-color: #e9b9c2;
+  color: #a12640;
+}
+
+.inventory-actions .inventory-danger:hover {
+  background: #fff0f3;
+}
+
+.inventory-feedback {
+  margin: 16px 24px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #e4f6f0;
+  color: #195f52;
+  font-size: 13px;
+}
+
+.inventory-error {
+  color: #9f203c;
+}
+
+.inventory-feedback.inventory-error {
+  background: #fff0f3;
+}
+
+.inventory-form {
+  padding: 22px 24px;
+  background: #f2f8f8;
+  color: #294257;
+}
+
+.inventory-form h3 {
+  margin: 0 0 16px;
+  font-size: 17px;
+}
+
+.inventory-form p {
+  font-size: 14px;
+}
+
+.inventory-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.inventory-fields label,
+.inventory-filter label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.inventory-fields input,
+.inventory-fields select,
+.inventory-filter input {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cddce5;
+  border-radius: 9px;
+  background: #fff;
+  color: #213746;
+  font: inherit;
+  font-weight: 400;
+}
+
+.inventory-fields .inventory-public-location {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.inventory-fields .inventory-public-location input {
+  flex: 0 0 18px;
+  width: 18px;
+  min-height: 18px;
+  margin: 0;
+  padding: 0;
+}
+
+.inventory-filter {
+  padding: 16px 24px;
+  border-bottom: 1px solid #e4eaef;
+}
+
+.inventory-filter label {
+  max-width: 380px;
+}
+
+@media (max-width: 700px) {
+  .inventory-panel .panel-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .inventory-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .inventory-filter,
+  .inventory-form {
+    padding: 16px;
+  }
+
+  .inventory-feedback {
+    margin: 16px;
+  }
+}

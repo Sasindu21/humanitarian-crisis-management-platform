@@ -1,0 +1,126 @@
+.module-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.operations-list {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 18px 25px;
+}
+
+.operations-list li {
+  overflow-wrap: anywhere;
+}
+
+.operations-row {
+  padding: 12px 14px;
+  border: 1px solid var(--surface-edge);
+  border-radius: 9px;
+  background: #f6fbfc;
+}
+
+.operations-row p,
+.operations-feedback p {
+  margin: 5px 0;
+}
+
+.operations-form {
+  padding: 18px 25px;
+  display: grid;
+  gap: 12px;
+}
+
+.operations-form + .operations-form,
+.operations-list + .operations-form {
+  border-top: 1px solid var(--surface-edge);
+}
+
+.operations-form h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.operations-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+}
+
+.operations-form label,
+.operations-field {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  font-size: 0.84rem;
+  font-weight: 650;
+  min-width: 0;
+}
+
+.operations-form input,
+.operations-form select,
+.operations-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #9ab0bd;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.operations-form input[type=checkbox] {
+  width: 18px;
+  height: 18px;
+}
+
+.operations-form > button,
+.operations-form > .operations-actions {
+  justify-self: start;
+}
+
+.operations-feedback {
+  margin: 12px 25px;
+  padding: 10px 13px;
+  border-radius: 8px;
+  background: #e6f7f3;
+  color: #164e48;
+}
+
+.operations-feedback.error-alert {
+  background: #fff0f1;
+  color: #8c2637;
+}
+
+.operations-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 8px 0 0;
+}
+
+.operations-detail {
+  color: var(--subtle);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.operations-reasons {
+  margin: 8px 0;
+  padding-inline-start: 23px;
+  line-height: 1.55;
+}
+
+@media (max-width: 540px) {
+  .operations-list,
+  .operations-form {
+    padding-inline: 14px;
+  }
+
+  .operations-feedback {
+    margin-inline: 14px;
+  }
+}

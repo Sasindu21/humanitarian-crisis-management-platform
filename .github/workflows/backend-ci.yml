@@ -1,0 +1,91 @@
+name: Backend CI
+
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - 'tests/operations-api.test.mjs'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'tests/operations-api.test.mjs'
+      - '.github/workflows/backend-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  sql-api:
+    name: Build and verify ASP.NET API against SQL Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build backend
+        run: dotnet build backend/HumanitarianCrisis.Api.csproj --configuration Release
+      - name: Migrate SQL Server and exercise the API
+        shell: bash
+        run: |
+          set -euo pipefail
+          sql_password="Qa7!$(openssl rand -hex 18)"
+          export OPERATIONS_TEST_ADMIN_PASSWORD="Qa8!$(openssl rand -hex 18)"
+          echo "::add-mask::$sql_password"
+          echo "::add-mask::$OPERATIONS_TEST_ADMIN_PASSWORD"
+          export OPERATIONS_TEST_ADMIN_EMAIL='qa-admin@example.invalid'
+          export OPERATIONS_TEST_URL='http://127.0.0.1:5090'
+          export ConnectionStrings__DefaultConnection="Server=127.0.0.1,1433;Database=HumanaidIntegration;User Id=sa;Password=$sql_password;Encrypt=True;TrustServerCertificate=True;"
+          export Jwt__Key="$(openssl rand -base64 48)"
+          export Jwt__Issuer='HUMANAID-CI'
+          export Jwt__Audience='HUMANAID-CI'
+          export Operations__MigrateOnStartup=true
+          export ASPNETCORE_ENVIRONMENT=Production
+          export Logging__LogLevel__Microsoft_EntityFrameworkCore_Database_Command=Warning
+
+          sql_container='humanaid-integration-sql'
+          docker run --detach --rm --name "$sql_container" -e ACCEPT_EULA=Y \
+            -e "MSSQL_SA_PASSWORD=$sql_password" -p 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          trap 'docker stop "$sql_container" >/dev/null' EXIT
+          sqlcmd() {
+            docker exec -e "SQLCMDPASSWORD=$sql_password" "$sql_container" /bin/bash -c '
+              cli=/opt/mssql-tools18/bin/sqlcmd
+              if [[ ! -x "$cli" ]]; then cli=/opt/mssql-tools/bin/sqlcmd; fi
+              exec "$cli" -S localhost -U sa -C -b "$@"
+            ' sqlcmd "$@"
+          }
+          for attempt in {1..60}; do
+            if sqlcmd -Q 'SELECT 1' >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          sqlcmd -Q 'SELECT 1' >/dev/null
+
+          dotnet run --project backend/HumanitarianCrisis.Api.csproj --configuration Release --no-build \
+            --no-launch-profile --urls "$OPERATIONS_TEST_URL" >"$RUNNER_TEMP/humanaid-api.log" 2>&1 &
+          for attempt in {1..60}; do
+            status="$(curl -s -o /dev/null -w '%{http_code}' "$OPERATIONS_TEST_URL/api/shelters" || true)"
+            if [[ "$status" == 401 ]]; then break; fi
+            sleep 1
+          done
+          if [[ "$status" != 401 ]]; then
+            cat "$RUNNER_TEMP/humanaid-api.log"
+            exit 1
+          fi
+
+          jq -nc --arg email "$OPERATIONS_TEST_ADMIN_EMAIL" --arg password "$OPERATIONS_TEST_ADMIN_PASSWORD" \
+            '{fullName:"CI administrator",email:$email,password:$password}' \
+            | curl --fail-with-body -s -o /dev/null -H 'Content-Type: application/json' \
+              --data-binary @- "$OPERATIONS_TEST_URL/api/auth/register"
+          sqlcmd -d HumanaidIntegration -Q "
+            INSERT INTO AspNetUserRoles (UserId, RoleId)
+            SELECT U.Id, R.Id FROM AspNetUsers U CROSS JOIN AspNetRoles R
+            WHERE U.Email='$OPERATIONS_TEST_ADMIN_EMAIL' AND R.Name='Admin';"
+          node --test tests/operations-api.test.mjs

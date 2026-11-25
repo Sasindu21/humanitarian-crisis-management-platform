@@ -1,0 +1,11 @@
+@HumanitarianCrisis.Api_HostAddress = http://localhost:5083
+
+GET {{HumanitarianCrisis.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{HumanitarianCrisis.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
