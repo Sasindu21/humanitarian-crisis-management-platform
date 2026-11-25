@@ -3,6 +3,7 @@ import { authenticatedFetch } from './authApi.js'
 import { formatSqlDate } from './sqlDate.js'
 import LocationCapture from './LocationCapture.jsx'
 import './RequestsPage.css'
+import { t } from './i18n.js'
 
 const types = ['Food', 'Water', 'Medicine', 'Shelter', 'Rescue']
 const priorities = ['Low', 'Medium', 'High', 'Critical']
@@ -37,20 +38,20 @@ function FeedbackForm({ requestId }) {
   if (state.done) return <p className="operations-detail" role="status">{state.done}</p>
   return (
     <div className="request-feedback">
-      {!open && <button type="button" className="small-button" onClick={() => setOpen(true)}>Rate this assistance</button>}
+      {!open && <button type="button" className="small-button" onClick={() => setOpen(true)}>{t('Rate this assistance')}</button>}
       {open && (
         <form onSubmit={submit} className="request-feedback-form">
-          <label>Rating
+          <label>{t('Rating')}
             <select name="rating" defaultValue="5" required>
               {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{'★'.repeat(value)} ({value})</option>)}
             </select>
           </label>
-          <label>Comment (optional)<input name="comment" maxLength={500} /></label>
-          <button className="small-button" disabled={state.busy}>Send feedback</button>
-          <button type="button" className="small-button" onClick={() => setOpen(false)}>Cancel</button>
+          <label>{t('Comment (optional)')}<input name="comment" maxLength={500} /></label>
+          <button className="small-button" disabled={state.busy}>{t('Send feedback')}</button>
+          <button type="button" className="small-button" onClick={() => setOpen(false)}>{t('Cancel')}</button>
         </form>
       )}
-      {state.error && <p className="request-notice request-error" role="alert">{state.error}</p>}
+      {state.error && <p className="request-notice request-error" role="alert">{t(state.error)}</p>}
     </div>
   )
 }
@@ -61,7 +62,7 @@ async function readError(response) {
     const validation = Object.values(body.errors).flat().join(' ')
     if (validation) return validation
   }
-  return body?.message || body?.title || 'Request failed with HTTP ' + response.status
+  return body?.message || body?.title || t('Request failed (HTTP {status}).', { status: response.status })
 }
 
 export default function RequestsPage({ crisisReports = [], canCoordinate = true }) {
@@ -154,7 +155,7 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
       if (response.status !== 201 || !Number.isInteger(saved?.id) || saved.id < 1) {
         throw new Error('The server did not confirm submission. Check with your coordinator before retrying.')
       }
-      setNotice(`Assistance request #${saved.id} submitted.`)
+      setNotice(t('Assistance request #{id} submitted.', { id: saved.id }))
       setForm(blankRequest)
       if (canCoordinate) setFormOpen(false)
       setLoading(true)
@@ -170,86 +171,86 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
     <section className="panel request-panel">
       <div className="panel-header">
         <div>
-          <h2>{canCoordinate ? 'Incoming assistance requests' : 'Request emergency assistance'}</h2>
-          <p>{canCoordinate ? 'Review submitted requests or record a new case.' : 'Link your request to an existing crisis report.'}</p>
+          <h2>{t(canCoordinate ? 'Incoming assistance requests' : 'Request emergency assistance')}</h2>
+          <p>{t(canCoordinate ? 'Review submitted requests or record a new case.' : 'Link your request to an existing crisis report.')}</p>
         </div>
         {canCoordinate && <div className="request-toolbar">
           <button type="button" className="outline-button" onClick={() => {
             setLoading(true)
             setReloadCount((count) => count + 1)
-          }}>↻ Refresh</button>
+          }}>{t('↻ Refresh')}</button>
           <button type="button" className="primary-button" onClick={() => {
             setFormOpen((visible) => !visible)
             setError('')
-          }}>{formOpen ? 'Close form' : '+ Request assistance'}</button>
+          }}>{t(formOpen ? 'Close form' : '+ Request assistance')}</button>
         </div>}
       </div>
 
-      {error && <div className="request-notice request-error" role="alert">{error}</div>}
-      {notice && <div className="request-notice" role="status">{notice}</div>}
+      {error && <div className="request-notice request-error" role="alert">{t(error)}</div>}
+      {notice && <div className="request-notice" role="status">{t(notice)}</div>}
 
       {formOpen && (
         <form className="request-form" onSubmit={submit}>
           <div className="request-fields">
-            <label>Crisis event *
+            <label>{t('Crisis event *')}
               <select name="crisisReportId" value={form.crisisReportId} required onChange={changeField}>
-                <option value="">Select a crisis report</option>
+                <option value="">{t('Select a crisis report')}</option>
                 {crisisReports.map((report) => <option value={report.id} key={report.id}>
-                  #{report.id} · {report.title} ({report.location || 'Location restricted'})
+                  #{report.id} · {report.title} ({report.location || t('Location restricted')})
                 </option>)}
               </select>
             </label>
-            <label>Assistance type *
+            <label>{t('Assistance type *')}
               <select name="requestType" value={form.requestType} onChange={changeField}>
-                {types.map((type) => <option key={type}>{type}</option>)}
+                {types.map((type) => <option key={type} value={type}>{t(type)}</option>)}
               </select>
             </label>
-            <label>Quantity *
+            <label>{t('Quantity *')}
               <input type="number" min="0.01" step="0.01" required name="quantityRequested" value={form.quantityRequested} onChange={changeField} />
             </label>
-            <label>Unit of measure *
-              <input required maxLength={30} name="unitOfMeasure" value={form.unitOfMeasure} onChange={changeField} placeholder="packs, litres, people..." />
+            <label>{t('Unit of measure *')}
+              <input required maxLength={30} name="unitOfMeasure" value={form.unitOfMeasure} onChange={changeField} placeholder={t('packs, litres, people...')} />
             </label>
-            <label>Priority *
+            <label>{t('Priority *')}
               <select name="priority" value={form.priority} onChange={changeField}>
-                {priorities.map((priority) => <option key={priority}>{priority}</option>)}
+                {priorities.map((priority) => <option key={priority} value={priority}>{t(priority)}</option>)}
               </select>
             </label>
             <LocationCapture value={form} onChange={setForm} />
-            <label className="request-full">Description *
-              <textarea required maxLength={2000} rows={4} name="description" value={form.description} onChange={changeField} placeholder="What is needed and why? English, Sinhala or Tamil are supported." />
+            <label className="request-full">{t('Description *')}
+              <textarea required maxLength={2000} rows={4} name="description" value={form.description} onChange={changeField} placeholder={t('What is needed and why? English, Sinhala or Tamil are supported.')} />
             </label>
           </div>
-          {crisisReports.length === 0 && <p className="request-hint">No crisis reports available yet. Create a crisis report first, then return here.</p>}
+          {crisisReports.length === 0 && <p className="request-hint">{t('No crisis reports available yet. Create a crisis report first, then return here.')}</p>}
           <button type="submit" disabled={saving || crisisReports.length === 0} className="primary-button">
-            {saving ? 'Submitting…' : 'Submit assistance request'}
+            {t(saving ? 'Submitting…' : 'Submit assistance request')}
           </button>
         </form>
       )}
 
-      {!canCoordinate && <div className="panel-header"><h2>Your submitted requests</h2></div>}
-      {!loading && listError && <div className="request-notice request-error" role="alert">{listError}</div>}
+      {!canCoordinate && <div className="panel-header"><h2>{t('Your submitted requests')}</h2></div>}
+      {!loading && listError && <div className="request-notice request-error" role="alert">{t(listError)}</div>}
       {!listError && <div className="request-filterbar">
-        <input type="search" aria-label="Search requests" placeholder="Search category, priority, description…" value={search} onChange={(event) => setSearch(event.target.value)} />
-        <select aria-label="Filter by status" value={status} onChange={(event) => setStatus(event.target.value)}>
+        <input type="search" aria-label={t('Search requests')} placeholder={t('Search category, priority, description…')} value={search} onChange={(event) => setSearch(event.target.value)} />
+        <select aria-label={t('Filter by status')} value={status} onChange={(event) => setStatus(event.target.value)}>
           {['All', 'Pending', 'Approved', 'InProgress', 'Fulfilled', 'Cancelled'].map((value) =>
-            <option key={value} value={value}>{value === 'All' ? 'All statuses' : value}</option>)}
+            <option key={value} value={value}>{t(value === 'All' ? 'All statuses' : value)}</option>)}
         </select>
       </div>}
 
-      {loading ? <div className="state-message" role="status">Loading assistance requests…</div> : !listError && (
-        filtered.length === 0 ? <div className="empty-state"><h3>No matching requests</h3><p>Only records returned by the backend are displayed here.</p></div> :
+      {loading ? <div className="state-message" role="status">{t('Loading assistance requests…')}</div> : !listError && (
+        filtered.length === 0 ? <div className="empty-state"><h3>{t('No matching requests')}</h3><p>{t('Only records returned by the backend are displayed here.')}</p></div> :
           <div className="table-scroll"><table className="reports-table">
-            <thead><tr><th>Case</th><th>Type</th><th>Priority</th><th>Quantity</th><th>Status</th><th>Requested</th></tr></thead>
+            <thead><tr><th>{t('Case')}</th><th>{t('Type')}</th><th>{t('Priority')}</th><th>{t('Quantity')}</th><th>{t('Status')}</th><th>{t('Requested')}</th></tr></thead>
             <tbody>{filtered.map((request) =>
               <tr key={request.id}>
-                <td><strong className="report-title">Request #{request.id}</strong><div className="report-meta">Crisis #{request.crisisReportId}</div><p className="request-description">{request.description}</p>
+                <td><strong className="report-title">{t('Request #{id}', { id: request.id })}</strong><div className="report-meta">{t('Crisis #{id}', { id: request.crisisReportId })}</div><p className="request-description">{request.description}</p>
                   {request.locationDescription && <p className="report-meta">📍 {request.locationDescription}</p>}
                   {!canCoordinate && request.status === 'Fulfilled' && <FeedbackForm requestId={request.id} />}</td>
-                <td>{request.requestType}</td>
-                <td><span className={'pill ' + String(request.priority || 'Medium').toLowerCase()}>{request.priority}</span></td>
-                <td>{Number(request.quantityRequested || 0).toLocaleString('en-LK')} {request.unitOfMeasure}</td>
-                <td><span className="status-pill">{request.status}</span></td>
+                <td>{t(request.requestType)}</td>
+                <td><span className={'pill ' + String(request.priority || 'Medium').toLowerCase()}>{t(request.priority)}</span></td>
+                <td>{Number(request.quantityRequested || 0).toLocaleString('en-LK')} {t(request.unitOfMeasure)}</td>
+                <td><span className="status-pill">{t(request.status)}</span></td>
                 <td>{formatSqlDate(request.requestedAt)}</td>
               </tr>)}</tbody>
           </table></div>

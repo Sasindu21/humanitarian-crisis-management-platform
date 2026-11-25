@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import { ROLE_PROFILES } from './workspaceAccess.js'
+import { t } from './i18n.js'
 
 const GRANTABLE = ['Coordinator', 'CaseManager', 'LogisticsManager', 'ShelterAdministrator',
   'VolunteerCoordinator', 'FundingOfficer', 'PartnerOfficer', 'Volunteer']
@@ -11,31 +12,31 @@ function CommunicationsPanel() {
   const status = useOperationsData('/api/communications/status')
   const deliveries = useOperationsData('/api/communications/deliveries')
   return (
-    <RecordsPanel title="Notification channels" description="Email and SMS are sent only to people who opted in, and only when a provider is configured on the server. Delivery records never include message text or contact details.">
+    <RecordsPanel title={t('Notification channels')} description={t('Email and SMS are sent only to people who opted in, and only when a provider is configured on the server. Delivery records never include message text or contact details.')}>
       <RequestFeedback data={status} />
       {status.data && (
         <ul className="operations-list">
           {status.data.channels.map((channel) => (
             <li className="operations-row" key={channel.name}>
               <strong>{channel.name} · {channel.provider}</strong>
-              <p>{channel.isConfigured ? 'Configured' : 'Not configured: deliveries are recorded as skipped.'}</p>
+              <p>{t(channel.isConfigured ? 'Configured' : 'Not configured: deliveries are recorded as skipped.')}</p>
               <p className="operations-detail">
                 {status.data.totals.filter((row) => row.channel === channel.name)
-                  .map((row) => `${row.status}: ${row.count}`).join(' · ') || 'No deliveries recorded.'}
+                  .map((row) => `${t(row.status)}: ${row.count}`).join(' · ') || t('No deliveries recorded.')}
               </p>
             </li>
           ))}
         </ul>
       )}
-      <RequestFeedback data={deliveries} empty="No external deliveries have been recorded." />
+      <RequestFeedback data={deliveries} empty={t('No external deliveries have been recorded.')} />
       {deliveries.data?.length > 0 && (
         <div className="table-scroll">
           <table className="reports-table">
-            <caption>Most recent 100 deliveries</caption>
-            <thead><tr><th scope="col">Channel</th><th scope="col">Status</th><th scope="col">Reason</th><th scope="col">Language</th><th scope="col">Attempts</th><th scope="col">Request</th><th scope="col">Created</th></tr></thead>
+            <caption>{t('Most recent 100 deliveries')}</caption>
+            <thead><tr><th scope="col">{t('Channel')}</th><th scope="col">{t('Status')}</th><th scope="col">{t('Reason')}</th><th scope="col">{t('Language')}</th><th scope="col">{t('Attempts')}</th><th scope="col">{t('Request')}</th><th scope="col">{t('Created')}</th></tr></thead>
             <tbody>{deliveries.data.map((row) => (
               <tr key={row.id}>
-                <td>{row.channel}</td><td>{row.status}</td><td>{row.reason ?? row.lastError ?? ''}</td><td>{row.language}</td>
+                <td>{t(row.channel === 'Sms' ? 'SMS' : row.channel)}</td><td>{t(row.status)}</td><td>{t(row.reason ?? row.lastError ?? '')}</td><td>{row.language}</td>
                 <td>{row.attempts}</td><td>{row.emergencyRequestId ? `#${row.emergencyRequestId}` : ''}</td>
                 <td>{new Date(row.createdAt).toLocaleString('en-LK')}</td>
               </tr>
@@ -69,31 +70,31 @@ export default function StaffRolesPage() {
 
   return (
     <div className="module-stack">
-      <RecordsPanel title="Assign workspace access" description="Choose a role for a registered HUMANAID account. The System Administrator role cannot be granted here.">
+      <RecordsPanel title={t('Assign workspace access')} description={t('Choose a role for a registered HUMANAID account. The System Administrator role cannot be granted here.')}>
         <MutationFeedback mutation={mutation} />
         <form className="operations-form" onSubmit={grant}>
-          <label>Account email<input name="email" type="email" required maxLength={256} /></label>
+          <label>{t('Account email')}<input name="email" type="email" required maxLength={256} /></label>
           <div className="operations-field">
-            <label htmlFor="assign-role">Role</label>
+            <label htmlFor="assign-role">{t('Role')}</label>
             <select id="assign-role" name="role">
-              {GRANTABLE.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
+              {GRANTABLE.map((role) => <option key={role} value={role}>{t(roleLabel(role))}</option>)}
             </select>
           </div>
-          <button className="primary-button" disabled={mutation.busy}>Assign role</button>
+          <button className="primary-button" disabled={mutation.busy}>{t('Assign role')}</button>
         </form>
       </RecordsPanel>
 
-      <RecordsPanel title="Accounts and roles" description="Search registered accounts by email or name. Removing a role ends that account's current sessions.">
+      <RecordsPanel title={t('Accounts and roles')} description={t("Search registered accounts by email or name. Removing a role ends that account's current sessions.")}>
         <form className="operations-form" role="search" onSubmit={(event) => { event.preventDefault(); setQuery(search.trim()) }}>
-          <label>Search accounts<input type="search" value={search} maxLength={256} onChange={(event) => setSearch(event.target.value)} /></label>
-          <button className="outline-button" type="submit">Search</button>
+          <label>{t('Search accounts')}<input type="search" value={search} maxLength={256} onChange={(event) => setSearch(event.target.value)} /></label>
+          <button className="outline-button" type="submit">{t('Search')}</button>
         </form>
-        <RequestFeedback data={accounts} empty="No accounts match this search." />
+        <RequestFeedback data={accounts} empty={t('No accounts match this search.')} />
         {accounts.data?.length > 0 && (
           <div className="table-scroll">
             <table className="reports-table">
-              <caption>Up to 50 matching accounts</caption>
-              <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Roles</th></tr></thead>
+              <caption>{t('Up to 50 matching accounts')}</caption>
+              <thead><tr><th scope="col">{t('Name')}</th><th scope="col">{t('Email')}</th><th scope="col">{t('Roles')}</th></tr></thead>
               <tbody>
                 {accounts.data.map((account) => (
                   <tr key={account.id}>
@@ -103,11 +104,11 @@ export default function StaffRolesPage() {
                       <ul className="role-chips">
                         {account.roles.map((role) => (
                           <li key={role}>
-                            <span>{roleLabel(role)}</span>
+                            <span>{t(roleLabel(role))}</span>
                             {GRANTABLE.includes(role) && (
                               <button type="button" className="small-button" disabled={mutation.busy}
-                                aria-label={`Remove ${roleLabel(role)} from ${account.email}`}
-                                onClick={() => revoke(account.email, role)}>Remove</button>
+                                aria-label={t('Remove {role} from {email}', { role: t(roleLabel(role)), email: account.email })}
+                                onClick={() => revoke(account.email, role)}>{t('Remove')}</button>
                             )}
                           </li>
                         ))}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { authenticatedFetch } from './authApi.js'
+import { t } from './i18n.js'
 
 const SRI_LANKA = { minLat: 5.7, maxLat: 10.1, minLon: 79.4, maxLon: 82.1 }
 const inSriLanka = (lat, lon) =>
@@ -66,27 +67,27 @@ export default function LocationCapture({ value, onChange, language = 'en' }) {
 
   return (
     <fieldset className="location-capture request-full">
-      <legend>Location (optional)</legend>
-      <label>Address or nearby landmark
+      <legend>{t('Location (optional)')}</legend>
+      <label>{t('Address or nearby landmark')}
         <input name="locationDescription" maxLength={300} value={value.locationDescription}
           onChange={(event) => update({ locationDescription: event.target.value })}
-          placeholder="Village, road and a nearby landmark" />
+          placeholder={t('Village, road and a nearby landmark')} />
       </label>
       <div className="operations-actions">
-        <button type="button" className="outline-button" disabled={status.busy} onClick={useMyLocation}>Use my location</button>
+        <button type="button" className="outline-button" disabled={status.busy} onClick={useMyLocation}>{t('Use my location')}</button>
         {value.latitude != null && (
-          <button type="button" className="small-button" onClick={() => update({ latitude: null, longitude: null })}>Remove coordinates</button>
+          <button type="button" className="small-button" onClick={() => update({ latitude: null, longitude: null })}>{t('Remove coordinates')}</button>
         )}
       </div>
       <div className="location-search" role="search">
-        <label>Find a place
+        <label>{t('Find a place')}
           <input type="search" value={query} minLength={3} maxLength={200} onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => { if (event.key === 'Enter') search(event) }} />
         </label>
-        <button type="button" className="outline-button" disabled={status.busy || query.trim().length < 3} onClick={search}>Search</button>
+        <button type="button" className="outline-button" disabled={status.busy || query.trim().length < 3} onClick={search}>{t('Search')}</button>
       </div>
       {results.length > 0 && (
-        <ul className="location-results" aria-label="Matching places">
+        <ul className="location-results" aria-label={t('Matching places')}>
           {results.map((place) => (
             <li key={`${place.latitude},${place.longitude}`}>
               <button type="button" className="small-button" onClick={() => {
@@ -99,11 +100,11 @@ export default function LocationCapture({ value, onChange, language = 'en' }) {
         </ul>
       )}
       {value.latitude != null && (
-        <p className="operations-detail">Coordinates: {value.latitude}, {value.longitude}</p>
+        <p className="operations-detail">{t('Coordinates: {latitude}, {longitude}', { latitude: value.latitude, longitude: value.longitude })}</p>
       )}
-      {status.error && <p className="request-notice request-error" role="alert">{status.error}</p>}
-      {status.info && <p className="operations-detail" role="status">{status.info}</p>}
-      <p className="operations-detail">Address search uses OpenStreetMap Nominatim. Your location is shared only with emergency staff handling this request.</p>
+      {status.error && <p className="request-notice request-error" role="alert">{t(status.error)}</p>}
+      {status.info && <p className="operations-detail" role="status">{t(status.info)}</p>}
+      <p className="operations-detail">{t('Address search uses OpenStreetMap Nominatim. Your location is shared only with emergency staff handling this request.')}</p>
     </fieldset>
   )
 }

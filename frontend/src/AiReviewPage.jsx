@@ -4,6 +4,7 @@ import {
   reviewActions, reviewDemoCase, reviewReasons,
 } from './triageDemoApi.js'
 import './AiReviewPage.css'
+import { t } from './i18n.js'
 
 const initialReview = { action: '', note: '', priority: '' }
 const dateFormat = new Intl.DateTimeFormat('en-LK', {
@@ -99,37 +100,36 @@ function DemoWorkspace() {
     <section className="panel ai-review-panel" aria-labelledby="triage-title">
       <div className="panel-header">
         <div>
-          <h2 id="triage-title">AI triage and human review</h2>
-          <p>Training environment · Simulated coordinator · Built-in scenarios</p>
+          <h2 id="triage-title">{t('AI triage and human review')}</h2>
+          <p>{t('Training environment · Simulated coordinator · Built-in scenarios')}</p>
         </div>
         <button type="button" className="outline-button" disabled={busy} onClick={() => runTask(refresh)}>
-          Refresh demo cases
+          {t('Refresh demo cases')}
         </button>
       </div>
       <p className="triage-scope">
-        The local demo uses English rules to suggest priorities. A person records each decision,
-        and the service keeps a local audit history. Decisions here only affect training cases.
+        {t('The local demo uses English rules to suggest priorities. A person records each decision, and the service keeps a local audit history. Decisions here only affect training cases.')}
       </p>
       {error && <p className="triage-feedback triage-error" role="alert">{error}</p>}
       {notice && <p className="triage-feedback" role="status">{notice}</p>}
       <div className="triage-workspace">
         <div className="triage-queue">
           <form className="triage-card" onSubmit={submitScenario}>
-            <h3>Start a training scenario</h3>
+            <h3>{t('Start a training scenario')}</h3>
             <div className="triage-field">
-              <label htmlFor="triage-scenario">Scenario</label>
+              <label htmlFor="triage-scenario">{t('Scenario')}</label>
               <select id="triage-scenario" value={scenarioId} onChange={(event) => setScenarioId(event.target.value)} disabled={busy}>
                 {demoScenarios.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
               </select>
             </div>
-            <p>{scenario.description} Affected people in the exercise: {scenario.people}.</p>
-            <button type="submit" className="primary-button" disabled={busy}>Run assessment</button>
+            <p>{t(scenario.description)} {t('Affected people in the exercise: {count}.', { count: scenario.people })}</p>
+            <button type="submit" className="primary-button" disabled={busy}>{t('Run assessment')}</button>
           </form>
           <div className="triage-card">
-            <h3>Demo cases</h3>
+            <h3>{t('Demo cases')}</h3>
             {records.length > 0 ? (
               <div className="triage-field">
-                <label htmlFor="triage-case">Case to review</label>
+                <label htmlFor="triage-case">{t('Case to review')}</label>
                 <select id="triage-case" value={selectedId} onChange={(event) => chooseCase(event.target.value)} disabled={busy}>
                   {records.map((record) => (
                     <option value={record.id} key={record.id}>
@@ -138,7 +138,7 @@ function DemoWorkspace() {
                   ))}
                 </select>
               </div>
-            ) : <p role="status">{busy ? 'Loading demo cases…' : 'Run an assessment to add a demo case.'}</p>}
+            ) : <p role="status">{t(busy ? 'Loading demo cases…' : 'Run an assessment to add a demo case.')}</p>}
           </div>
         </div>
 
@@ -146,8 +146,8 @@ function DemoWorkspace() {
           <CaseReview record={selected} review={review} busy={busy} setReview={setReview} submitReview={submitReview} />
         ) : (
           <div className="triage-card triage-empty">
-            <h3>Recommendation and audit</h3>
-            <p>Choose a demo case to see its recommendation and record a review.</p>
+            <h3>{t('Recommendation and audit')}</h3>
+            <p>{t('Choose a demo case to see its recommendation and record a review.')}</p>
           </div>
         )}
       </div>
@@ -167,25 +167,25 @@ function CaseReview({ record, review, busy, setReview, submitReview }) {
       <article className="triage-card triage-recommendation">
         <div className="triage-card-title">
           <div>
-            <h3>Original recommendation</h3>
+            <h3>{t('Original recommendation')}</h3>
             <p>{record.category} · {record.location}</p>
           </div>
-          <span className={'pill ' + recommendation.priority.toLowerCase()}>{recommendation.priority}</span>
+          <span className={'pill ' + recommendation.priority.toLowerCase()}>{t(recommendation.priority)}</span>
         </div>
-        <p>{record.description} Affected people in the exercise: {record.people}.</p>
+        <p>{t(record.description)} {t('Affected people in the exercise: {count}.', { count: record.people })}</p>
         <dl className="triage-metrics">
-          <div><dt>Severity score</dt><dd>{recommendation.score}/100</dd></div>
-          <div><dt>Confidence signal</dt><dd>{recommendation.confidence}</dd></div>
-          <div><dt>Method</dt><dd>{recommendation.method}</dd></div>
+          <div><dt>{t('Severity score')}</dt><dd>{recommendation.score}/100</dd></div>
+          <div><dt>{t('Confidence signal')}</dt><dd>{recommendation.confidence}</dd></div>
+          <div><dt>{t('Method')}</dt><dd>{recommendation.method}</dd></div>
         </dl>
-        <h4>Rationale</h4>
+        <h4>{t('Rationale')}</h4>
         <ul className="triage-reasons">{recommendation.reasons.map((reason, index) => (
           <li key={index}>{reason}</li>
         ))}</ul>
       </article>
       <article className="triage-card">
         <div className="triage-card-title">
-          <h3>Human decision</h3>
+          <h3>{t('Human decision')}</h3>
           <span className="status-pill">{reviewStatus(record)}</span>
         </div>
         {final ? (
@@ -193,48 +193,48 @@ function CaseReview({ record, review, busy, setReview, submitReview }) {
         ) : (
           <form className="triage-decision" onSubmit={submitReview}>
             <fieldset disabled={busy}>
-              <legend className="triage-visually-hidden">Record a training decision</legend>
+              <legend className="triage-visually-hidden">{t('Record a training decision')}</legend>
               <div className="triage-field">
-                <label htmlFor="triage-decision">Decision</label>
+                <label htmlFor="triage-decision">{t('Decision')}</label>
                 <select id="triage-decision" value={review.action} onChange={(event) => setReview({ ...initialReview, action: event.target.value })} required>
-                  <option value="">Choose a decision</option>
+                  <option value="">{t('Choose a decision')}</option>
                   {reviewActions.map((action) => <option key={action}>{action}</option>)}
                 </select>
               </div>
               {review.action === 'Override' && (
                 <div className="triage-field">
-                  <label htmlFor="triage-priority">Replacement priority</label>
+                  <label htmlFor="triage-priority">{t('Replacement priority')}</label>
                   <select id="triage-priority" value={review.priority} onChange={(event) => setReview({ ...review, priority: event.target.value })} required>
-                    <option value="">Choose a priority</option>
+                    <option value="">{t('Choose a priority')}</option>
                     {priorities.map((priority) => <option key={priority}>{priority}</option>)}
                   </select>
                 </div>
               )}
               {reasons.length > 0 && (
                 <div className="triage-field">
-                  <label htmlFor="triage-reason">{reasonRequired ? 'Reason' : 'Reason (optional)'}</label>
+                  <label htmlFor="triage-reason">{t(reasonRequired ? 'Reason' : 'Reason (optional)')}</label>
                   <select id="triage-reason" value={review.note} onChange={(event) => setReview({ ...review, note: event.target.value })} required={reasonRequired}>
-                    <option value="">{reasonRequired ? 'Choose a reason' : 'No reason selected'}</option>
+                    <option value="">{t(reasonRequired ? 'Choose a reason' : 'No reason selected')}</option>
                     {reasons.map((reason) => <option key={reason}>{reason}</option>)}
                   </select>
                 </div>
               )}
-              <button type="submit" className="primary-button" disabled={!review.action}>Record demo decision</button>
+              <button type="submit" className="primary-button" disabled={!review.action}>{t('Record demo decision')}</button>
             </fieldset>
           </form>
         )}
       </article>
       <article className="triage-card">
-        <h3>Audit history</h3>
+        <h3>{t('Audit history')}</h3>
         <ol className="triage-history">
           <li>
-            <strong>Assessment recorded</strong>
+            <strong>{t('Assessment recorded')}</strong>
             <time dateTime={record.submittedAt}>{formatDate(record.submittedAt)}</time>
-            <p>{recommendation.priority} · {recommendation.confidence} · {recommendation.method}</p>
+            <p>{t(recommendation.priority)} · {recommendation.confidence} · {recommendation.method}</p>
           </li>
           {reviews.map((entry, index) => (
             <li key={index}>
-              <strong>{entry.action}{entry.priority ? ' · ' + entry.priority : ''}</strong>
+              <strong>{t(entry.action)}{entry.priority ? ' · ' + entry.priority : ''}</strong>
               <time dateTime={entry.at}>{formatDate(entry.at)}</time>
               <p>{entry.reviewer}{reviewReasons[entry.action]?.includes(entry.note) ? ' · ' + entry.note : ''}</p>
             </li>
@@ -254,11 +254,11 @@ export default function AiReviewPage() {
   return (
     <section className="panel ai-review-panel" aria-labelledby="triage-title">
       <div className="panel-header">
-        <div><h2 id="triage-title">AI triage and human review</h2></div>
+        <div><h2 id="triage-title">{t('AI triage and human review')}</h2></div>
       </div>
       <div className="triage-scope">
-        <p>Live recommendations and approval are awaiting an authenticated triage service.</p>
-        <p>The optional local training environment uses built-in scenarios to demonstrate recommendations, human decisions and audit history.</p>
+        <p>{t('Live recommendations and approval are awaiting an authenticated triage service.')}</p>
+        <p>{t('The optional local training environment uses built-in scenarios to demonstrate recommendations, human decisions and audit history.')}</p>
       </div>
     </section>
   )

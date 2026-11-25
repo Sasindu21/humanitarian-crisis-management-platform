@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MutationFeedback, RecordsPanel } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
+import { t } from './i18n.js'
 
 const queryPath = (path, values) => {
   const query = new URLSearchParams(Object.entries(values).filter(([, value]) => value))
@@ -12,17 +13,17 @@ function DivisionFields({ row, parentName, parentId, parentLabel }) {
     <div className="operations-fields">
       <label>{parentLabel}
         <select name={parentName} required defaultValue={row?.[parentId] ?? ''}>
-          <option value="">Choose {parentLabel.toLowerCase()}</option>
+          <option value="">{t('Choose {parent}', { parent: t(parentLabel).toLowerCase() })}</option>
           {row?.parentOptions?.map((option) => (
             <option key={option.id} value={option.id}>{option.nameEnglish}</option>
           ))}
         </select>
       </label>
-      <label>Official division code<input name="code" required maxLength={20} defaultValue={row?.code} /></label>
-      <label>English name<input name="nameEnglish" required maxLength={150} defaultValue={row?.nameEnglish} /></label>
+      <label>{t('Official division code')}<input name="code" required maxLength={20} defaultValue={row?.code} /></label>
+      <label>{t('English name')}<input name="nameEnglish" required maxLength={150} defaultValue={row?.nameEnglish} /></label>
       <label lang="si">සිංහල නම<input lang="si" name="nameSinhala" required maxLength={150} defaultValue={row?.nameSinhala} /></label>
       <label lang="ta">தமிழ் பெயர்<input lang="ta" name="nameTamil" required maxLength={150} defaultValue={row?.nameTamil} /></label>
-      <label>Official source URL<input name="officialSourceUrl" type="url" required maxLength={500}
+      <label>{t('Official source URL')}<input name="officialSourceUrl" type="url" required maxLength={500}
         placeholder="https://...gov.lk/..." defaultValue={row?.officialSourceUrl} /></label>
     </div>
   )
@@ -99,66 +100,66 @@ export default function AdministrativeDivisionDirectory({ role }) {
   }
 
   return (
-    <RecordsPanel title="DS and GN division directory"
-      description="Only existing records are shown. New records require an HTTPS .gov.lk source and explicit administrator verification. Imported DS and GN divisions come from the Survey Department of Sri Lanka (COD-AB v03, via OCHA HDX, CC BY-IGO).">
+    <RecordsPanel title={t('DS and GN division directory')}
+      description={t('Only existing records are shown. New records require an HTTPS .gov.lk source and explicit administrator verification. Imported DS and GN divisions come from the Survey Department of Sri Lanka (COD-AB v03, via OCHA HDX, CC BY-IGO).')}>
       <MutationFeedback mutation={mutation} />
       {isAdmin && (
         <div className="operations-actions">
           <button type="button" className="outline-button" disabled={mutation.busy} onClick={importOfficialBase}>
-            Import missing official provinces and districts
+            {t('Import missing official provinces and districts')}
           </button>
           <button type="button" className="outline-button" disabled={mutation.busy} onClick={importDsGnReference}>
-            Import DS and GN divisions (Survey Department, COD-AB v03)
+            {t('Import DS and GN divisions (Survey Department, COD-AB v03)')}
           </button>
         </div>
       )}
       {!isAdmin && provinces.data?.length === 0 && (
-        <p className="operations-detail">The administrative directory has not yet been imported by an administrator.</p>
+        <p className="operations-detail">{t('The administrative directory has not yet been imported by an administrator.')}</p>
       )}
       <div className="operations-fields">
-        <label>Province
+        <label>{t('Province')}
           <select value={provinceId} onChange={(event) => chooseProvince(event.target.value)}>
-            <option value="">Choose a province</option>
+            <option value="">{t('Choose a province')}</option>
             {provinces.data?.map((row) => <option key={row.id} value={row.id}>{row.nameEnglish}</option>)}
           </select>
         </label>
-        <label>District
+        <label>{t('District')}
           <select value={districtId} onChange={(event) => chooseDistrict(event.target.value)} disabled={!provinceId}>
-            <option value="">Choose a district</option>
+            <option value="">{t('Choose a district')}</option>
             {districts.data?.map((row) => <option key={row.id} value={row.id}>{row.nameEnglish}</option>)}
           </select>
         </label>
-        <label>Search DS/GN divisions
+        <label>{t('Search DS/GN divisions')}
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
-            placeholder="Name, alternate language or code" />
+            placeholder={t('Name, alternate language or code')} />
         </label>
-        <label>DS Division
+        <label>{t('DS Division')}
           <select value={dsDivisionId} onChange={(event) => { setDsDivisionId(event.target.value); setEditingGn(null) }}
             disabled={!districtId}>
-            <option value="">Choose a DS division</option>
+            <option value="">{t('Choose a DS division')}</option>
             {dsDivisions.data?.map((row) => <option key={row.id} value={row.id}>{row.nameEnglish} ({row.code})</option>)}
           </select>
         </label>
       </div>
       {districtId && (
         <>
-          <h3>DS Divisions</h3>
-          {dsDivisions.loading && <p role="status">Loading DS divisions…</p>}
+          <h3>{t('DS Divisions')}</h3>
+          {dsDivisions.loading && <p role="status">{t('Loading DS divisions…')}</p>}
           {dsDivisions.error && <p role="alert">{dsDivisions.error}</p>}
           {dsDivisions.data?.length === 0 && !dsDivisions.loading && (
-            <p className="operations-detail">No DS division records are available for this district. No placeholder records are created.</p>
+            <p className="operations-detail">{t('No DS division records are available for this district. No placeholder records are created.')}</p>
           )}
           {dsDivisions.data?.map((row) => (
             <div className="operations-row" key={row.id}>
-              <strong>{row.nameEnglish} ({row.code}) · {row.isOfficiallyVerified ? 'Verified' : 'Pending verification'}</strong>
+              <strong>{row.nameEnglish} ({row.code}) · {t(row.isOfficiallyVerified ? 'Verified' : 'Pending verification')}</strong>
               <p lang="si">{row.nameSinhala}</p>
               <p lang="ta">{row.nameTamil}</p>
-              {row.officialSourceUrl && <a href={row.officialSourceUrl} target="_blank" rel="noreferrer">Official source ↗</a>}
+              {row.officialSourceUrl && <a href={row.officialSourceUrl} target="_blank" rel="noreferrer">{t('Official source ↗')}</a>}
               {isAdmin && (
                 <div className="operations-actions">
-                  <button type="button" className="small-button" onClick={() => setEditingDs(row)}>Edit</button>
+                  <button type="button" className="small-button" onClick={() => setEditingDs(row)}>{t('Edit')}</button>
                   {!row.isOfficiallyVerified && <button type="button" className="small-button"
-                    disabled={mutation.busy} onClick={() => verifyDivision('ds', row.id)}>Verify source</button>}
+                    disabled={mutation.busy} onClick={() => verifyDivision('ds', row.id)}>{t('Verify source')}</button>}
                 </div>
               )}
             </div>
@@ -166,36 +167,36 @@ export default function AdministrativeDivisionDirectory({ role }) {
           {isAdmin && (
             <form className="operations-form" key={`ds-${editingDs?.id ?? 'new'}`}
               onSubmit={(event) => submitDivision(event, 'ds')}>
-              <h4>{editingDs ? 'Edit DS division' : 'Add source-cited DS division'}</h4>
+              <h4>{t(editingDs ? 'Edit DS division' : 'Add source-cited DS division')}</h4>
               <DivisionFields row={{ ...editingDs, parentOptions: districts.data }}
                 parentName="districtId" parentId="districtId" parentLabel="District" />
               <button className="primary-button" disabled={mutation.busy}>
-                {editingDs ? 'Save changes for re-verification' : 'Submit DS division for verification'}
+                {t(editingDs ? 'Save changes for re-verification' : 'Submit DS division for verification')}
               </button>
-              {editingDs && <button type="button" className="outline-button" onClick={() => setEditingDs(null)}>Cancel edit</button>}
+              {editingDs && <button type="button" className="outline-button" onClick={() => setEditingDs(null)}>{t('Cancel edit')}</button>}
             </form>
           )}
         </>
       )}
       {dsDivisionId && (
         <>
-          <h3>GN Divisions</h3>
-          {gnDivisions.loading && <p role="status">Loading GN divisions…</p>}
+          <h3>{t('GN Divisions')}</h3>
+          {gnDivisions.loading && <p role="status">{t('Loading GN divisions…')}</p>}
           {gnDivisions.error && <p role="alert">{gnDivisions.error}</p>}
           {gnDivisions.data?.length === 0 && !gnDivisions.loading && (
-            <p className="operations-detail">No GN division records are available for this DS division. No placeholder records are created.</p>
+            <p className="operations-detail">{t('No GN division records are available for this DS division. No placeholder records are created.')}</p>
           )}
           {gnDivisions.data?.map((row) => (
             <div className="operations-row" key={row.id}>
-              <strong>{row.nameEnglish} ({row.code}) · {row.isOfficiallyVerified ? 'Verified' : 'Pending verification'}</strong>
-              {row.nameSinhala ? <p lang="si">{row.nameSinhala}</p> : <p className="operations-detail">Sinhala name not provided by the official source.</p>}
-              {row.nameTamil ? <p lang="ta">{row.nameTamil}</p> : <p className="operations-detail">Tamil name not provided by the official source.</p>}
-              {row.officialSourceUrl && <a href={row.officialSourceUrl} target="_blank" rel="noreferrer">Official source ↗</a>}
+              <strong>{row.nameEnglish} ({row.code}) · {t(row.isOfficiallyVerified ? 'Verified' : 'Pending verification')}</strong>
+              {row.nameSinhala ? <p lang="si">{row.nameSinhala}</p> : <p className="operations-detail">{t('Sinhala name not provided by the official source.')}</p>}
+              {row.nameTamil ? <p lang="ta">{row.nameTamil}</p> : <p className="operations-detail">{t('Tamil name not provided by the official source.')}</p>}
+              {row.officialSourceUrl && <a href={row.officialSourceUrl} target="_blank" rel="noreferrer">{t('Official source ↗')}</a>}
               {isAdmin && (
                 <div className="operations-actions">
-                  <button type="button" className="small-button" onClick={() => setEditingGn(row)}>Edit</button>
+                  <button type="button" className="small-button" onClick={() => setEditingGn(row)}>{t('Edit')}</button>
                   {!row.isOfficiallyVerified && <button type="button" className="small-button"
-                    disabled={mutation.busy} onClick={() => verifyDivision('gn', row.id)}>Verify source</button>}
+                    disabled={mutation.busy} onClick={() => verifyDivision('gn', row.id)}>{t('Verify source')}</button>}
                 </div>
               )}
             </div>
@@ -203,13 +204,13 @@ export default function AdministrativeDivisionDirectory({ role }) {
           {isAdmin && (
             <form className="operations-form" key={`gn-${editingGn?.id ?? 'new'}`}
               onSubmit={(event) => submitDivision(event, 'gn')}>
-              <h4>{editingGn ? 'Edit GN division' : 'Add source-cited GN division'}</h4>
+              <h4>{t(editingGn ? 'Edit GN division' : 'Add source-cited GN division')}</h4>
               <DivisionFields row={{ ...editingGn, parentOptions: dsDivisions.data }}
                 parentName="dsDivisionId" parentId="dsDivisionId" parentLabel="DS Division" />
               <button className="primary-button" disabled={mutation.busy}>
-                {editingGn ? 'Save changes for re-verification' : 'Submit GN division for verification'}
+                {t(editingGn ? 'Save changes for re-verification' : 'Submit GN division for verification')}
               </button>
-              {editingGn && <button type="button" className="outline-button" onClick={() => setEditingGn(null)}>Cancel edit</button>}
+              {editingGn && <button type="button" className="outline-button" onClick={() => setEditingGn(null)}>{t('Cancel edit')}</button>}
             </form>
           )}
         </>

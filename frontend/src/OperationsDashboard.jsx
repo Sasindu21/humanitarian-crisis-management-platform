@@ -3,11 +3,12 @@ import { RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { downloadReport } from './reportsApi.js'
 import { useOperationsData } from './useOperationsData.js'
 import OperationsAnalyticsDashboard from './OperationsAnalyticsDashboard.jsx'
+import { t } from './i18n.js'
 
 function OperationsSummary() {
   const summary = useOperationsData('/api/operations-summary')
   return (
-    <RecordsPanel title="Current operations">
+    <RecordsPanel title={t('Current operations')}>
       <RequestFeedback data={summary} />
       {summary.data && (
         <dl className="stat-grid">
@@ -19,7 +20,7 @@ function OperationsSummary() {
             ['Available shelter places', summary.data.availableShelterPlaces],
           ].map(([label, value]) => (
             <div className="stat-card" key={label}>
-              <dt>{label}</dt><dd><strong>{value.toLocaleString('en-LK')}</strong></dd>
+              <dt>{t(label)}</dt><dd><strong>{value.toLocaleString('en-LK')}</strong></dd>
             </div>
           ))}
         </dl>
@@ -27,12 +28,12 @@ function OperationsSummary() {
       {summary.data && (
         <p className="operations-detail">
           {summary.data.averageFirstResponseHours == null
-            ? 'Average time to first allocation: no allocations recorded yet.'
-            : `Average time to first allocation: ${summary.data.averageFirstResponseHours} hours.`}
-          {' '}Overdue targets: Critical 6 h, High 24 h, Medium 72 h, Low 7 days.
+            ? t('Average time to first allocation: no allocations recorded yet.')
+            : t('Average time to first allocation: {hours} hours.', { hours: summary.data.averageFirstResponseHours })}
+          {' '}{t('Overdue targets: Critical 6 h, High 24 h, Medium 72 h, Low 7 days.')}
         </p>
       )}
-      <button type="button" className="primary-button" onClick={summary.reload} disabled={summary.loading}>Refresh totals</button>
+      <button type="button" className="primary-button" onClick={summary.reload} disabled={summary.loading}>{t('Refresh totals')}</button>
     </RecordsPanel>
   )
 }
@@ -42,17 +43,17 @@ function DemandForecast() {
   const rows = forecast.data?.rows
 
   return (
-    <RecordsPanel title="Seven-day demand estimate" description="The estimate carries forward quantities requested during the last seven complete UTC days. It covers new demand and should be reviewed alongside current inventory and commitments.">
+    <RecordsPanel title={t('Seven-day demand estimate')} description={t('The estimate carries forward quantities requested during the last seven complete UTC days. It covers new demand and should be reviewed alongside current inventory and commitments.')}>
       <RequestFeedback data={forecast} />
-      {rows?.length === 0 && <p>No eligible requests in the last seven complete days.</p>}
+      {rows?.length === 0 && <p>{t('No eligible requests in the last seven complete days.')}</p>}
       {rows?.length > 0 && (
         <div className="table-scroll">
           <table className="reports-table">
-            <caption>Forecast starting {forecast.data.forecastStart} (UTC)</caption>
-            <thead><tr><th scope="col">Request type</th><th scope="col">Recent requests</th><th scope="col">Estimated quantity</th></tr></thead>
+            <caption>{t('Forecast starting {date} (UTC)', { date: forecast.data.forecastStart })}</caption>
+            <thead><tr><th scope="col">{t('Request type')}</th><th scope="col">{t('Recent requests')}</th><th scope="col">{t('Estimated quantity')}</th></tr></thead>
             <tbody>{rows.map((row) => (
               <tr key={JSON.stringify([row.requestType, row.unitOfMeasure])}>
-                <td>{row.requestType}</td><td>{row.requestCount}</td><td>{row.estimatedQuantity} {row.unitOfMeasure}</td>
+                <td>{t(row.requestType)}</td><td>{row.requestCount}</td><td>{row.estimatedQuantity} {t(row.unitOfMeasure)}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -80,12 +81,12 @@ function ReportDownloads({ access }) {
   }
 
   return (
-    <RecordsPanel title="Reports" description="Downloads contain no requester names, contact details or free-text descriptions.">
+    <RecordsPanel title={t('Reports')} description={t('Downloads contain no requester names, contact details or free-text descriptions.')}>
       {status.error && <p className="operations-feedback error-alert" role="alert">{status.error}</p>}
       <div className="operations-actions">
         {reports.map((report) => (
           <button key={report.path} type="button" className="outline-button" disabled={status.busy}
-            onClick={() => download(report)}>{report.label}</button>
+            onClick={() => download(report)}>{t(report.label)}</button>
         ))}
       </div>
     </RecordsPanel>
@@ -154,16 +155,16 @@ export default function OperationsDashboard({ role, access, pages, onNavigate, o
     <div className="dashboard">
       <section className="welcome-card">
         <div className="welcome-content">
-          <h2>{content.heading}</h2>
-          <p>{content.description}</p>
+          <h2>{t(content.heading)}</h2>
+          <p>{t(content.description)}</p>
           <button type="button" className="welcome-button" onClick={canReport ? onCreate : () => onNavigate(isStaff ? content.shortcuts[0] : 'requests')}>
-            {canReport ? 'Submit a crisis report' : isStaff ? `Open ${pages[content.shortcuts[0]].title.toLowerCase()}` : 'Request assistance'} <span aria-hidden="true">↗</span>
+            {canReport ? t('Submit a crisis report') : isStaff ? t('Open {page}', { page: t(pages[content.shortcuts[0]].title) }) : t('Request assistance')} <span aria-hidden="true">↗</span>
           </button>
         </div>
       </section>
 
       {isStaff && (
-        <section className="stat-grid" aria-label="Crisis report statistics">
+        <section className="stat-grid" aria-label={t('Crisis report statistics')}>
           {[
             ['Reports', stats.total],
             ['Critical reports', stats.critical],
@@ -171,21 +172,21 @@ export default function OperationsDashboard({ role, access, pages, onNavigate, o
             ['People affected (reported)', stats.affected.toLocaleString('en-LK')],
           ].map(([label, value]) => (
             <article className="stat-card" key={label}>
-              <p>{label}</p>
+              <p>{t(label)}</p>
               <strong>{reportStatus === 'ready' ? value : '—'}</strong>
-              {reportStatus !== 'ready' && <span>{reportStatus === 'loading' ? 'Loading reports' : 'Reports unavailable'}</span>}
+              {reportStatus !== 'ready' && <span>{t(reportStatus === 'loading' ? 'Loading reports' : 'Reports unavailable')}</span>}
             </article>
           ))}
         </section>
       )}
 
       <section className="workspace-shortcuts" aria-labelledby="shortcut-heading">
-        <h2 id="shortcut-heading">Quick access</h2>
+        <h2 id="shortcut-heading">{t('Quick access')}</h2>
         <div className="shortcut-grid">
           {content.shortcuts.map((id) => (
             <button className="shortcut-card" type="button" key={id} onClick={() => onNavigate(id)}>
               <span className="shortcut-icon" aria-hidden="true">{pages[id].icon}</span>
-              <span>{pages[id].title}</span>
+              <span>{t(pages[id].title)}</span>
               <span className="shortcut-arrow" aria-hidden="true">↗</span>
             </button>
           ))}
