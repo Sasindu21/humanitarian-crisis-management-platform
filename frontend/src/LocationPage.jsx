@@ -1,11 +1,13 @@
 import { useCallback, useId, useMemo, useState } from 'react'
 import AdministrativeDivisionDirectory from './AdministrativeDivisionDirectory.jsx'
 import OpenStreetMapMap from './OpenStreetMapMap.jsx'
+import boundaries from './assets/sri-lanka-districts.json'
 import {
   districts,
   estimateDistanceKm,
   filterDistricts,
   provinces,
+  buildDistrictShapes,
 } from './locationDirectory.js'
 import { useOperationsData } from './useOperationsData.js'
 import './LocationPage.css'
@@ -107,6 +109,8 @@ function DistanceList({ title, rows, currentLocation, kind }) {
     </section>
   )
 }
+
+const districtShapes = buildDistrictShapes(boundaries.features)
 
 export default function LocationPage({ mapOnly = false, role }) {
   const headingId = useId()
@@ -242,6 +246,14 @@ export default function LocationPage({ mapOnly = false, role }) {
             currentLocation={currentLocation}
             onSelectDistrict={selectDistrict}
           />
+          {selected && districtShapes.get(selected.code)?.streetMapUrl && (
+            <p className="location-map-link-row">
+              <a className="location-map-link" href={districtShapes.get(selected.code).streetMapUrl}
+                target="_blank" rel="noreferrer" aria-label={`Open ${selected.name} in OpenStreetMap (new tab)`}>
+                Open {selected.name} in OpenStreetMap <span aria-hidden="true">↗</span>
+              </a>
+            </p>
+          )}
           <ul className="location-map-legend" aria-label="Map legend">
             <li><span className="legend-dot incident-critical" />Critical incident</li>
             <li><span className="legend-dot incident-high" />High incident</li>

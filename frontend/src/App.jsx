@@ -7,6 +7,8 @@ import { formatSqlDate } from './sqlDate.js'
 import { getWorkspaceAccess } from './workspaceAccess.js'
 import RequestsPage from './RequestsPage.jsx'
 import InventoryPage from './InventoryPage.jsx'
+import AnnouncementsPanel from './AnnouncementsPanel.jsx'
+import ProfilePage from './ProfilePage.jsx'
 import AlertsPage from './AlertsPage.jsx'
 import AiReviewPage from './AiReviewPage.jsx'
 import OperationsDashboard from './OperationsDashboard.jsx'
@@ -32,6 +34,7 @@ const pages = {
   directory: { title: 'Location directory', icon: '≡' },
   map: { title: 'Sri Lanka map', icon: '◎' },
   alerts: { title: 'Alerts', icon: '△' },
+  profile: { title: 'My profile', icon: '☺' },
   triage: { title: 'AI triage review', icon: '◈', requires: 'cases' },
   allocations: { title: 'Resource allocations', icon: '▥', requires: 'logistics' },
   roles: { title: 'User roles', icon: '⌑', requires: 'admin' },
@@ -516,7 +519,8 @@ function App({ user, onLogout }) {
               <LocationPage key={page} mapOnly={page === 'map'} role={role} />
             </Suspense>
           )}
-          {page === 'alerts' && <div className="module-stack"><AlertsPage /><NotificationsPanel /></div>}
+          {page === 'alerts' && <div className="module-stack"><AnnouncementsPanel canPublish={access.cases} /><AlertsPage /><NotificationsPanel /></div>}
+          {page === 'profile' && <ProfilePage />}
           {page === 'ai' && canCoordinate && showDemo && <AiReviewPage />}
           {page === 'triage' && canCoordinate && <TriagePage />}
           {page === 'allocations' && access.logistics && <AllocationsPage />}

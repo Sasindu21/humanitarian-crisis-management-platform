@@ -1,0 +1,63 @@
+import { MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
+import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
+
+const LANGUAGES = { en: 'English', si: 'සිංහල', ta: 'தமிழ்' }
+
+export default function ProfilePage() {
+  const profile = useOperationsData('/api/account/profile')
+  const mutation = useOperationsMutation(() => profile.reload())
+  const data = profile.data
+
+  async function save(event) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    const household = fields.get('householdSize')
+    await mutation.save('/api/account/profile', 'PUT', {
+      fullName: fields.get('fullName'),
+      preferredLanguage: fields.get('preferredLanguage'),
+      phoneNumber: fields.get('phoneNumber') || null,
+      emailNotifications: fields.get('emailNotifications') === 'on',
+      smsNotifications: fields.get('smsNotifications') === 'on',
+      householdSize: household ? Number(household) : null,
+      accessibilityNeeds: fields.get('accessibilityNeeds') || null,
+    }, 'Your profile was saved.')
+  }
+
+  return (
+    <RecordsPanel title="Your profile and notifications"
+      description="Household details help coordinators match shelter and support. Notification channels are used only if you turn them on.">
+      <RequestFeedback data={profile} />
+      <MutationFeedback mutation={mutation} />
+      {data && (
+        <form className="operations-form" onSubmit={save} key={JSON.stringify(data)}>
+          <div className="operations-fields">
+            <label>Full name<input name="fullName" required minLength={2} maxLength={150} defaultValue={data.fullName} autoComplete="name" /></label>
+            <label>Email<input value={data.email ?? ''} readOnly aria-readonly="true" /></label>
+            <label>Mobile number
+              <input name="phoneNumber" type="tel" maxLength={16} pattern="\+[1-9][0-9]{7,14}" placeholder="+94771234567"
+                defaultValue={data.phoneNumber ?? ''} autoComplete="tel" aria-describedby="phone-help" />
+            </label>
+            <div className="operations-field">
+              <label htmlFor="profile-language">Preferred language for messages</label>
+              <select id="profile-language" name="preferredLanguage" defaultValue={data.preferredLanguage}>
+                {Object.entries(LANGUAGES).map(([code, name]) => <option key={code} value={code} lang={code}>{name}</option>)}
+              </select>
+            </div>
+            <label>People in household<input name="householdSize" type="number" min="1" max="50" defaultValue={data.householdSize ?? ''} /></label>
+            <label className="request-full">Accessibility or medical needs
+              <input name="accessibilityNeeds" maxLength={300} defaultValue={data.accessibilityNeeds ?? ''} placeholder="For example wheelchair access or regular medication" />
+            </label>
+          </div>
+          <p className="operations-detail" id="phone-help">Use international format starting with +94. SMS needs a mobile number.</p>
+          <fieldset className="operations-checks">
+            <legend>Send updates about my assistance requests by</legend>
+            <label><input type="checkbox" name="emailNotifications" defaultChecked={data.emailNotifications} /> Email</label>
+            <label><input type="checkbox" name="smsNotifications" defaultChecked={data.smsNotifications} /> SMS</label>
+          </fieldset>
+          <p className="operations-detail">In-app notifications are always available. Email and SMS are sent only when the platform administrator has configured a provider.</p>
+          <button className="primary-button" disabled={mutation.busy}>Save profile</button>
+        </form>
+      )}
+    </RecordsPanel>
+  )
+}

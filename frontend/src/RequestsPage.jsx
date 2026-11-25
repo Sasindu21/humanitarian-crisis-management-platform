@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { authenticatedFetch } from './authApi.js'
 import { formatSqlDate } from './sqlDate.js'
+import LocationCapture from './LocationCapture.jsx'
 import './RequestsPage.css'
 
 const types = ['Food', 'Water', 'Medicine', 'Shelter', 'Rescue']
@@ -8,6 +9,50 @@ const priorities = ['Low', 'Medium', 'High', 'Critical']
 const blankRequest = {
   crisisReportId: '', requestType: 'Food', description: '',
   quantityRequested: '1', unitOfMeasure: 'units', priority: 'Medium',
+  locationDescription: '', latitude: null, longitude: null,
+}
+
+function FeedbackForm({ requestId }) {
+  const [open, setOpen] = useState(false)
+  const [state, setState] = useState({ busy: false, error: '', done: '' })
+
+  async function submit(event) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget)
+    setState({ busy: true, error: '', done: '' })
+    try {
+      const response = await authenticatedFetch(`/api/emergency-requests/${requestId}/feedback`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating: Number(fields.get('rating')), comment: fields.get('comment') || null }),
+      })
+      if (!response.ok) throw new Error(await readError(response))
+      setState({ busy: false, error: '', done: 'Thank you for your feedback.' })
+      setOpen(false)
+    } catch (cause) {
+      setState({ busy: false, error: cause.message, done: '' })
+    }
+  }
+
+  if (state.done) return <p className="operations-detail" role="status">{state.done}</p>
+  return (
+    <div className="request-feedback">
+      {!open && <button type="button" className="small-button" onClick={() => setOpen(true)}>Rate this assistance</button>}
+      {open && (
+        <form onSubmit={submit} className="request-feedback-form">
+          <label>Rating
+            <select name="rating" defaultValue="5" required>
+              {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{'★'.repeat(value)} ({value})</option>)}
+            </select>
+          </label>
+          <label>Comment (optional)<input name="comment" maxLength={500} /></label>
+          <button className="small-button" disabled={state.busy}>Send feedback</button>
+          <button type="button" className="small-button" onClick={() => setOpen(false)}>Cancel</button>
+        </form>
+      )}
+      {state.error && <p className="request-notice request-error" role="alert">{state.error}</p>}
+    </div>
+  )
 }
 
 async function readError(response) {
@@ -99,6 +144,9 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
           quantityRequested,
           unitOfMeasure: form.unitOfMeasure.trim(),
           priority: form.priority,
+          locationDescription: form.locationDescription.trim() || null,
+          latitude: form.latitude,
+          longitude: form.longitude,
         }),
       })
       if (!response.ok) throw new Error(await readError(response))
@@ -167,6 +215,7 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
                 {priorities.map((priority) => <option key={priority}>{priority}</option>)}
               </select>
             </label>
+            <LocationCapture value={form} onChange={setForm} />
             <label className="request-full">Description *
               <textarea required maxLength={2000} rows={4} name="description" value={form.description} onChange={changeField} placeholder="What is needed and why? English, Sinhala or Tamil are supported." />
             </label>
@@ -194,7 +243,9 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
             <thead><tr><th>Case</th><th>Type</th><th>Priority</th><th>Quantity</th><th>Status</th><th>Requested</th></tr></thead>
             <tbody>{filtered.map((request) =>
               <tr key={request.id}>
-                <td><strong className="report-title">Request #{request.id}</strong><div className="report-meta">Crisis #{request.crisisReportId}</div><p className="request-description">{request.description}</p></td>
+                <td><strong className="report-title">Request #{request.id}</strong><div className="report-meta">Crisis #{request.crisisReportId}</div><p className="request-description">{request.description}</p>
+                  {request.locationDescription && <p className="report-meta">📍 {request.locationDescription}</p>}
+                  {!canCoordinate && request.status === 'Fulfilled' && <FeedbackForm requestId={request.id} />}</td>
                 <td>{request.requestType}</td>
                 <td><span className={'pill ' + String(request.priority || 'Medium').toLowerCase()}>{request.priority}</span></td>
                 <td>{Number(request.quantityRequested || 0).toLocaleString('en-LK')} {request.unitOfMeasure}</td>

@@ -88,6 +88,11 @@ export default function AdministrativeDivisionDirectory({ role }) {
       'Missing official province and district records were imported; existing records were not overwritten.')
   }
 
+  async function importDsGnReference() {
+    await mutation.save('/api/locations/import-ds-gn-reference', 'POST', {},
+      'Missing DS and GN divisions were imported from the Survey Department dataset. Divisions with conflicting Sinhala names need review.')
+  }
+
   async function verifyDivision(level, id) {
     await mutation.save(`/api/locations/${level}-divisions/${id}/verify`, 'PUT', undefined,
       'Division marked verified after administrator review of its official source.')
@@ -95,12 +100,15 @@ export default function AdministrativeDivisionDirectory({ role }) {
 
   return (
     <RecordsPanel title="DS and GN division directory"
-      description="Only existing records are shown. New records require an HTTPS .gov.lk source and explicit administrator verification.">
+      description="Only existing records are shown. New records require an HTTPS .gov.lk source and explicit administrator verification. Imported DS and GN divisions come from the Survey Department of Sri Lanka (COD-AB v03, via OCHA HDX, CC BY-IGO).">
       <MutationFeedback mutation={mutation} />
       {isAdmin && (
         <div className="operations-actions">
           <button type="button" className="outline-button" disabled={mutation.busy} onClick={importOfficialBase}>
             Import missing official provinces and districts
+          </button>
+          <button type="button" className="outline-button" disabled={mutation.busy} onClick={importDsGnReference}>
+            Import DS and GN divisions (Survey Department, COD-AB v03)
           </button>
         </div>
       )}
@@ -180,8 +188,8 @@ export default function AdministrativeDivisionDirectory({ role }) {
           {gnDivisions.data?.map((row) => (
             <div className="operations-row" key={row.id}>
               <strong>{row.nameEnglish} ({row.code}) · {row.isOfficiallyVerified ? 'Verified' : 'Pending verification'}</strong>
-              <p lang="si">{row.nameSinhala}</p>
-              <p lang="ta">{row.nameTamil}</p>
+              {row.nameSinhala ? <p lang="si">{row.nameSinhala}</p> : <p className="operations-detail">Sinhala name not provided by the official source.</p>}
+              {row.nameTamil ? <p lang="ta">{row.nameTamil}</p> : <p className="operations-detail">Tamil name not provided by the official source.</p>}
               {row.officialSourceUrl && <a href={row.officialSourceUrl} target="_blank" rel="noreferrer">Official source ↗</a>}
               {isAdmin && (
                 <div className="operations-actions">

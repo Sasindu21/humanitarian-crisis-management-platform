@@ -68,6 +68,30 @@ function DuplicateCheck({ requestId }) {
   )
 }
 
+function AnomalySignals({ requestId }) {
+  const [checked, setChecked] = useState(false)
+  const result = useOperationsData(checked ? `/api/triage/${requestId}/anomaly-signals` : null)
+  const signals = result.data?.signals
+
+  return (
+    <div>
+      <button type="button" className="outline-button" disabled={result.loading} onClick={() => {
+        if (checked) result.reload()
+        else setChecked(true)
+      }}>Check for unusual patterns</button>
+      {checked && <RequestFeedback data={result} />}
+      {signals?.length === 0 && <p role="status">No unusual patterns were found for this request.</p>}
+      {signals?.length > 0 && (
+        <div aria-live="polite">
+          <h3>Patterns to review</h3>
+          <p>These signals support your judgement only. They do not change the request's status or priority.</p>
+          <ul className="operations-reasons">{signals.map((item) => <li key={item.code}>{item.explanation}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function OperationalRecommendations({ request }) {
   const [expanded, setExpanded] = useState(false)
   const data = useOperationsData(expanded ? `/api/triage/${request.id}/recommendations` : null)
@@ -165,6 +189,7 @@ export default function TriagePage() {
               <p className="operations-detail">Confidence signal: {row.confidence} · {row.method} · {dateFormat.format(new Date(row.createdAt))} Sri Lanka time</p>
               <ul className="operations-reasons">{row.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
               <DuplicateCheck requestId={row.emergencyRequestId} />
+              <AnomalySignals requestId={row.emergencyRequestId} />
               {request && <OperationalRecommendations request={request} />}
               {row.reviews.length > 0 && (
                 <div>

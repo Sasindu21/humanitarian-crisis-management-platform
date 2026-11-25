@@ -7,6 +7,46 @@ const GRANTABLE = ['Coordinator', 'CaseManager', 'LogisticsManager', 'ShelterAdm
   'VolunteerCoordinator', 'FundingOfficer', 'PartnerOfficer', 'Volunteer']
 const roleLabel = (role) => ROLE_PROFILES.find((item) => item.role === role)?.label ?? role
 
+function CommunicationsPanel() {
+  const status = useOperationsData('/api/communications/status')
+  const deliveries = useOperationsData('/api/communications/deliveries')
+  return (
+    <RecordsPanel title="Notification channels" description="Email and SMS are sent only to people who opted in, and only when a provider is configured on the server. Delivery records never include message text or contact details.">
+      <RequestFeedback data={status} />
+      {status.data && (
+        <ul className="operations-list">
+          {status.data.channels.map((channel) => (
+            <li className="operations-row" key={channel.name}>
+              <strong>{channel.name} · {channel.provider}</strong>
+              <p>{channel.isConfigured ? 'Configured' : 'Not configured: deliveries are recorded as skipped.'}</p>
+              <p className="operations-detail">
+                {status.data.totals.filter((row) => row.channel === channel.name)
+                  .map((row) => `${row.status}: ${row.count}`).join(' · ') || 'No deliveries recorded.'}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <RequestFeedback data={deliveries} empty="No external deliveries have been recorded." />
+      {deliveries.data?.length > 0 && (
+        <div className="table-scroll">
+          <table className="reports-table">
+            <caption>Most recent 100 deliveries</caption>
+            <thead><tr><th scope="col">Channel</th><th scope="col">Status</th><th scope="col">Reason</th><th scope="col">Language</th><th scope="col">Attempts</th><th scope="col">Request</th><th scope="col">Created</th></tr></thead>
+            <tbody>{deliveries.data.map((row) => (
+              <tr key={row.id}>
+                <td>{row.channel}</td><td>{row.status}</td><td>{row.reason ?? row.lastError ?? ''}</td><td>{row.language}</td>
+                <td>{row.attempts}</td><td>{row.emergencyRequestId ? `#${row.emergencyRequestId}` : ''}</td>
+                <td>{new Date(row.createdAt).toLocaleString('en-LK')}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </RecordsPanel>
+  )
+}
+
 export default function StaffRolesPage() {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -80,6 +120,8 @@ export default function StaffRolesPage() {
           </div>
         )}
       </RecordsPanel>
+
+      <CommunicationsPanel />
     </div>
   )
 }

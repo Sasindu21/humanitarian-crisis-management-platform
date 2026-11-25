@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
+import { downloadReport } from './reportsApi.js'
 import { useOperationsData } from './useOperationsData.js'
 import OperationsAnalyticsDashboard from './OperationsAnalyticsDashboard.jsx'
 
@@ -12,6 +14,7 @@ function OperationsSummary() {
           {[
             ['Open assistance requests', summary.data.openRequests],
             ['Critical open requests', summary.data.criticalOpenRequests],
+            ['Overdue requests', summary.data.overdueRequests ?? 0],
             ['Occupied shelter places', summary.data.occupiedShelterPlaces],
             ['Available shelter places', summary.data.availableShelterPlaces],
           ].map(([label, value]) => (
@@ -20,6 +23,14 @@ function OperationsSummary() {
             </div>
           ))}
         </dl>
+      )}
+      {summary.data && (
+        <p className="operations-detail">
+          {summary.data.averageFirstResponseHours == null
+            ? 'Average time to first allocation: no allocations recorded yet.'
+            : `Average time to first allocation: ${summary.data.averageFirstResponseHours} hours.`}
+          {' '}Overdue targets: Critical 6 h, High 24 h, Medium 72 h, Low 7 days.
+        </p>
       )}
       <button type="button" className="primary-button" onClick={summary.reload} disabled={summary.loading}>Refresh totals</button>
     </RecordsPanel>
@@ -47,6 +58,36 @@ function DemandForecast() {
           </table>
         </div>
       )}
+    </RecordsPanel>
+  )
+}
+
+function ReportDownloads({ access }) {
+  const [status, setStatus] = useState({ busy: false, error: '' })
+  const reports = [
+    access.caseReader && { path: '/api/reports/requests.csv', name: 'humanaid-requests.csv', label: 'Assistance requests (CSV)' },
+    { path: '/api/reports/coverage.csv', name: 'humanaid-coverage.csv', label: 'District service coverage (CSV)' },
+  ].filter(Boolean)
+
+  async function download(report) {
+    setStatus({ busy: true, error: '' })
+    try {
+      await downloadReport(report.path, report.name)
+      setStatus({ busy: false, error: '' })
+    } catch (error) {
+      setStatus({ busy: false, error: error.message })
+    }
+  }
+
+  return (
+    <RecordsPanel title="Reports" description="Downloads contain no requester names, contact details or free-text descriptions.">
+      {status.error && <p className="operations-feedback error-alert" role="alert">{status.error}</p>}
+      <div className="operations-actions">
+        {reports.map((report) => (
+          <button key={report.path} type="button" className="outline-button" disabled={status.busy}
+            onClick={() => download(report)}>{report.label}</button>
+        ))}
+      </div>
     </RecordsPanel>
   )
 }
@@ -153,6 +194,7 @@ export default function OperationsDashboard({ role, access, pages, onNavigate, o
 
       {isStaff && <OperationsSummary />}
       {isStaff && <DemandForecast />}
+      {isStaff && <ReportDownloads access={access} />}
       {isStaff && <OperationsAnalyticsDashboard />}
       {canReport && children}
     </div>

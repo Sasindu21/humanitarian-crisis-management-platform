@@ -6,6 +6,38 @@ const reviewed = (row) => ['Approved', 'InProgress', 'Fulfilled'].includes(row.s
 const nextActions = { Approved: ['Dispatched', 'Cancelled'], Dispatched: ['Delivered'] }
 const actionLabels = { Dispatched: 'Mark dispatched', Delivered: 'Mark delivered', Cancelled: 'Cancel reservation' }
 
+function ShortagesPanel() {
+  const shortages = useOperationsData('/api/shortages')
+  const groups = shortages.data?.groups
+
+  return (
+    <RecordsPanel title="Shortages and competing requests"
+      description="Where open demand exceeds available stock, requests are ranked by priority, then waiting time. The proposed split is advice only; nothing is reserved until you reserve it below.">
+      <RequestFeedback data={shortages} />
+      {groups?.length === 0 && <p role="status">No resource shortages: available stock covers every open request.</p>}
+      {groups?.map((group) => (
+        <div className="table-scroll" key={`${group.requestType}-${group.unit}`}>
+          <table className="reports-table">
+            <caption>
+              {group.requestType} · {group.available} of {group.demand} {group.unit} available · shortfall {group.shortfall} {group.unit}
+            </caption>
+            <thead><tr><th scope="col">Rank</th><th scope="col">Request</th><th scope="col">Priority</th><th scope="col">Waiting (hours)</th><th scope="col">Still needed</th><th scope="col">Proposed</th><th scope="col">Rationale</th></tr></thead>
+            <tbody>{group.requests.map((row) => (
+              <tr key={row.requestId}>
+                <td>{row.rank}</td><td>#{row.requestId} · {row.crisisTitle}</td>
+                <td><span className={`pill ${row.priority.toLowerCase()}`}>{row.priority}</span></td>
+                <td>{row.waitingHours}</td><td>{row.remaining} {group.unit}</td><td>{row.proposedQuantity} {group.unit}</td>
+                <td>{row.rationale}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      ))}
+      <button type="button" className="outline-button" onClick={shortages.reload} disabled={shortages.loading}>Refresh shortages</button>
+    </RecordsPanel>
+  )
+}
+
 export default function AllocationsPage() {
   const cases = useOperationsData('/api/emergency-requests')
   const stock = useOperationsData('/api/resource-inventories')
@@ -38,6 +70,7 @@ export default function AllocationsPage() {
 
   return (
     <div className="module-stack">
+      <ShortagesPanel />
       <RecordsPanel title="Reserve and dispatch resources" description="Choose an approved request. Reserving stock and recording dispatch or delivery are separate coordinator actions.">
         <RequestFeedback data={cases} />
         <RequestFeedback data={stock} />
