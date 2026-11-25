@@ -63,6 +63,9 @@ public class EmergencyRequestsController : ControllerBase
                 QuantityRequested = r.QuantityRequested,
                 UnitOfMeasure = r.UnitOfMeasure,
                 GNDivisionId = r.GNDivisionId,
+                LocationDescription = r.LocationDescription,
+                Latitude = r.Latitude,
+                Longitude = r.Longitude,
                 Priority = r.Priority,
                 Status = r.Status,
                 RequestedAt = r.RequestedAt
@@ -91,6 +94,9 @@ public class EmergencyRequestsController : ControllerBase
                 QuantityRequested = r.QuantityRequested,
                 UnitOfMeasure = r.UnitOfMeasure,
                 GNDivisionId = r.GNDivisionId,
+                LocationDescription = r.LocationDescription,
+                Latitude = r.Latitude,
+                Longitude = r.Longitude,
                 Priority = r.Priority,
                 Status = r.Status,
                 RequestedAt = r.RequestedAt
@@ -115,6 +121,8 @@ public class EmergencyRequestsController : ControllerBase
     {
         if (decimal.Round(request.QuantityRequested, 2) != request.QuantityRequested)
             return BadRequest(new { message = "Quantity supports up to two decimal places." });
+        if (request.Latitude.HasValue != request.Longitude.HasValue)
+            return BadRequest(new { message = "Provide both latitude and longitude, or neither." });
 
         var crisis = await _context.CrisisReports
             .FindAsync(request.CrisisReportId);
@@ -150,6 +158,9 @@ public class EmergencyRequestsController : ControllerBase
             QuantityRequested = request.QuantityRequested,
             UnitOfMeasure = request.UnitOfMeasure.Trim(),
             GNDivisionId = request.GNDivisionId,
+            LocationDescription = string.IsNullOrWhiteSpace(request.LocationDescription) ? null : request.LocationDescription.Trim(),
+            Latitude = request.Latitude,
+            Longitude = request.Longitude,
             Priority = request.Priority,
             Status = "Pending",
             RequestedAt = DateTime.UtcNow
@@ -240,6 +251,11 @@ public class EmergencyRequestsController : ControllerBase
         existing.QuantityRequested = request.QuantityRequested;
         existing.UnitOfMeasure = request.UnitOfMeasure.Trim();
         existing.GNDivisionId = request.GNDivisionId;
+        if (request.Latitude.HasValue != request.Longitude.HasValue)
+            return BadRequest(new { message = "Provide both latitude and longitude, or neither." });
+        existing.LocationDescription = string.IsNullOrWhiteSpace(request.LocationDescription) ? null : request.LocationDescription.Trim();
+        existing.Latitude = request.Latitude;
+        existing.Longitude = request.Longitude;
         existing.Priority = request.Priority;
 
         // Status and RequestedAt remain unchanged.
@@ -316,6 +332,9 @@ public class EmergencyRequestsController : ControllerBase
             QuantityRequested = request.QuantityRequested,
             UnitOfMeasure = request.UnitOfMeasure,
             GNDivisionId = request.GNDivisionId,
+            LocationDescription = request.LocationDescription,
+            Latitude = request.Latitude,
+            Longitude = request.Longitude,
             Priority = request.Priority,
             Status = request.Status,
             RequestedAt = request.RequestedAt
@@ -347,6 +366,16 @@ public class SaveEmergencyRequestRequest
 
     public int? GNDivisionId { get; set; }
 
+    [StringLength(300)]
+    public string? LocationDescription { get; set; }
+
+    /// <summary>Optional coordinate; must fall within Sri Lanka.</summary>
+    [Range(5.7, 10.1)]
+    public double? Latitude { get; set; }
+
+    [Range(79.4, 82.1)]
+    public double? Longitude { get; set; }
+
     [Required]
     [RegularExpression("^(Low|Medium|High|Critical)$")]
     public string Priority { get; set; } = "Medium";
@@ -363,6 +392,9 @@ public class EmergencyRequestResponse
     public decimal QuantityRequested { get; set; }
     public string UnitOfMeasure { get; set; } = string.Empty;
     public int? GNDivisionId { get; set; }
+    public string? LocationDescription { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public string Priority { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public DateTime RequestedAt { get; set; }

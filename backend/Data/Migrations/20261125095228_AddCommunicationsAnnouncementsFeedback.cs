@@ -11,6 +11,45 @@ namespace HumanitarianCrisis.Api.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AlterColumn<string>(
+                name: "NameTamil",
+                table: "GNDivisions",
+                type: "nvarchar(150)",
+                maxLength: 150,
+                nullable: true,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(150)",
+                oldMaxLength: 150);
+
+            migrationBuilder.AlterColumn<string>(
+                name: "NameSinhala",
+                table: "GNDivisions",
+                type: "nvarchar(150)",
+                maxLength: 150,
+                nullable: true,
+                oldClrType: typeof(string),
+                oldType: "nvarchar(150)",
+                oldMaxLength: 150);
+
+            migrationBuilder.AddColumn<double>(
+                name: "Latitude",
+                table: "EmergencyRequests",
+                type: "float",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "LocationDescription",
+                table: "EmergencyRequests",
+                type: "nvarchar(300)",
+                maxLength: 300,
+                nullable: true);
+
+            migrationBuilder.AddColumn<double>(
+                name: "Longitude",
+                table: "EmergencyRequests",
+                type: "float",
+                nullable: true);
+
             migrationBuilder.AddColumn<string>(
                 name: "AccessibilityNeeds",
                 table: "AspNetUsers",
@@ -161,6 +200,18 @@ namespace HumanitarianCrisis.Api.Data.Migrations
                 name: "EmergencyAnnouncements");
 
             migrationBuilder.DropColumn(
+                name: "Latitude",
+                table: "EmergencyRequests");
+
+            migrationBuilder.DropColumn(
+                name: "LocationDescription",
+                table: "EmergencyRequests");
+
+            migrationBuilder.DropColumn(
+                name: "Longitude",
+                table: "EmergencyRequests");
+
+            migrationBuilder.DropColumn(
                 name: "AccessibilityNeeds",
                 table: "AspNetUsers");
 
@@ -179,6 +230,30 @@ namespace HumanitarianCrisis.Api.Data.Migrations
             migrationBuilder.DropColumn(
                 name: "SmsNotifications",
                 table: "AspNetUsers");
+
+            migrationBuilder.AlterColumn<string>(
+                name: "NameTamil",
+                table: "GNDivisions",
+                type: "nvarchar(150)",
+                maxLength: 150,
+                nullable: false,
+                defaultValue: "",
+                oldClrType: typeof(string),
+                oldType: "nvarchar(150)",
+                oldMaxLength: 150,
+                oldNullable: true);
+
+            migrationBuilder.AlterColumn<string>(
+                name: "NameSinhala",
+                table: "GNDivisions",
+                type: "nvarchar(150)",
+                maxLength: 150,
+                nullable: false,
+                defaultValue: "",
+                oldClrType: typeof(string),
+                oldType: "nvarchar(150)",
+                oldMaxLength: 150,
+                oldNullable: true);
         }
     }
 }

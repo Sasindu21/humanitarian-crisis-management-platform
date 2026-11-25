@@ -256,6 +256,7 @@ builder.Services.AddHttpClient(GeocodingOptions.HttpClientName, (services, clien
     client.DefaultRequestHeaders.UserAgent.ParseAdd(geocoding.UserAgent);
 });
 builder.Services.AddSingleton<IGeocodingService, NominatimGeocodingService>();
+builder.Services.AddScoped<AdministrativeReferenceImporter>();
 builder.Services.AddScoped<OutboxProcessor>();
 builder.Services.AddHostedService<OutboxDispatcher>();
 

@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace HumanitarianCrisis.Api.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261125085553_AddCommunicationsAnnouncementsFeedback")]
+    [Migration("20261125095228_AddCommunicationsAnnouncementsFeedback")]
     partial class AddCommunicationsAnnouncementsFeedback
     {
         /// <inheritdoc />
@@ -792,6 +792,16 @@ namespace HumanitarianCrisis.Api.Data.Migrations
                     b.Property<int?>("GNDivisionId")
                         .HasColumnType("int");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("LocationDescription")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -863,12 +873,10 @@ namespace HumanitarianCrisis.Api.Data.Migrations
                         .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("NameSinhala")
-                        .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("NameTamil")
-                        .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 

@@ -15,13 +15,13 @@ public class GNDivision
     [StringLength(150)]
     public string NameEnglish { get; set; } = string.Empty;
 
-    [Required]
+    /// <summary>Null when the authoritative source does not provide this language.</summary>
     [StringLength(150)]
-    public string NameSinhala { get; set; } = string.Empty;
+    public string? NameSinhala { get; set; }
 
-    [Required]
+    /// <summary>Null when the authoritative source does not provide this language.</summary>
     [StringLength(150)]
-    public string NameTamil { get; set; } = string.Empty;
+    public string? NameTamil { get; set; }
 
     // Foreign Key - DS Division
     public int DSDivisionId { get; set; }
