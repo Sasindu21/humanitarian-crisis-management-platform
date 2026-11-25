@@ -59,6 +59,8 @@ service-account*.json
 *.sqlite-wal
 *.sqlite-shm
 *.csv
+# Reviewed public reference data (no personal data); see backend/Data/Reference/README.md
+!backend/Data/Reference/lka-ds-gn-cod-ab-v03.csv
 *.tsv
 *.xls
 *.xlsx
