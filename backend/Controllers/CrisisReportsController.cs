@@ -30,7 +30,7 @@ public class CrisisReportsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<CrisisReportResponse>>> GetAll(CancellationToken cancellationToken)
     {
-        var staff = User.IsStaff();
+        var staff = User.InAnyRole(OperationsAccess.CaseReaders);
         var reports = await _context.CrisisReports
             .AsNoTracking()
             .OrderBy(r => r.Id)
@@ -46,7 +46,7 @@ public class CrisisReportsController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<CrisisReportResponse>> GetById(int id, CancellationToken cancellationToken)
     {
-        var staff = User.IsStaff();
+        var staff = User.InAnyRole(OperationsAccess.CaseReaders);
         var report = await _context.CrisisReports
             .AsNoTracking()
             .Where(r => r.Id == id)
@@ -96,7 +96,7 @@ public class CrisisReportsController : ControllerBase
 
     // PUT: api/crisis-reports/1
     [HttpPut("{id:int}")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Cases)]
     public async Task<ActionResult<CrisisReportResponse>> Update(
         int id,
         [FromBody] CreateCrisisReportRequest request,
@@ -128,7 +128,7 @@ public class CrisisReportsController : ControllerBase
 
     // DELETE: api/crisis-reports/1
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Cases)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var report = await _context.CrisisReports

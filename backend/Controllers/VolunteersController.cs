@@ -15,7 +15,7 @@ namespace HumanitarianCrisis.Api.Controllers;
 public sealed class VolunteersController(ApplicationDbContext db) : ControllerBase
 {
     [HttpGet]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Volunteers)]
     [EndpointSummary("List volunteer profiles")]
     [EndpointDescription("Returns volunteer contact names, skills, availability, and recorded coverage for staff coordination.")]
     public async Task<IActionResult> List(CancellationToken ct) =>
@@ -93,7 +93,7 @@ public sealed class VolunteersController(ApplicationDbContext db) : ControllerBa
     }
 
     [HttpPut("{id:int}/verification")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Volunteers)]
     [EndpointSummary("Verify a volunteer profile")]
     public async Task<IActionResult> Verify(int id, CancellationToken ct)
     {
@@ -106,7 +106,7 @@ public sealed class VolunteersController(ApplicationDbContext db) : ControllerBa
     }
 
     [HttpGet("requests/{requestId:int}/matches")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Volunteers)]
     [EndpointSummary("Recommend volunteers for a scheduled task")]
     [EndpointDescription("Ranks verified, available volunteers by relevant skills and locality. Suggestions are advisory; a coordinator must create the assignment.")]
     public async Task<IActionResult> Matches(
@@ -187,7 +187,7 @@ public sealed class VolunteersController(ApplicationDbContext db) : ControllerBa
     }
 
     [HttpGet("{id:int}/assignments")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Volunteers)]
     public async Task<IActionResult> Assignments(int id, CancellationToken ct) =>
         Ok(await AssignmentDetails(id, ct));
 
@@ -196,7 +196,7 @@ public sealed class VolunteersController(ApplicationDbContext db) : ControllerBa
     public async Task<IActionResult> Assignment(int id, CancellationToken ct)
     {
         var actor = User.ActorId();
-        var staff = User.IsStaff();
+        var staff = User.InAnyRole(OperationsAccess.Volunteers);
         var assignment = await db.VolunteerAssignments.AsNoTracking()
             .Where(row => row.Id == id && (staff || row.VolunteerProfile.UserId == actor))
             .Select(row => new
@@ -214,7 +214,7 @@ public sealed class VolunteersController(ApplicationDbContext db) : ControllerBa
     public async Task<IActionResult> AssignmentHistory(int id, CancellationToken ct)
     {
         var actor = User.ActorId();
-        var staff = User.IsStaff();
+        var staff = User.InAnyRole(OperationsAccess.Volunteers);
         if (!await db.VolunteerAssignments.AnyAsync(row => row.Id == id
             && (staff || row.VolunteerProfile.UserId == actor), ct))
             return NotFound();
@@ -227,7 +227,7 @@ public sealed class VolunteersController(ApplicationDbContext db) : ControllerBa
     }
 
     [HttpPost("{id:int}/assignments")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Volunteers)]
     [EndpointSummary("Assign a scheduled task to a volunteer")]
     [EndpointDescription("Creates a pending-acceptance assignment for an approved assistance request. The volunteer must be verified, available, and free for the selected time.")]
     public async Task<IActionResult> Assign(int id, AssignmentInput input, CancellationToken ct)
@@ -304,7 +304,7 @@ public sealed class VolunteersController(ApplicationDbContext db) : ControllerBa
         var assignment = await db.VolunteerAssignments
             .Include(row => row.VolunteerProfile)
             .SingleOrDefaultAsync(row => row.Id == id, ct);
-        if (assignment is null || (!User.IsStaff() && assignment.VolunteerProfile.UserId != User.ActorId()))
+        if (assignment is null || (!User.InAnyRole(OperationsAccess.Volunteers) && assignment.VolunteerProfile.UserId != User.ActorId()))
             return NotFound();
 
         var actor = User.ActorId();
@@ -313,7 +313,7 @@ public sealed class VolunteersController(ApplicationDbContext db) : ControllerBa
         var current = assignment.Status ?? (assignment.CompletedAt.HasValue ? "Completed" : "Assigned");
         if (action == "Cancel")
         {
-            if (!User.IsStaff()) return Forbid();
+            if (!User.InAnyRole(OperationsAccess.Volunteers)) return Forbid();
             if (current is not ("PendingAcceptance" or "Accepted" or "InProgress" or "Assigned"))
                 return Conflict(new { message = "Only unfinished assignments can be cancelled." });
             assignment.Status = "Cancelled";

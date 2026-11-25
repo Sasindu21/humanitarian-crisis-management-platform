@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HumanitarianCrisis.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = OperationsAccess.Staff)]
+[Authorize(Roles = OperationsAccess.Cases)]
 [Route("api/triage")]
 public sealed class TriageController(
     ApplicationDbContext db,

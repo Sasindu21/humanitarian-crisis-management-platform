@@ -18,7 +18,7 @@ public sealed class SheltersController(ApplicationDbContext db) : ControllerBase
         Ok(await db.Shelters.AsNoTracking().OrderBy(row => row.District).ThenBy(row => row.Name).ToListAsync(ct));
 
     [HttpPost]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Shelters)]
     public async Task<IActionResult> Create(ShelterInput input, CancellationToken ct)
     {
         if (HasUnpairedCoordinates(input)) return BadRequest(new { message = "Enter both coordinates or leave both blank." });
@@ -30,7 +30,7 @@ public sealed class SheltersController(ApplicationDbContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Shelters)]
     public async Task<IActionResult> Update(int id, ShelterInput input, CancellationToken ct)
     {
         if (HasUnpairedCoordinates(input)) return BadRequest(new { message = "Enter both coordinates or leave both blank." });
@@ -49,7 +49,7 @@ public sealed class SheltersController(ApplicationDbContext db) : ControllerBase
     }
 
     [HttpGet("{id:int}/placements")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Shelters)]
     public async Task<IActionResult> Placements(int id, CancellationToken ct) =>
         Ok(await db.ShelterPlacements.AsNoTracking().Where(row => row.ShelterId == id)
             .OrderByDescending(row => row.CreatedAt)
@@ -57,7 +57,7 @@ public sealed class SheltersController(ApplicationDbContext db) : ControllerBase
             .ToListAsync(ct));
 
     [HttpPost("{id:int}/placements")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Shelters)]
     public async Task<IActionResult> Place(int id, PlacementInput input, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -96,7 +96,7 @@ public sealed class SheltersController(ApplicationDbContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}/placements/{placementId:int}/release")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Shelters)]
     public async Task<IActionResult> Release(int id, int placementId, CancellationToken ct)
     {
         var placement = await db.ShelterPlacements.AsNoTracking().Include(row => row.EmergencyRequest)

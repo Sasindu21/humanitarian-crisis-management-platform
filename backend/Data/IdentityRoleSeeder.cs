@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using HumanitarianCrisis.Api.Operations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -17,15 +18,8 @@ public static class IdentityRoleSeeder
         var roleManager = scope.ServiceProvider
             .GetRequiredService<RoleManager<IdentityRole>>();
 
-        string[] roles =
-        {
-            "Admin",
-            "Coordinator",
-            "Volunteer",
-            "Viewer"
-        };
-
-        foreach (var roleName in roles)
+        // The nine SE205.3 actors plus registered volunteers (see AppRoles).
+        foreach (var roleName in AppRoles.All)
         {
             if (await roleManager.RoleExistsAsync(roleName))
             {

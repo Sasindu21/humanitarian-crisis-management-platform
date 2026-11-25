@@ -11,6 +11,7 @@ using HumanitarianCrisis.Api.Events;
 using HumanitarianCrisis.Api.Health;
 using HumanitarianCrisis.Api.Middleware;
 using HumanitarianCrisis.Api.Models;
+using HumanitarianCrisis.Api.Operations;
 using HumanitarianCrisis.Api.Operations.Triage;
 using HumanitarianCrisis.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -475,7 +476,7 @@ app.Use(async (context, next) =>
     var method = context.Request.Method;
     var isMutation = HttpMethods.IsPost(method) || HttpMethods.IsPut(method)
         || HttpMethods.IsPatch(method) || HttpMethods.IsDelete(method);
-    var isStaff = context.User.IsInRole("Admin") || context.User.IsInRole("Coordinator");
+    var isStaff = context.User.IsStaff();
     if (!isMutation || !isStaff || !context.Request.Path.StartsWithSegments("/api"))
     {
         await next();

@@ -25,17 +25,17 @@ const pages = {
   dashboard: { title: 'Dashboard', icon: '▦' },
   reports: { title: 'Crisis reports', icon: '☷' },
   requests: { title: 'Assistance requests', icon: '✚' },
-  inventory: { title: 'Resource inventory', icon: '▤', staffOnly: true },
+  inventory: { title: 'Resource inventory', icon: '▤', requires: 'logistics' },
   shelters: { title: 'Shelters', icon: '⌂' },
   volunteers: { title: 'Volunteers', icon: '♧' },
   organizations: { title: 'Organizations & donations', icon: '◇' },
   directory: { title: 'Location directory', icon: '≡' },
   map: { title: 'Sri Lanka map', icon: '◎' },
   alerts: { title: 'Alerts', icon: '△' },
-  triage: { title: 'AI triage review', icon: '◈', staffOnly: true },
-  allocations: { title: 'Resource allocations', icon: '▥', staffOnly: true },
-  roles: { title: 'Assign roles', icon: '⌑', adminOnly: true },
-  ai: { title: 'AI training demo', icon: '◇', staffOnly: true, demoOnly: true },
+  triage: { title: 'AI triage review', icon: '◈', requires: 'cases' },
+  allocations: { title: 'Resource allocations', icon: '▥', requires: 'logistics' },
+  roles: { title: 'User roles', icon: '⌑', requires: 'admin' },
+  ai: { title: 'AI training demo', icon: '◇', requires: 'cases', demoOnly: true },
 }
 
 const emptyForm = {
@@ -144,7 +144,7 @@ function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
 }
 
 function App({ user, onLogout }) {
-  const { role, canCoordinate, title } = getWorkspaceAccess(user?.roles)
+  const { role, label: roleLabel, canCoordinate, title, access } = getWorkspaceAccess(user?.roles)
   const showDemo = import.meta.env.DEV && import.meta.env.VITE_HUMANAID_TRIAGE_DEMO === 'true'
   const [page, setPage] = useState('dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -380,7 +380,7 @@ function App({ user, onLogout }) {
         </button>
         <nav id="workspace-navigation" aria-label="Main navigation" className={`navigation${menuOpen ? ' is-open' : ''}`}>
           {Object.entries(pages).filter(([, item]) =>
-            (!item.staffOnly || canCoordinate) && (!item.adminOnly || role === 'Admin') &&
+            (!item.requires || access[item.requires]) &&
             (!item.demoOnly || showDemo)).map(([id, item]) => {
             const active = page === id || (page === 'form' && id === 'reports')
             return (
@@ -396,7 +396,7 @@ function App({ user, onLogout }) {
           <div className="account-mark" aria-hidden="true">
             {(user?.fullName || user?.email || 'U').charAt(0).toUpperCase()}
           </div>
-          <div><strong>{user?.fullName || user?.email || 'User'}</strong><small>{role}</small></div>
+          <div><strong>{user?.fullName || user?.email || 'User'}</strong><small>{roleLabel}</small></div>
         </div>
       </aside>
 
@@ -432,7 +432,7 @@ function App({ user, onLogout }) {
           )}
 
           {page === 'dashboard' && (
-            <OperationsDashboard role={role} pages={pages} onNavigate={navigate}
+            <OperationsDashboard role={role} access={access} pages={pages} onNavigate={navigate}
               onCreate={openCreate} stats={stats} reportStatus={loading ? 'loading' : apiError ? 'error' : 'ready'}>
               <section className="panel">
                 <div className="panel-header">
@@ -510,7 +510,7 @@ function App({ user, onLogout }) {
           )}
 
           {page === 'requests' && <RequestsPage crisisReports={apiError ? [] : reports} canCoordinate={canCoordinate} />}
-          {page === 'inventory' && canCoordinate && <InventoryPage role={role} />}
+          {page === 'inventory' && access.logistics && <InventoryPage canEdit={access.logistics} />}
           {(page === 'map' || page === 'directory') && (
             <Suspense fallback={<p role="status">Loading location data…</p>}>
               <LocationPage key={page} mapOnly={page === 'map'} role={role} />
@@ -519,11 +519,11 @@ function App({ user, onLogout }) {
           {page === 'alerts' && <div className="module-stack"><AlertsPage /><NotificationsPanel /></div>}
           {page === 'ai' && canCoordinate && showDemo && <AiReviewPage />}
           {page === 'triage' && canCoordinate && <TriagePage />}
-          {page === 'allocations' && canCoordinate && <AllocationsPage />}
-          {page === 'roles' && role === 'Admin' && <StaffRolesPage />}
-          {page === 'shelters' && <SheltersPage canCoordinate={canCoordinate} />}
-          {page === 'volunteers' && <VolunteersPage canCoordinate={canCoordinate} />}
-          {page === 'organizations' && <OrganizationsPage canCoordinate={canCoordinate} role={role} />}
+          {page === 'allocations' && access.logistics && <AllocationsPage />}
+          {page === 'roles' && access.admin && <StaffRolesPage />}
+          {page === 'shelters' && <SheltersPage canCoordinate={access.shelters} />}
+          {page === 'volunteers' && <VolunteersPage canCoordinate={access.volunteers} />}
+          {page === 'organizations' && <OrganizationsPage access={access} />}
 
           {page === 'form' && (
             <section className="panel form-panel">

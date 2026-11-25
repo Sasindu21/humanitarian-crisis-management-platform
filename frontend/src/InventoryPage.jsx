@@ -46,8 +46,7 @@ function ResourceTypeForm({ onSaved }) {
   )
 }
 
-export default function InventoryPage({ role }) {
-  const canEdit = role === 'Admin' || role === 'Coordinator'
+export default function InventoryPage({ canEdit = false }) {
   const [inventories, setInventories] = useState([])
   const [resourceTypes, setResourceTypes] = useState([])
   const [loading, setLoading] = useState(true)

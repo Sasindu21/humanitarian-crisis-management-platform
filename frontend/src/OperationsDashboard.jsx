@@ -54,13 +54,43 @@ function DemandForecast() {
 const roleContent = {
   Admin: {
     heading: 'Oversee humanitarian operations',
-    description: 'Review reported incidents and monitor assistance and inventory across the workspace.',
-    shortcuts: ['requests', 'triage', 'allocations', 'inventory'],
+    description: 'Review reported incidents, manage user roles and monitor assistance and inventory across the workspace.',
+    shortcuts: ['roles', 'requests', 'triage', 'allocations'],
   },
   Coordinator: {
     heading: 'Coordinate the response',
     description: 'Review incoming reports and assistance requests, then check available inventory.',
     shortcuts: ['requests', 'triage', 'allocations', 'inventory'],
+  },
+  CaseManager: {
+    heading: 'Manage incidents and cases',
+    description: 'Verify, prioritise, merge and close assistance requests, and review AI triage recommendations.',
+    shortcuts: ['requests', 'triage', 'reports', 'map'],
+  },
+  LogisticsManager: {
+    heading: 'Manage resources and logistics',
+    description: 'Track stock, reserve and dispatch resources, and resolve shortages between competing requests.',
+    shortcuts: ['inventory', 'allocations', 'requests', 'map'],
+  },
+  ShelterAdministrator: {
+    heading: 'Manage shelters and placements',
+    description: 'Maintain shelter capacity and facilities, and place people without exceeding available space.',
+    shortcuts: ['shelters', 'requests', 'map', 'alerts'],
+  },
+  VolunteerCoordinator: {
+    heading: 'Coordinate volunteers',
+    description: 'Verify volunteers, match skills and availability to approved requests, and track assignments.',
+    shortcuts: ['volunteers', 'requests', 'map', 'alerts'],
+  },
+  FundingOfficer: {
+    heading: 'Manage campaigns and donations',
+    description: 'Record contributions, track campaigns and expenditure, and publish transparency information.',
+    shortcuts: ['organizations', 'requests', 'alerts', 'directory'],
+  },
+  PartnerOfficer: {
+    heading: 'Coordinate partner organisations',
+    description: 'Register partner organisations and record the contributions they deliver to the response.',
+    shortcuts: ['organizations', 'requests', 'map', 'alerts'],
   },
   Volunteer: {
     heading: 'Support your community',
@@ -74,9 +104,10 @@ const roleContent = {
   },
 }
 
-export default function OperationsDashboard({ role, pages, onNavigate, onCreate, stats, reportStatus, children }) {
-  const content = roleContent[role]
-  const isStaff = role === 'Admin' || role === 'Coordinator'
+export default function OperationsDashboard({ role, access, pages, onNavigate, onCreate, stats, reportStatus, children }) {
+  const content = roleContent[role] ?? roleContent.Viewer
+  const isStaff = access.staff
+  const canReport = access.cases
 
   return (
     <div className="dashboard">
@@ -84,8 +115,8 @@ export default function OperationsDashboard({ role, pages, onNavigate, onCreate,
         <div className="welcome-content">
           <h2>{content.heading}</h2>
           <p>{content.description}</p>
-          <button type="button" className="welcome-button" onClick={isStaff ? onCreate : () => onNavigate('requests')}>
-            {isStaff ? 'Submit a crisis report' : 'Request assistance'} <span aria-hidden="true">↗</span>
+          <button type="button" className="welcome-button" onClick={canReport ? onCreate : () => onNavigate(isStaff ? content.shortcuts[0] : 'requests')}>
+            {canReport ? 'Submit a crisis report' : isStaff ? `Open ${pages[content.shortcuts[0]].title.toLowerCase()}` : 'Request assistance'} <span aria-hidden="true">↗</span>
           </button>
         </div>
       </section>
@@ -123,7 +154,7 @@ export default function OperationsDashboard({ role, pages, onNavigate, onCreate,
       {isStaff && <OperationsSummary />}
       {isStaff && <DemandForecast />}
       {isStaff && <OperationsAnalyticsDashboard />}
-      {isStaff && children}
+      {canReport && children}
     </div>
   )
 }

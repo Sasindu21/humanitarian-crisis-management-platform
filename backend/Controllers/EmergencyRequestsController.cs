@@ -30,7 +30,7 @@ public class EmergencyRequestsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<EmergencyRequestResponse>>> GetAll(
         [FromQuery] int? crisisReportId)
-        => Ok(await ListRequests(crisisReportId, ownerOnly: !User.IsStaff()));
+        => Ok(await ListRequests(crisisReportId, ownerOnly: !User.InAnyRole(OperationsAccess.CaseReaders)));
 
     [HttpGet("mine")]
     public async Task<ActionResult<IEnumerable<EmergencyRequestResponse>>> GetMine()
@@ -76,7 +76,7 @@ public class EmergencyRequestsController : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<EmergencyRequestResponse>> GetById(int id)
     {
-        var staff = User.IsStaff();
+        var staff = User.InAnyRole(OperationsAccess.CaseReaders);
         var requesterId = User.ActorId();
         var request = await _context.EmergencyRequests
             .AsNoTracking()
@@ -170,7 +170,7 @@ public class EmergencyRequestsController : ControllerBase
 
     // PUT: api/emergency-requests/1
     [HttpPut("{id:int}")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Cases)]
     public async Task<ActionResult<EmergencyRequestResponse>> Update(
         int id,
         [FromBody] SaveEmergencyRequestRequest request)
@@ -256,7 +256,7 @@ public class EmergencyRequestsController : ControllerBase
 
     // DELETE: api/emergency-requests/1
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Cases)]
     public async Task<IActionResult> Delete(int id)
     {
         var existing = await _context.EmergencyRequests

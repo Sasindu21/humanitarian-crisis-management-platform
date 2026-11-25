@@ -31,18 +31,20 @@ function CampaignCloseForm({ row, onSubmit, busy }) {
   )
 }
 
-export default function OrganizationsPage({ canCoordinate, role }) {
+export default function OrganizationsPage({ access }) {
+  const canFund = access.funding
+  const isAdmin = access.admin
   const organizations = useOperationsData('/api/organizations')
-  const cases = useOperationsData(canCoordinate ? '/api/emergency-requests' : null)
+  const cases = useOperationsData(canFund ? '/api/emergency-requests' : null)
   const campaigns = useOperationsData('/api/donations/campaigns')
   const mine = useOperationsData('/api/donations/mine')
-  const allDonations = useOperationsData(canCoordinate ? '/api/donations' : null)
+  const allDonations = useOperationsData(canFund ? '/api/donations' : null)
   const expenditures = useOperationsData('/api/donations/expenditures')
-  const audit = useOperationsData(role === 'Admin' ? '/api/donations/audit' : null)
+  const audit = useOperationsData(access.fundingAudit ? '/api/donations/audit' : null)
   const [selected, setSelected] = useState(null)
   const donationPath = selected ? `/api/organizations/${selected.id}/donations` : null
   const summary = useOperationsData(donationPath ? `${donationPath}/summary` : null)
-  const organizationDonations = useOperationsData(canCoordinate ? donationPath : null)
+  const organizationDonations = useOperationsData(access.partnerContributions ? donationPath : null)
   const mutation = useOperationsMutation(() => {
     organizations.reload()
     cases.reload()
@@ -158,7 +160,7 @@ export default function OrganizationsPage({ canCoordinate, role }) {
       `Expenditure ${action === 'Approve' ? 'approved' : 'rejected'}.`)
   }
 
-  const visibleDonations = canCoordinate ? allDonations.data : mine.data
+  const visibleDonations = canFund ? allDonations.data : mine.data
 
   return (
     <div className="module-stack">
@@ -178,7 +180,7 @@ export default function OrganizationsPage({ canCoordinate, role }) {
             ))}
           </ul>
         )}
-        {canCoordinate && organizations.data && (
+        {access.partners && organizations.data && (
           <form className="operations-form" onSubmit={saveOrganization}>
             <h3>Register an organization</h3>
             <div className="operations-fields">
@@ -204,7 +206,7 @@ export default function OrganizationsPage({ canCoordinate, role }) {
               ))}
             </ul>
           )}
-          {canCoordinate && (
+          {access.partnerContributions && (
             <>
               <RequestFeedback data={organizationDonations} />
               {organizationDonations.data?.length > 0 && (
@@ -253,15 +255,15 @@ export default function OrganizationsPage({ canCoordinate, role }) {
                 <p>{row.progressAmount} / {row.targetAmount} {row.targetUnit} · {row.progressPercent.toFixed(1)}% · {row.kind}</p>
                 <p className="operations-detail">{new Date(row.startsAt).toLocaleDateString()} – {new Date(row.endsAt).toLocaleDateString()}</p>
                 {row.reviewNote && <p className="operations-detail">Review note: {row.reviewNote}</p>}
-                {role === 'Admin' && row.status === 'PendingApproval' &&
+                {isAdmin && row.status === 'PendingApproval' &&
                   <CampaignReviewForm row={row} onSubmit={reviewCampaign} busy={mutation.busy} />}
-                {role === 'Admin' && ['Active', 'Scheduled', 'Expired'].includes(row.status) &&
+                {isAdmin && ['Active', 'Scheduled', 'Expired'].includes(row.status) &&
                   <CampaignCloseForm row={row} onSubmit={closeCampaign} busy={mutation.busy} />}
               </li>
             ))}
           </ul>
         )}
-        {canCoordinate && (
+        {canFund && (
           <form className="operations-form" onSubmit={saveCampaign}>
             <h3>Create a campaign</h3>
             <div className="operations-fields">
@@ -310,15 +312,15 @@ export default function OrganizationsPage({ canCoordinate, role }) {
             <label>Amount or quantity<input name="quantity" type="number" min="0.01" step="0.01" required /></label>
             <label>Currency or unit<input name="unit" required maxLength={30} placeholder="LKR or boxes" /></label>
             <label>Description<input name="description" required maxLength={200} /></label>
-            {canCoordinate && <CaseSelect cases={cases} filter={reviewed} required={false} label="Related assistance request" />}
+            {canFund && <CaseSelect cases={cases} filter={reviewed} required={false} label="Related assistance request" />}
           </div>
           <button className="primary-button" disabled={mutation.busy || !organizations.data?.length}>Submit donation for review</button>
         </form>
       </RecordsPanel>
 
-      <RecordsPanel title={canCoordinate ? 'Donation history and review queue' : 'Your donation history'}>
-        <RequestFeedback data={canCoordinate ? allDonations : mine}
-          empty={canCoordinate ? 'No donations have been recorded.' : 'You have not submitted any donation records.'} />
+      <RecordsPanel title={canFund ? 'Donation history and review queue' : 'Your donation history'}>
+        <RequestFeedback data={canFund ? allDonations : mine}
+          empty={canFund ? 'No donations have been recorded.' : 'You have not submitted any donation records.'} />
         {visibleDonations?.length > 0 && (
           <ul className="operations-list">
             {visibleDonations.map((row) => (
@@ -332,7 +334,7 @@ export default function OrganizationsPage({ canCoordinate, role }) {
                 {row.kind === 'Material' && <p className="operations-detail">
                   Collected {row.collectedQuantity} {row.unit} · Distributed {row.distributedQuantity} {row.unit}
                 </p>}
-                {role === 'Admin' && row.status === 'PendingReview' && (
+                {isAdmin && row.status === 'PendingReview' && (
                   <form className="operations-form" onSubmit={(event) => reviewDonation(event, row.id)}>
                     <label>Administrator review note<input name="note" required minLength={5} maxLength={500} /></label>
                     <div className="operations-actions">
@@ -341,13 +343,13 @@ export default function OrganizationsPage({ canCoordinate, role }) {
                     </div>
                   </form>
                 )}
-                {canCoordinate && row.kind === 'Monetary' && row.status === 'Approved' && (
+                {canFund && row.kind === 'Monetary' && row.status === 'Approved' && (
                   <form className="operations-form" onSubmit={(event) => recordReceipt(event, row.id)}>
                     <label>Receipt confirmation note<input name="note" required minLength={3} maxLength={500} /></label>
                     <button className="small-button" disabled={mutation.busy}>Record manual receipt</button>
                   </form>
                 )}
-                {canCoordinate && row.kind === 'Material' && distributable(row) && (
+                {canFund && row.kind === 'Material' && distributable(row) && (
                   <>
                     <form className="operations-form" onSubmit={(event) => recordCollection(event, row.id)}>
                       <h3>Record a supply collection</h3>
@@ -373,13 +375,13 @@ export default function OrganizationsPage({ canCoordinate, role }) {
             ))}
           </ul>
         )}
-        {canCoordinate && role !== 'Admin' && <p className="operations-detail">Donation approvals and rejections require an administrator.</p>}
+        {canFund && !isAdmin && <p className="operations-detail">Donation approvals and rejections require an administrator.</p>}
       </RecordsPanel>
 
-      <RecordsPanel title={canCoordinate ? 'Financial expenditure ledger' : 'Approved expenditure transparency'}
+      <RecordsPanel title={canFund ? 'Financial expenditure ledger' : 'Approved expenditure transparency'}
         description="Entries are transparent bookkeeping records. Recording or approving an entry does not initiate a payment.">
         <RequestFeedback data={expenditures}
-          empty={canCoordinate ? 'No expenditures are recorded.' : 'No approved expenditures are available.'} />
+          empty={canFund ? 'No expenditures are recorded.' : 'No approved expenditures are available.'} />
         {expenditures.data?.length > 0 && (
           <ul className="operations-list">
             {expenditures.data.map((row) => (
@@ -387,7 +389,7 @@ export default function OrganizationsPage({ canCoordinate, role }) {
                 <strong>{row.amount} {row.currency} · {row.status}</strong>
                 <p>{row.description}{row.campaignId && ` · Campaign #${row.campaignId}`}{row.emergencyRequestId && ` · Request #${row.emergencyRequestId}`}</p>
                 {row.reviewNote && <p className="operations-detail">Review note: {row.reviewNote}</p>}
-                {role === 'Admin' && row.status === 'PendingApproval' && (
+                {isAdmin && row.status === 'PendingApproval' && (
                   <form className="operations-form" onSubmit={(event) => reviewExpenditure(event, row.id)}>
                     <label>Administrator review note<input name="note" required minLength={5} maxLength={500} /></label>
                     <div className="operations-actions">
@@ -400,7 +402,7 @@ export default function OrganizationsPage({ canCoordinate, role }) {
             ))}
           </ul>
         )}
-        {canCoordinate && (
+        {canFund && (
           <form className="operations-form" onSubmit={saveExpenditure}>
             <h3>Record an expenditure for review</h3>
             <div className="operations-fields">
@@ -419,10 +421,10 @@ export default function OrganizationsPage({ canCoordinate, role }) {
             <button className="primary-button" disabled={mutation.busy}>Submit expenditure for approval</button>
           </form>
         )}
-        {canCoordinate && role !== 'Admin' && <p className="operations-detail">Only an administrator can approve or reject expenditure entries.</p>}
+        {canFund && !isAdmin && <p className="operations-detail">Only an administrator can approve or reject expenditure entries.</p>}
       </RecordsPanel>
 
-      {role === 'Admin' && (
+      {access.fundingAudit && (
         <RecordsPanel title="Administrative audit history">
           <RequestFeedback data={audit} empty="No donation workflow events are recorded." />
           {audit.data?.length > 0 && (

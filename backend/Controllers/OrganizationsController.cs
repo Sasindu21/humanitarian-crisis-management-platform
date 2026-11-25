@@ -19,7 +19,7 @@ public sealed class OrganizationsController(ApplicationDbContext db) : Controlle
         Ok(await db.ReliefOrganizations.AsNoTracking().OrderBy(row => row.Name).ThenBy(row => row.Id).ToListAsync(ct));
 
     [HttpPost]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Partners)]
     public async Task<IActionResult> Create(OrganizationInput input, CancellationToken ct)
     {
         string? website = null;
@@ -38,7 +38,7 @@ public sealed class OrganizationsController(ApplicationDbContext db) : Controlle
     }
 
     [HttpGet("{id:int}/donations")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.PartnerContributions)]
     public async Task<IActionResult> Donations(int id, CancellationToken ct) =>
         Ok(await db.DonationRecords.AsNoTracking().Where(row => row.ReliefOrganizationId == id)
             .OrderByDescending(row => row.Id)
@@ -55,7 +55,7 @@ public sealed class OrganizationsController(ApplicationDbContext db) : Controlle
             .ToListAsync(ct));
 
     [HttpPost("{id:int}/donations")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.PartnerContributions)]
     public async Task<IActionResult> RecordDonation(int id, DonationInput input, CancellationToken ct)
     {
         if (!await db.ReliefOrganizations.AnyAsync(row => row.Id == id, ct)) return NotFound();
