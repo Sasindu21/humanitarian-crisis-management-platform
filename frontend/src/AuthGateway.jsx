@@ -1,9 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import App from './App.jsx'
 import './AuthGateway.css'
 
 import { clearSession, getStoredSession, saveSession } from './authApi.js'
+import { AUTH_LANGUAGES, getAuthText, readStoredLanguage, storeLanguage } from './authTranslations.js'
 import { requestPasswordReset, resetPassword } from './passwordRecoveryApi.js'
+
+function getLocalStorage() {
+  try { return window.localStorage } catch { return null }
+}
+
+function PasswordField({ label, visible, onToggle, text, ...inputProps }) {
+  const inputId = useId()
+  return (
+    <div className="auth-field">
+      <label htmlFor={inputId}>{label}</label>
+      <div className="auth-password">
+        <input id={inputId} type={visible ? 'text' : 'password'} autoCapitalize="off" spellCheck={false} {...inputProps} />
+        <button type="button" className="auth-reveal" disabled={inputProps.disabled} onClick={onToggle}
+          aria-controls={inputId} aria-pressed={visible} aria-label={visible ? text.hidePassword : text.showPassword}>
+          {visible ? text.hide : text.show}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 async function getErrorMessage(response) {
   const payload = await response.json().catch(() => null)
@@ -24,6 +45,18 @@ export default function AuthGateway({ recoveryEntry }) {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [sessionExpired, setSessionExpired] = useState(false)
+  const [passwordVisible, setPasswordVisible] = useState(false)
+  const [language, setLanguage] = useState(() => readStoredLanguage(getLocalStorage()))
+  const text = getAuthText(language)
+
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
+
+  function changeLanguage(nextLanguage) {
+    setLanguage(nextLanguage)
+    storeLanguage(getLocalStorage(), nextLanguage)
+  }
 
   useEffect(() => {
     // Only the active form keeps the link after mounting.
@@ -44,6 +77,7 @@ export default function AuthGateway({ recoveryEntry }) {
     if (mode === 'reset') window.history.replaceState(null, '', '/')
     setMode(nextMode)
     setRecovery(null)
+    setPasswordVisible(false)
     setForm((previous) => ({ ...previous, password: '', confirmation: '' }))
     setError('')
     setInfo('')
@@ -64,6 +98,7 @@ export default function AuthGateway({ recoveryEntry }) {
     if (inFlight.current) return
     inFlight.current = true
     setBusy(true)
+    setPasswordVisible(false)
     setError('')
     setInfo('')
     try {
@@ -99,7 +134,7 @@ export default function AuthGateway({ recoveryEntry }) {
       if (mode === 'register') {
         setMode('login')
         setForm((previous) => ({ ...previous, password: '', confirmation: '' }))
-        setInfo('Registration successful. Please sign in.')
+        setInfo(text.registered)
         return
       }
       if (!body?.accessToken || !body?.user) throw new Error('Login response was missing the access token or user.')
@@ -118,57 +153,56 @@ export default function AuthGateway({ recoveryEntry }) {
 
   if (session && mode !== 'reset') return <App key={session.user.id || session.user.email} user={session.user} onLogout={logout} />
 
-  const title = {
-    login: 'Welcome back.', register: 'Create your account.',
-    forgot: 'Forgot your password?', reset: 'Choose a new password.',
-  }[mode]
-  const subtitle = {
-    login: 'Sign in to access your humanitarian operations workspace.',
-    register: 'Public registrations receive Viewer access. Additional roles are assigned by administrators.',
-    forgot: 'Enter your account email. If it matches an account, we will send a reset link. Check your inbox and spam folder.',
-    reset: 'Use your reset link to choose a new password, then sign in again.',
-  }[mode]
-  const buttonLabel = {
-    login: 'Sign in securely', register: 'Create Viewer account',
-    forgot: 'Send reset link', reset: 'Reset password',
-  }[mode]
   const invalidRecovery = mode === 'reset' && (!recovery || recovery.invalid)
 
   return (
     <div className="auth-scene">
       <div className="auth-landscape" aria-hidden="true" />
-      <main className="auth-card">
-        <div className="auth-brand"><span className="auth-mark">H</span><div><strong>HUMANAID</strong><small>Humanitarian Crisis Management · Sri Lanka</small></div></div>
-        <p className="auth-eyebrow">SECURE OPERATIONS ACCESS</p>
-        <h1>{title}</h1>
-        <p className="auth-subtitle">{subtitle}</p>
+      <div className="auth-rain" aria-hidden="true" />
+      <main className="auth-card" lang={language}>
+        <div className="auth-topline">
+          <div className="auth-brand"><span className="auth-mark">H</span><div><strong>HUMANAID</strong><small>{text.brandSubtitle}</small></div></div>
+          <div className="auth-language" role="group" aria-label={text.language}>
+            {Object.entries(AUTH_LANGUAGES).map(([code, name]) => (
+              <button key={code} type="button" lang={code} aria-pressed={language === code}
+                onClick={() => changeLanguage(code)}>{name}</button>
+            ))}
+          </div>
+        </div>
+        <p className="auth-eyebrow">{text.eyebrow}</p>
+        <h1>{text.title[mode]}</h1>
+        <p className="auth-subtitle">{text.subtitle[mode]}</p>
         {error && <p className="auth-feedback auth-error" role="alert">{error}</p>}
         {info && <p className="auth-feedback" role="status">{info}</p>}
-        {sessionExpired && <p className="auth-feedback" role="status">Your session has expired. Please sign in again.</p>}
+        {sessionExpired && <p className="auth-feedback" role="status">{text.sessionExpired}</p>}
         {invalidRecovery ? (
           <div className="auth-form">
-            <p className="auth-feedback auth-error" role="alert">This reset link is missing or invalid. Request a new link to continue.</p>
-            <button className="auth-submit" type="button" onClick={() => changeMode('forgot')}>Request a new reset link</button>
+            <p className="auth-feedback auth-error" role="alert">{text.invalidLink}</p>
+            <button className="auth-submit" type="button" onClick={() => changeMode('forgot')}>{text.requestNewLink}</button>
           </div>
         ) : (
           <form onSubmit={submit} className="auth-form" aria-busy={busy}>
-            {mode === 'register' && <label>Full name<input required disabled={busy} minLength={2} maxLength={150} autoComplete="name" value={form.fullName} onChange={(event) => setForm((f) => ({ ...f, fullName: event.target.value }))} placeholder="Your full name" /></label>}
-            <label>Email address<input required disabled={busy || mode === 'reset'} type="email" maxLength={256} autoComplete="email" value={form.email} onChange={(event) => setForm((f) => ({ ...f, email: event.target.value }))} placeholder="you@example.com" /></label>
-            {mode !== 'forgot' && <label>{mode === 'reset' ? 'New password' : 'Password'}<input required disabled={busy} type="password" minLength={mode === 'reset' || mode === 'register' ? 8 : undefined} maxLength={mode === 'login' ? 4096 : 128} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} aria-describedby={mode === 'reset' ? 'reset-password-policy' : undefined} value={form.password} onChange={(event) => setForm((f) => ({ ...f, password: event.target.value }))} placeholder={mode === 'reset' ? 'Choose a new password' : 'Enter your password'} /></label>}
+            {mode === 'register' && <label>{text.fullName}<input required disabled={busy} minLength={2} maxLength={150} autoComplete="name" value={form.fullName} onChange={(event) => setForm((f) => ({ ...f, fullName: event.target.value }))} placeholder={text.fullNamePlaceholder} /></label>}
+            <label>{text.email}<input required disabled={busy || mode === 'reset'} type="email" maxLength={256} autoComplete="email" value={form.email} onChange={(event) => setForm((f) => ({ ...f, email: event.target.value }))} placeholder="you@example.com" /></label>
+            {mode !== 'forgot' && <PasswordField label={mode === 'reset' ? text.newPassword : text.password} text={text}
+              visible={passwordVisible} onToggle={() => setPasswordVisible((visible) => !visible)}
+              required disabled={busy} minLength={mode === 'reset' || mode === 'register' ? 8 : undefined} maxLength={mode === 'login' ? 4096 : 128} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} aria-describedby={mode === 'reset' ? 'reset-password-policy' : undefined} value={form.password} onChange={(event) => setForm((f) => ({ ...f, password: event.target.value }))} placeholder={mode === 'reset' ? text.newPasswordPlaceholder : text.passwordPlaceholder} />}
             {mode === 'reset' && <>
-              <p className="auth-password-hint" id="reset-password-policy">Use 8–128 characters with uppercase and lowercase letters, a number and a symbol.</p>
-              <label>Confirm new password<input required disabled={busy} type="password" minLength={8} maxLength={128} autoComplete="new-password" value={form.confirmation} onChange={(event) => setForm((f) => ({ ...f, confirmation: event.target.value }))} placeholder="Repeat your new password" /></label>
+              <p className="auth-password-hint" id="reset-password-policy">{text.passwordPolicy}</p>
+              <PasswordField label={text.confirmPassword} text={text}
+                visible={passwordVisible} onToggle={() => setPasswordVisible((visible) => !visible)}
+                required disabled={busy} minLength={8} maxLength={128} autoComplete="new-password" value={form.confirmation} onChange={(event) => setForm((f) => ({ ...f, confirmation: event.target.value }))} placeholder={text.confirmPlaceholder} />
             </>}
-            <button className="auth-submit" disabled={busy} type="submit">{busy ? 'Please wait…' : buttonLabel}</button>
+            <button className="auth-submit" disabled={busy} type="submit">{busy ? text.wait : text.button[mode]}</button>
           </form>
         )}
         {mode === 'login' && <>
-          <p className="auth-toggle"><button disabled={busy} type="button" onClick={() => changeMode('forgot')}>Forgot your password?</button></p>
-          <p className="auth-toggle">New to HUMANAID? <button disabled={busy} type="button" onClick={() => changeMode('register')}>Create an account</button></p>
+          <p className="auth-toggle"><button disabled={busy} type="button" onClick={() => changeMode('forgot')}>{text.forgotLink}</button></p>
+          <p className="auth-toggle">{text.newHere} <button disabled={busy} type="button" onClick={() => changeMode('register')}>{text.createAccount}</button></p>
         </>}
-        {mode !== 'login' && <p className="auth-toggle"><button disabled={busy} type="button" onClick={() => changeMode('login')}>Back to sign in</button></p>}
-        {mode === 'reset' && !invalidRecovery && <p className="auth-toggle"><button disabled={busy} type="button" onClick={() => changeMode('forgot')}>Request a new reset link</button></p>}
-        <footer className="auth-footer">Protected access · HUMANAID Development Platform</footer>
+        {mode !== 'login' && <p className="auth-toggle"><button disabled={busy} type="button" onClick={() => changeMode('login')}>{text.backToSignIn}</button></p>}
+        {mode === 'reset' && !invalidRecovery && <p className="auth-toggle"><button disabled={busy} type="button" onClick={() => changeMode('forgot')}>{text.requestNewLink}</button></p>}
+        <footer className="auth-footer">{text.footer}</footer>
       </main>
     </div>
   )
