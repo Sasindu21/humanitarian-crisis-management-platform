@@ -3,12 +3,9 @@ import App from './App.jsx'
 import './AuthGateway.css'
 
 import { clearSession, getStoredSession, saveSession } from './authApi.js'
-import { AUTH_LANGUAGES, getAuthText, readStoredLanguage, storeLanguage } from './authTranslations.js'
+import { AUTH_LANGUAGES, getAuthText } from './authTranslations.js'
+import { useI18n } from './i18n.js'
 import { requestPasswordReset, resetPassword } from './passwordRecoveryApi.js'
-
-function getLocalStorage() {
-  try { return window.localStorage } catch { return null }
-}
 
 function PasswordField({ label, visible, onToggle, text, ...inputProps }) {
   const inputId = useId()
@@ -46,7 +43,8 @@ export default function AuthGateway({ recoveryEntry }) {
   const [info, setInfo] = useState('')
   const [sessionExpired, setSessionExpired] = useState(false)
   const [passwordVisible, setPasswordVisible] = useState(false)
-  const [language, setLanguage] = useState(() => readStoredLanguage(getLocalStorage()))
+  // Shared with the workspace so the choice made at sign-in carries over.
+  const { language, setLanguage } = useI18n()
   const text = getAuthText(language)
 
   useEffect(() => {
@@ -55,7 +53,6 @@ export default function AuthGateway({ recoveryEntry }) {
 
   function changeLanguage(nextLanguage) {
     setLanguage(nextLanguage)
-    storeLanguage(getLocalStorage(), nextLanguage)
   }
 
   useEffect(() => {

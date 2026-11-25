@@ -124,3 +124,11 @@
     margin-inline: 14px;
   }
 }
+.role-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.role-chips li{display:inline-flex;align-items:center;gap:6px;border:1px solid currentColor;border-radius:999px;padding:2px 4px 2px 10px;font-size:12px}
+.operations-checks{display:flex;flex-wrap:wrap;gap:16px;border:1px solid var(--border, #d7e3e0);border-radius:10px;padding:10px 14px;margin:0}
+.operations-checks legend{font-weight:700;padding:0 6px}
+.operations-checks label{display:inline-flex;align-items:center;gap:6px}
+.announcement-emergency,.announcement-warning{border-left:4px solid #c0392b}
+.announcement-advisory{border-left:4px solid #d68910}
+.announcement-information{border-left:4px solid #2e86c1}

@@ -100,7 +100,8 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
         {
             var term = search.Trim();
             query = query.Where(row => row.Code.Contains(term) || row.NameEnglish.Contains(term)
-                || row.NameSinhala.Contains(term) || row.NameTamil.Contains(term));
+                || (row.NameSinhala != null && row.NameSinhala.Contains(term))
+                || (row.NameTamil != null && row.NameTamil.Contains(term)));
         }
 
         return Ok(await query.OrderBy(row => row.NameEnglish)
@@ -162,6 +163,27 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
         await transaction.CommitAsync(ct);
         return Ok(new ImportBaselineResponse(OfficialProvinces.Length, OfficialDistricts.Length,
             provinceCount, districtCount));
+    }
+
+    [HttpPost("import-ds-gn-reference")]
+    [Authorize(Roles = "Admin")]
+    [EndpointSummary("Import missing DS and GN divisions from the bundled Survey Department COD-AB v03 dataset")]
+    public async Task<IActionResult> ImportDsGnReference(
+        [FromServices] AdministrativeReferenceImporter importer, CancellationToken ct)
+    {
+        var result = await importer.ImportAsync(User.FindFirst("sub")?.Value ?? "unknown", ct: ct);
+        if (result.UnmatchedDistricts.Count > 0)
+            return Conflict(new
+            {
+                message = "Import the official provinces and districts first; these districts are missing.",
+                result.UnmatchedDistricts,
+            });
+        return Ok(new
+        {
+            result.DsInserted, result.GnInserted, result.GnUnverified, result.DsExisting, result.GnExisting,
+            source = AdministrativeReferenceImporter.SourceUrl,
+            note = "GN Tamil names are not in the source and remain empty. Divisions with conflicting Sinhala names are unverified until reviewed.",
+        });
     }
 
     [HttpPost("ds-divisions")]
@@ -352,7 +374,7 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
 
     /// <summary>A Grama Niladhari Division with its verified source metadata.</summary>
     public sealed record GNDivisionResponse(
-        int Id, string Code, string NameEnglish, string NameSinhala, string NameTamil,
+        int Id, string Code, string NameEnglish, string? NameSinhala, string? NameTamil,
         int DSDivisionId, string DSDivisionCode, string DSDivisionName, string DistrictCode,
         string DistrictName, bool IsOfficiallyVerified, string? OfficialSourceUrl,
         DateTimeOffset? VerifiedAt);

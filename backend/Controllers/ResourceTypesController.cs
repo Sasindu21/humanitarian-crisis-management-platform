@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace HumanitarianCrisis.Api.Controllers;
 
 [ApiController]
-[Authorize(Roles = OperationsAccess.Staff)]
+[Authorize(Roles = OperationsAccess.Logistics)]
 [Route("api/resource-types")]
 public class ResourceTypesController : ControllerBase
 {

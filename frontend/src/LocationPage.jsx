@@ -1,14 +1,17 @@
 import { useCallback, useId, useMemo, useState } from 'react'
 import AdministrativeDivisionDirectory from './AdministrativeDivisionDirectory.jsx'
 import OpenStreetMapMap from './OpenStreetMapMap.jsx'
+import boundaries from './assets/sri-lanka-districts.json'
 import {
   districts,
   estimateDistanceKm,
   filterDistricts,
   provinces,
+  buildDistrictShapes,
 } from './locationDirectory.js'
 import { useOperationsData } from './useOperationsData.js'
 import './LocationPage.css'
+import { t } from './i18n.js'
 
 const censusUrl = 'https://www.statistics.gov.lk/Resource/en/Population/CPH_2024/CPH2024_Final_Eng.pdf'
 const boundarySourceUrl = 'https://github.com/wmgeolab/geoBoundaries/tree/9469f09/releaseData/gbOpen/LKA/ADM2'
@@ -20,30 +23,30 @@ function LocationFilters({ search, province, onSearch, onProvince, resultCount }
     <>
       <div className="location-filters">
         <div className="location-field">
-          <label htmlFor={`${baseId}-search`}>Search districts</label>
+          <label htmlFor={`${baseId}-search`}>{t('Search districts')}</label>
           <input
             id={`${baseId}-search`}
             type="search"
             value={search}
             onChange={(event) => onSearch(event.target.value)}
-            placeholder="Name, province or code"
+            placeholder={t('Name, province or code')}
           />
         </div>
         <div className="location-field">
-          <label htmlFor={`${baseId}-province`}>Province</label>
+          <label htmlFor={`${baseId}-province`}>{t('Province')}</label>
           <select id={`${baseId}-province`} value={province} onChange={(event) => onProvince(event.target.value)}>
-            <option value="">All provinces</option>
+            <option value="">{t('All provinces')}</option>
             {provinces.map(({ name }) => <option key={name} value={name}>{name}</option>)}
           </select>
         </div>
       </div>
-      <p className="location-result-count" role="status">{resultCount} of {districts.length} districts</p>
+      <p className="location-result-count" role="status">{t('{count} of {total} districts', { count: resultCount, total: districts.length })}</p>
     </>
   )
 }
 
 function DistrictDirectory({ matches }) {
-  if (matches.length === 0) return <p className="location-empty">No districts match these filters.</p>
+  if (matches.length === 0) return <p className="location-empty">{t('No districts match these filters.')}</p>
 
   return (
     <div className="location-directory">
@@ -52,7 +55,7 @@ function DistrictDirectory({ matches }) {
         if (provinceDistricts.length === 0) return null
         return (
           <section key={name} className="location-province">
-            <h3>{name} Province</h3>
+            <h3>{t('{name} Province', { name: t(name) })}</h3>
             <ul>
               {provinceDistricts.map((district) => (
                 <li key={district.code}>
@@ -83,7 +86,7 @@ function DistanceList({ title, rows, currentLocation, kind }) {
   return (
     <section className="location-recommendation">
       <h4>{title}</h4>
-      {!currentLocation && <p>Select “Use my location” to see nearby recommendations.</p>}
+      {!currentLocation && <p>{t('Select “Use my location” to see nearby recommendations.')}</p>}
       {currentLocation && rows.length === 0 && <p>No mapped {kind} match this filter.</p>}
       {currentLocation && rows.length > 0 && (
         <ol>
@@ -91,14 +94,14 @@ function DistanceList({ title, rows, currentLocation, kind }) {
             <li key={row.id}>
               <strong>{row.name}</strong> · {distance.toFixed(1)} km straight-line estimate
               {kind === 'shelters' && (
-                <span> · {row.availableCapacity} places recorded available · {row.suitability}</span>
+                <span> · {t('{count} places recorded available', { count: row.availableCapacity })} · {row.suitability}</span>
               )}
               {kind === 'resources' && row.resourceName && (
                 <span> · {row.resourceName}: {row.quantityAvailable} {row.unitOfMeasure}</span>
               )}
               <br />
               <a href={directionsUrl(row, currentLocation)} target="_blank" rel="noreferrer">
-                Open directions in OpenStreetMap
+                {t('Open directions in OpenStreetMap')}
               </a>
             </li>
           ))}
@@ -107,6 +110,8 @@ function DistanceList({ title, rows, currentLocation, kind }) {
     </section>
   )
 }
+
+const districtShapes = buildDistrictShapes(boundaries.features)
 
 export default function LocationPage({ mapOnly = false, role }) {
   const headingId = useId()
@@ -197,7 +202,7 @@ export default function LocationPage({ mapOnly = false, role }) {
   return (
     <section className="location-page" aria-labelledby={headingId}>
       <header className="location-intro">
-        <h2 id={headingId}>{mapOnly ? 'Sri Lanka interactive map' : 'Sri Lanka location directory'}</h2>
+        <h2 id={headingId}>{t(mapOnly ? 'Sri Lanka interactive map' : 'Sri Lanka location directory')}</h2>
         <p>
           {mapOnly
             ? 'Explore district-level active incident summaries, mapped shelters and public collection points.'
@@ -210,27 +215,27 @@ export default function LocationPage({ mapOnly = false, role }) {
           <div className="location-map-toolbar">
             {filters}
             <div className="location-field">
-              <label htmlFor={`${headingId}-district`}>District filter</label>
+              <label htmlFor={`${headingId}-district`}>{t('District filter')}</label>
               <select id={`${headingId}-district`} value={selectedCode}
                 onChange={(event) => selectDistrict(event.target.value)} disabled={matches.length === 0}>
-                <option value="">All matching districts</option>
+                <option value="">{t('All matching districts')}</option>
                 {matches.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
               </select>
             </div>
             <div className="location-field">
-              <label htmlFor={`${headingId}-crisis-type`}>Crisis type</label>
+              <label htmlFor={`${headingId}-crisis-type`}>{t('Crisis type')}</label>
               <select id={`${headingId}-crisis-type`} value={crisisType}
                 onChange={(event) => setCrisisType(event.target.value)}>
-                <option value="">All types</option>
+                <option value="">{t('All types')}</option>
                 {crisisTypes.map((type) => <option key={type} value={type}>{type}</option>)}
               </select>
             </div>
             <button type="button" className="location-permission-button" onClick={useDeviceLocation}>
-              {currentLocation ? 'Refresh my location' : 'Use my location'}
+              {t(currentLocation ? 'Refresh my location' : 'Use my location')}
             </button>
             {locationError && <p role="alert" className="location-error">{locationError}</p>}
             {currentLocation && <p role="status" className="location-permission-note">
-              Your device location stays in this page and is not sent to the server.
+              {t('Your device location stays in this page and is not sent to the server.')}
             </p>}
           </div>
           <OpenStreetMapMap
@@ -242,27 +247,35 @@ export default function LocationPage({ mapOnly = false, role }) {
             currentLocation={currentLocation}
             onSelectDistrict={selectDistrict}
           />
-          <ul className="location-map-legend" aria-label="Map legend">
-            <li><span className="legend-dot incident-critical" />Critical incident</li>
-            <li><span className="legend-dot incident-high" />High incident</li>
-            <li><span className="legend-dot incident-medium" />Medium incident</li>
-            <li><span className="legend-dot incident-low" />Low incident</li>
-            <li><span className="legend-dot shelter-dot" />Shelter</li>
-            <li><span className="legend-dot resource-dot" />Collection point</li>
+          {selected && districtShapes.get(selected.code)?.streetMapUrl && (
+            <p className="location-map-link-row">
+              <a className="location-map-link" href={districtShapes.get(selected.code).streetMapUrl}
+                target="_blank" rel="noreferrer" aria-label={t('Open {district} in OpenStreetMap (new tab)', { district: selected.name })}>
+                {t('Open {district} in OpenStreetMap', { district: selected.name })} <span aria-hidden="true">↗</span>
+              </a>
+            </p>
+          )}
+          <ul className="location-map-legend" aria-label={t('Map legend')}>
+            <li><span className="legend-dot incident-critical" />{t('Critical incident')}</li>
+            <li><span className="legend-dot incident-high" />{t('High incident')}</li>
+            <li><span className="legend-dot incident-medium" />{t('Medium incident')}</li>
+            <li><span className="legend-dot incident-low" />{t('Low incident')}</li>
+            <li><span className="legend-dot shelter-dot" />{t('Shelter')}</li>
+            <li><span className="legend-dot resource-dot" />{t('Collection point')}</li>
           </ul>
           <p className="location-distance-note">
-            Nearby results use straight-line estimates from your device; road distance and travel time can differ.
-            Incident markers are district-level summaries, not exact addresses.
+            {t('Nearby results use straight-line estimates from your device; road distance and travel time can differ.')}{' '}
+            {t('Incident markers are district-level summaries, not exact addresses.')}
           </p>
-          {incidents.loading && <p role="status">Loading incident summaries…</p>}
+          {incidents.loading && <p role="status">{t('Loading incident summaries…')}</p>}
           {incidents.error && <p role="alert">Incident summaries are unavailable: {incidents.error}</p>}
-          {shelters.loading && <p role="status">Loading mapped shelters…</p>}
+          {shelters.loading && <p role="status">{t('Loading mapped shelters…')}</p>}
           {shelters.error && <p role="alert">Shelter map data is unavailable: {shelters.error}</p>}
           {resources.error && <p role="alert">Collection point data is unavailable: {resources.error}</p>}
           <div className="location-recommendations">
-            <DistanceList title="Nearby available shelters" rows={nearbyShelters}
+            <DistanceList title={t('Nearby available shelters')} rows={nearbyShelters}
               currentLocation={currentLocation} kind="shelters" />
-            <DistanceList title="Nearby resource centers" rows={nearbyResources}
+            <DistanceList title={t('Nearby resource centers')} rows={nearbyResources}
               currentLocation={currentLocation} kind="resources" />
           </div>
         </>
@@ -275,9 +288,9 @@ export default function LocationPage({ mapOnly = false, role }) {
       )}
 
       <footer className="location-source">
-        Province and district names from the <a href={censusUrl}>Sri Lanka 2024 census</a>.
-        District boundaries from <a href={boundarySourceUrl}>geoBoundaries</a>; map tiles and
-        directions from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+        {t('Sources')}: <a href={censusUrl}>{t('Sri Lanka 2024 census')}</a> ({t('province and district names')})
+        {' · '}<a href={boundarySourceUrl}>geoBoundaries</a> ({t('district boundaries')})
+        {' · '}<a href="https://www.openstreetmap.org/copyright">{t('OpenStreetMap contributors')}</a> ({t('map tiles and directions')})
       </footer>
     </section>
   )

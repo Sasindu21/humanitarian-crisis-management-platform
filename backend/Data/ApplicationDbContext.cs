@@ -58,11 +58,17 @@ public class ApplicationDbContext
     public DbSet<TriageRecommendation> TriageRecommendations => Set<TriageRecommendation>();
     public DbSet<CaseNotification> CaseNotifications => Set<CaseNotification>();
     public DbSet<OutboxEvent> OutboxEvents => Set<OutboxEvent>();
+    public DbSet<CommunicationDelivery> CommunicationDeliveries => Set<CommunicationDelivery>();
+    public DbSet<EmergencyAnnouncement> EmergencyAnnouncements => Set<EmergencyAnnouncement>();
+    public DbSet<AssistanceFeedback> AssistanceFeedback => Set<AssistanceFeedback>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ApplicationUser>()
+            .Property(user => user.PreferredLanguage).HasMaxLength(2).HasDefaultValue("en");
 
         if (Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite")
         {
@@ -140,6 +146,22 @@ public class ApplicationDbContext
             .HasIndex(row => new { row.ProcessedAt, row.Id });
         modelBuilder.Entity<OutboxEvent>()
             .HasIndex(row => row.EventKey);
+
+        // One delivery record per event and channel prevents duplicate external messages.
+        modelBuilder.Entity<CommunicationDelivery>()
+            .HasIndex(row => new { row.EventKey, row.Channel }).IsUnique();
+        modelBuilder.Entity<CommunicationDelivery>()
+            .HasIndex(row => new { row.RecipientUserId, row.CreatedAt });
+        modelBuilder.Entity<EmergencyAnnouncement>()
+            .HasIndex(row => new { row.WithdrawnAt, row.PublishedAt });
+        modelBuilder.Entity<EmergencyAnnouncement>()
+            .HasOne(row => row.District).WithMany().HasForeignKey(row => row.DistrictId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<AssistanceFeedback>()
+            .HasIndex(row => row.EmergencyRequestId).IsUnique();
+        modelBuilder.Entity<AssistanceFeedback>()
+            .HasOne(row => row.EmergencyRequest).WithMany().HasForeignKey(row => row.EmergencyRequestId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Province Code must be unique
         modelBuilder.Entity<Province>()

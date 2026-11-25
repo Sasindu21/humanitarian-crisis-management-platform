@@ -7,6 +7,8 @@ import { formatSqlDate } from './sqlDate.js'
 import { getWorkspaceAccess } from './workspaceAccess.js'
 import RequestsPage from './RequestsPage.jsx'
 import InventoryPage from './InventoryPage.jsx'
+import AnnouncementsPanel from './AnnouncementsPanel.jsx'
+import ProfilePage from './ProfilePage.jsx'
 import AlertsPage from './AlertsPage.jsx'
 import AiReviewPage from './AiReviewPage.jsx'
 import OperationsDashboard from './OperationsDashboard.jsx'
@@ -17,6 +19,7 @@ import TriagePage from './TriagePage.jsx'
 import AllocationsPage from './AllocationsPage.jsx'
 import NotificationsPanel from './NotificationsPanel.jsx'
 import StaffRolesPage from './StaffRolesPage.jsx'
+import { LANGUAGES, t, useI18n } from './i18n.js'
 
 const API_URL = '/api/crisis-reports'
 const LocationPage = lazy(() => import('./LocationPage.jsx'))
@@ -25,17 +28,18 @@ const pages = {
   dashboard: { title: 'Dashboard', icon: '▦' },
   reports: { title: 'Crisis reports', icon: '☷' },
   requests: { title: 'Assistance requests', icon: '✚' },
-  inventory: { title: 'Resource inventory', icon: '▤', staffOnly: true },
+  inventory: { title: 'Resource inventory', icon: '▤', requires: 'logistics' },
   shelters: { title: 'Shelters', icon: '⌂' },
   volunteers: { title: 'Volunteers', icon: '♧' },
   organizations: { title: 'Organizations & donations', icon: '◇' },
   directory: { title: 'Location directory', icon: '≡' },
   map: { title: 'Sri Lanka map', icon: '◎' },
   alerts: { title: 'Alerts', icon: '△' },
-  triage: { title: 'AI triage review', icon: '◈', staffOnly: true },
-  allocations: { title: 'Resource allocations', icon: '▥', staffOnly: true },
-  roles: { title: 'Assign roles', icon: '⌑', adminOnly: true },
-  ai: { title: 'AI training demo', icon: '◇', staffOnly: true, demoOnly: true },
+  profile: { title: 'My profile', icon: '☺' },
+  triage: { title: 'AI triage review', icon: '◈', requires: 'cases' },
+  allocations: { title: 'Resource allocations', icon: '▥', requires: 'logistics' },
+  roles: { title: 'User roles', icon: '⌑', requires: 'admin' },
+  ai: { title: 'AI training demo', icon: '◇', requires: 'cases', demoOnly: true },
 }
 
 const emptyForm = {
@@ -73,8 +77,8 @@ function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
     return (
       <div className="empty-state">
         <div className="empty-icon">◇</div>
-        <h3>No crisis reports found</h3>
-        <p>New reports will appear here when they are submitted.</p>
+        <h3>{t('No crisis reports found')}</h3>
+        <p>{t('New reports will appear here when they are submitted.')}</p>
       </div>
     )
   }
@@ -84,12 +88,12 @@ function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
       <table className="reports-table">
         <thead>
           <tr>
-            <th>Report</th>
-            <th>Location</th>
-            <th>Severity</th>
-            <th>Status</th>
-            <th>Affected</th>
-            {canManage && <th>Actions</th>}
+            <th>{t('Report')}</th>
+            <th>{t('Location')}</th>
+            <th>{t('Severity')}</th>
+            <th>{t('Status')}</th>
+            <th>{t('Affected')}</th>
+            {canManage && <th>{t('Actions')}</th>}
           </tr>
         </thead>
         <tbody>
@@ -98,21 +102,21 @@ function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
               <td>
                 <div className="report-title">{report.title}</div>
                 <div className="report-meta">
-                  #{report.id} · {report.crisisType}
+                  #{report.id} · {t(report.crisisType)}
                 </div>
                 <div className="report-meta">
                   {formatSqlDate(report.reportedAt)}
                 </div>
               </td>
-              <td>{report.location || (canManage ? '—' : 'Details restricted')}</td>
+              <td>{report.location || (canManage ? '—' : t('Details restricted'))}</td>
               <td>
                 <span className={`pill ${String(report.severity).toLowerCase()}`}>
-                  {report.severity}
+                  {t(report.severity)}
                 </span>
               </td>
               <td>
                 <span className="status-pill">
-                  {report.status}
+                  {t(report.status)}
                 </span>
               </td>
               <td>{Number(report.affectedPeople || 0).toLocaleString()}</td>
@@ -123,7 +127,7 @@ function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
                     className="small-button"
                     onClick={() => onEdit(report)}
                   >
-                    Edit
+                    {t('Edit')}
                   </button>
                   <button
                     type="button"
@@ -131,7 +135,7 @@ function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
                     disabled={deletingId === report.id}
                     onClick={() => onDelete(report)}
                   >
-                    {deletingId === report.id ? 'Deleting...' : 'Delete'}
+                    {t(deletingId === report.id ? 'Deleting...' : 'Delete')}
                   </button>
                 </div>
               </td>}
@@ -144,7 +148,9 @@ function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
 }
 
 function App({ user, onLogout }) {
-  const { role, canCoordinate, title } = getWorkspaceAccess(user?.roles)
+  const { role, label: roleLabel, canCoordinate, title, access } = getWorkspaceAccess(user?.roles)
+  // Subscribing to the language re-renders the whole workspace when it changes.
+  const { language, setLanguage } = useI18n()
   const showDemo = import.meta.env.DEV && import.meta.env.VITE_HUMANAID_TRIAGE_DEMO === 'true'
   const [page, setPage] = useState('dashboard')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -327,7 +333,7 @@ function App({ user, onLogout }) {
   async function deleteReport(report) {
     if (!canCoordinate || deletingId !== null) return
     const confirmed = window.confirm(
-      `Delete report #${report.id}: "${report.title}"?`
+      t('Delete report #{id}: "{title}"?', { id: report.id, title: report.title })
     )
 
     if (!confirmed) return
@@ -345,7 +351,7 @@ function App({ user, onLogout }) {
       }
 
       await refreshReports()
-      setNotice(`Report #${report.id} deleted successfully.`)
+      setNotice(t('Report #{id} deleted successfully.', { id: report.id }))
     } catch (error) {
       setNotice(error.message || 'Unable to delete report.')
     } finally {
@@ -364,91 +370,97 @@ function App({ user, onLogout }) {
 
   return (
     <div className="app-shell">
-      <a className="skip-link" href="#workspace-content">Skip to content</a>
+      <a className="skip-link" href="#workspace-content">{t('Skip to content')}</a>
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-mark">H</div>
           <div>
-            <strong>HUMANAID</strong>
-            <small>Crisis Management</small>
+            <strong>{t('HUMANAID')}</strong>
+            <small>{t('Crisis Management')}</small>
           </div>
         </div>
 
         <button type="button" className="workspace-menu" aria-expanded={menuOpen}
           aria-controls="workspace-navigation" onClick={() => setMenuOpen((open) => !open)}>
-          {menuOpen ? 'Close menu' : 'Menu'}
+          {t(menuOpen ? 'Close menu' : 'Menu')}
         </button>
-        <nav id="workspace-navigation" aria-label="Main navigation" className={`navigation${menuOpen ? ' is-open' : ''}`}>
+        <nav id="workspace-navigation" aria-label={t('Main navigation')} className={`navigation${menuOpen ? ' is-open' : ''}`}>
           {Object.entries(pages).filter(([, item]) =>
-            (!item.staffOnly || canCoordinate) && (!item.adminOnly || role === 'Admin') &&
+            (!item.requires || access[item.requires]) &&
             (!item.demoOnly || showDemo)).map(([id, item]) => {
             const active = page === id || (page === 'form' && id === 'reports')
             return (
               <button key={id} type="button" className={`nav-link ${active ? 'active' : ''}`}
                 aria-current={active ? 'page' : undefined} onClick={() => navigate(id)}>
-                <span aria-hidden="true">{item.icon}</span> {item.title}
+                <span aria-hidden="true">{item.icon}</span> {t(item.title)}
               </button>
             )
           })}
         </nav>
 
-        <div className="sidebar-bottom signed-in-user" aria-label="Signed in user">
+        <div className="sidebar-bottom signed-in-user" aria-label={t('Signed in user')}>
           <div className="account-mark" aria-hidden="true">
             {(user?.fullName || user?.email || 'U').charAt(0).toUpperCase()}
           </div>
-          <div><strong>{user?.fullName || user?.email || 'User'}</strong><small>{role}</small></div>
+          <div><strong>{user?.fullName || user?.email || t('User')}</strong><small>{t(roleLabel)}</small></div>
         </div>
       </aside>
 
       <div className="main-area">
         <header className="topbar">
           <div>
-            <h1 tabIndex={-1} ref={heading}>{pageTitle}</h1>
+            <h1 tabIndex={-1} ref={heading}>{t(pageTitle)}</h1>
           </div>
 
           <div className="header-actions">
             {page === 'reports' && <button type="button" className="outline-button"
-              onClick={refreshReports} disabled={loading}>Refresh reports</button>}
+              onClick={refreshReports} disabled={loading}>{t('Refresh reports')}</button>}
             {(page === 'reports' || (page === 'dashboard' && !canCoordinate)) &&
-              <button type="button" className="primary-button" onClick={openCreate}>+ New report</button>}
-            <button type="button" className="outline-button" onClick={onLogout}>Log out</button>
+              <button type="button" className="primary-button" onClick={openCreate}>{t('+ New report')}</button>}
+            <div className="language-switcher" role="group" aria-label={t('Language')}>
+              {Object.entries(LANGUAGES).map(([code, name]) => (
+                <button key={code} type="button" lang={code} aria-pressed={language === code}
+                  onClick={() => setLanguage(code)}>{name}</button>
+              ))}
+            </div>
+            <button type="button" className="outline-button" onClick={onLogout}>{t('Log out')}</button>
           </div>
         </header>
 
         <main className="content" id="workspace-content" tabIndex={-1}>
           {showReportStatus && apiError && (
             <div className="alert error-alert" role="alert">
-              <strong>Crisis reports unavailable</strong>
-              <p>{apiError}</p>
-              <button type="button" onClick={refreshReports}>Retry loading reports</button>
+              <strong>{t('Crisis reports unavailable')}</strong>
+              <p>{t(apiError)}</p>
+              <button type="button" onClick={refreshReports}>{t('Retry loading reports')}</button>
             </div>
           )}
 
           {notice && (page === 'reports' || page === 'form') && (
             <div className="alert" role="status">
-              {notice}
-              <button onClick={() => setNotice('')}>Dismiss</button>
+              {t(notice)}
+              <button onClick={() => setNotice('')}>{t('Dismiss')}</button>
             </div>
           )}
 
           {page === 'dashboard' && (
-            <OperationsDashboard role={role} pages={pages} onNavigate={navigate}
+            <OperationsDashboard role={role} access={access} pages={pages} onNavigate={navigate}
               onCreate={openCreate} stats={stats} reportStatus={loading ? 'loading' : apiError ? 'error' : 'ready'}>
               <section className="panel">
                 <div className="panel-header">
                   <div>
-                    <h2>Recent Crisis Reports</h2>
-                    <p>Latest reported incidents</p>
+                    <h2>{t('Recent Crisis Reports')}</h2>
+                    <p>{t('Latest reported incidents')}</p>
                   </div>
                   <button
                     className="text-button"
                     onClick={() => setPage('reports')}
                   >
-                    View all reports →
+                    {t('View all reports →')}
                   </button>
                 </div>
                 {loading ? (
-                  <div className="state-message">Loading reports...</div>
+                  <div className="state-message">{t('Loading reports...')}</div>
                 ) : !apiError && (
                   <ReportTable
                     reports={recentReports}
@@ -466,8 +478,8 @@ function App({ user, onLogout }) {
             <section className="panel">
               <div className="panel-header">
                 <div>
-                  <h2>All Crisis Reports</h2>
-                  <p>{canCoordinate ? 'Search and manage submitted incidents.' : 'Search submitted incidents.'}</p>
+                  <h2>{t('All Crisis Reports')}</h2>
+                  <p>{t(canCoordinate ? 'Search and manage submitted incidents.' : 'Search submitted incidents.')}</p>
                 </div>
                 {!loading && !apiError && <span className="count-chip">
                   {filteredReports.length} reports
@@ -477,26 +489,26 @@ function App({ user, onLogout }) {
               <div className="filters">
                 <input
                   type="search"
-                  placeholder="Search reports, locations or crisis types..."
+                  placeholder={t('Search reports, locations or crisis types...')}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  aria-label="Search crisis reports"
+                  aria-label={t('Search crisis reports')}
                 />
                 <select
                   value={severityFilter}
                   onChange={(event) => setSeverityFilter(event.target.value)}
-                  aria-label="Filter by severity"
+                  aria-label={t('Filter by severity')}
                 >
-                  <option value="All">All Severities</option>
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                  <option value="Critical">Critical</option>
+                  <option value="All">{t('All Severities')}</option>
+                  <option value="Low">{t('Low')}</option>
+                  <option value="Medium">{t('Medium')}</option>
+                  <option value="High">{t('High')}</option>
+                  <option value="Critical">{t('Critical')}</option>
                 </select>
               </div>
 
               {loading ? (
-                <div className="state-message">Loading reports...</div>
+                <div className="state-message">{t('Loading reports...')}</div>
               ) : !apiError && (
                 <ReportTable
                   reports={filteredReports}
@@ -510,20 +522,21 @@ function App({ user, onLogout }) {
           )}
 
           {page === 'requests' && <RequestsPage crisisReports={apiError ? [] : reports} canCoordinate={canCoordinate} />}
-          {page === 'inventory' && canCoordinate && <InventoryPage role={role} />}
+          {page === 'inventory' && access.logistics && <InventoryPage canEdit={access.logistics} />}
           {(page === 'map' || page === 'directory') && (
-            <Suspense fallback={<p role="status">Loading location data…</p>}>
+            <Suspense fallback={<p role="status">{t('Loading location data…')}</p>}>
               <LocationPage key={page} mapOnly={page === 'map'} role={role} />
             </Suspense>
           )}
-          {page === 'alerts' && <div className="module-stack"><AlertsPage /><NotificationsPanel /></div>}
+          {page === 'alerts' && <div className="module-stack"><AnnouncementsPanel canPublish={access.cases} /><AlertsPage /><NotificationsPanel /></div>}
+          {page === 'profile' && <ProfilePage />}
           {page === 'ai' && canCoordinate && showDemo && <AiReviewPage />}
           {page === 'triage' && canCoordinate && <TriagePage />}
-          {page === 'allocations' && canCoordinate && <AllocationsPage />}
-          {page === 'roles' && role === 'Admin' && <StaffRolesPage />}
-          {page === 'shelters' && <SheltersPage canCoordinate={canCoordinate} />}
-          {page === 'volunteers' && <VolunteersPage canCoordinate={canCoordinate} />}
-          {page === 'organizations' && <OrganizationsPage canCoordinate={canCoordinate} role={role} />}
+          {page === 'allocations' && access.logistics && <AllocationsPage />}
+          {page === 'roles' && access.admin && <StaffRolesPage />}
+          {page === 'shelters' && <SheltersPage canCoordinate={access.shelters} />}
+          {page === 'volunteers' && <VolunteersPage canCoordinate={access.volunteers} />}
+          {page === 'organizations' && <OrganizationsPage access={access} />}
 
           {page === 'form' && (
             <section className="panel form-panel">
@@ -535,15 +548,14 @@ function App({ user, onLogout }) {
                       : 'New Incident Report'}
                   </h2>
                   <p>
-                    Provide accurate information to help coordinate
-                    humanitarian response activities.
+                    {t('Provide accurate information to help coordinate humanitarian response activities.')}
                   </p>
                 </div>
               </div>
 
               <form onSubmit={saveReport} className="report-form">
                 <div className="form-field">
-                  <label htmlFor="title">Report Title *</label>
+                  <label htmlFor="title">{t('Report Title *')}</label>
                   <input
                     id="title"
                     name="title"
@@ -551,12 +563,12 @@ function App({ user, onLogout }) {
                     onChange={updateField}
                     maxLength={150}
                     required
-                    placeholder="Enter incident title"
+                    placeholder={t('Enter incident title')}
                   />
                 </div>
 
                 <div className="form-field">
-                  <label htmlFor="description">Description *</label>
+                  <label htmlFor="description">{t('Description *')}</label>
                   <textarea
                     id="description"
                     name="description"
@@ -565,13 +577,13 @@ function App({ user, onLogout }) {
                     maxLength={2000}
                     required
                     rows={5}
-                    placeholder="Describe the incident and its impact"
+                    placeholder={t('Describe the incident and its impact')}
                   />
                 </div>
 
                 <div className="form-grid">
                   <div className="form-field">
-                    <label htmlFor="location">Location *</label>
+                    <label htmlFor="location">{t('Location *')}</label>
                     <input
                       id="location"
                       name="location"
@@ -579,12 +591,12 @@ function App({ user, onLogout }) {
                       onChange={updateField}
                       maxLength={200}
                       required
-                      placeholder="City or affected area"
+                      placeholder={t('City or affected area')}
                     />
                   </div>
 
                   <div className="form-field">
-                    <label htmlFor="crisisType">Crisis Type *</label>
+                    <label htmlFor="crisisType">{t('Crisis Type *')}</label>
                     <select
                       id="crisisType"
                       name="crisisType"
@@ -593,13 +605,13 @@ function App({ user, onLogout }) {
                       required
                     >
                       {crisisTypes.map((type) => (
-                        <option key={type} value={type}>{type}</option>
+                        <option key={type} value={type}>{t(type)}</option>
                       ))}
                     </select>
                   </div>
 
                   <div className="form-field">
-                    <label htmlFor="severity">Severity Level *</label>
+                    <label htmlFor="severity">{t('Severity Level *')}</label>
                     <select
                       id="severity"
                       name="severity"
@@ -607,16 +619,16 @@ function App({ user, onLogout }) {
                       onChange={updateField}
                       required
                     >
-                      <option value="Low">Low</option>
-                      <option value="Medium">Medium</option>
-                      <option value="High">High</option>
-                      <option value="Critical">Critical</option>
+                      <option value="Low">{t('Low')}</option>
+                      <option value="Medium">{t('Medium')}</option>
+                      <option value="High">{t('High')}</option>
+                      <option value="Critical">{t('Critical')}</option>
                     </select>
                   </div>
 
                   <div className="form-field">
                     <label htmlFor="affectedPeople">
-                      Number of People Affected
+                      {t('Number of People Affected')}
                     </label>
                     <input
                       id="affectedPeople"
@@ -638,18 +650,18 @@ function App({ user, onLogout }) {
                     className="outline-button"
                     onClick={() => setPage('reports')}
                   >
-                    Cancel
+                    {t('Cancel')}
                   </button>
                   <button
                     type="submit"
                     className="primary-button"
                     disabled={saving}
                   >
-                    {saving
+                    {t(saving
                       ? 'Saving...'
                       : editingId !== null
                         ? 'Save Changes'
-                        : 'Submit Report'}
+                        : 'Submit Report')}
                   </button>
                 </div>
               </form>
@@ -658,7 +670,7 @@ function App({ user, onLogout }) {
         </main>
 
         <footer className="footer">
-          <span>HUMANAID · Coursework prototype</span>
+          <span>{t('HUMANAID · Coursework prototype')}</span>
         </footer>
       </div>
     </div>

@@ -677,3 +677,7 @@ button:disabled {
     flex-direction: column;
   }
 }
+.language-switcher{display:inline-flex;border:1px solid var(--line, #d7e3e0);border-radius:999px;padding:3px;gap:2px}
+.language-switcher button{border:0;border-radius:999px;background:transparent;color:inherit;font-size:12px;font-weight:700;padding:6px 10px;cursor:pointer}
+.language-switcher button[aria-pressed="true"]{background:#1f9d7a;color:#fff}
+.language-switcher button:focus-visible{outline:2px solid #1f9d7a;outline-offset:2px}

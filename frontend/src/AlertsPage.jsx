@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getAdvisories, WEATHER_LANGUAGES, WEATHER_SOURCE } from './weatherAdvisories.js'
+import { t } from './i18n.js'
 
 const formatter = new Intl.DateTimeFormat('en-LK', {
   timeZone: 'Asia/Colombo',
@@ -42,21 +43,21 @@ export default function AlertsPage() {
     <section className="panel" aria-labelledby="alerts-heading">
       <div className="panel-header advisory-header">
         <div>
-          <h2 id="alerts-heading">Official weather advisories</h2>
-          <p>Active notices published by Sri Lanka’s Department of Meteorology.</p>
+          <h2 id="alerts-heading">{t('Official weather advisories')}</h2>
+          <p>{t('Active notices published by Sri Lanka’s Department of Meteorology.')}</p>
         </div>
         <div className="advisory-controls">
-          <label htmlFor="advisory-language">Feed language</label>
+          <label htmlFor="advisory-language">{t('Feed language')}</label>
           <select id="advisory-language" value={language} onChange={changeLanguage}>
             {Object.entries(WEATHER_LANGUAGES).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
           </select>
-          <button type="button" className="outline-button" disabled={feed.status === 'loading'} onClick={refresh}>Refresh</button>
+          <button type="button" className="outline-button" disabled={feed.status === 'loading'} onClick={refresh}>{t('Refresh')}</button>
         </div>
       </div>
 
-      {feed.status === 'loading' && <p className="state-message" role="status">Checking the official feed…</p>}
+      {feed.status === 'loading' && <p className="state-message" role="status">{t('Checking the official feed…')}</p>}
       {feed.status === 'error' && (
-        <p className="advisory-error" role="alert">The weather feed is unavailable. Check the official sources below.</p>
+        <p className="advisory-error" role="alert">{t('The weather feed is unavailable. Check the official sources below.')}</p>
       )}
       {feed.status === 'ready' && (
         <>
@@ -75,15 +76,15 @@ export default function AlertsPage() {
               })}
             </ul>
           ) : (
-            <p className="state-message" role="status">The weather feed returned no active advisories. Check the DMC for other hazards.</p>
+            <p className="state-message" role="status">{t('The weather feed returned no active advisories. Check the DMC for other hazards.')}</p>
           )}
-          <p className="module-status">Feed checked at {formatter.format(feed.checkedAt)} Sri Lanka time.</p>
+          <p className="module-status">{t('Feed checked at {time} Sri Lanka time.', { time: formatter.format(feed.checkedAt) })}</p>
         </>
       )}
 
       <div className="advisory-sources">
-        <a href={WEATHER_SOURCE}>Department of Meteorology advisory system</a>
-        <a href="https://www.dmc.gov.lk/index.php?lang=en">Disaster Management Centre warnings</a>
+        <a href={WEATHER_SOURCE}>{t('Department of Meteorology advisory system')}</a>
+        <a href="https://www.dmc.gov.lk/index.php?lang=en">{t('Disaster Management Centre warnings')}</a>
       </div>
     </section>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { authenticatedFetch } from './authApi.js'
+import { t } from './i18n.js'
 
 async function operationRequest(path, { method = 'GET', body, signal } = {}) {
   const response = await authenticatedFetch(path, {
@@ -15,7 +16,7 @@ async function operationRequest(path, { method = 'GET', body, signal } = {}) {
   if (!response.ok) {
     const validation = Object.values(payload?.errors || {}).flat().join(' ')
     throw new Error(validation || payload?.message || payload?.title ||
-      (response.status === 404 ? 'This service or record is unavailable.' : `Request failed (HTTP ${response.status}).`))
+      (response.status === 404 ? 'This service or record is unavailable.' : t('Request failed (HTTP {status}).', { status: response.status })))
   }
   if (payload === undefined || payload === null) throw new Error('The service did not return a confirmed result.')
   return payload

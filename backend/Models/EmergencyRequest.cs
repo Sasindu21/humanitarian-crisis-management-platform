@@ -58,4 +58,14 @@ public class EmergencyRequest
 
     // Request Date and Time
     public DateTime RequestedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Optional location captured with the request (visible to the requester and case staff only).</summary>
+    [StringLength(300)]
+    public string? LocationDescription { get; set; }
+
+    [Range(5.7, 10.1)]
+    public double? Latitude { get; set; }
+
+    [Range(79.4, 82.1)]
+    public double? Longitude { get; set; }
 }

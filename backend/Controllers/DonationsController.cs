@@ -18,7 +18,7 @@ public sealed class DonationsController(ApplicationDbContext db) : ControllerBas
     [EndpointSummary("List donation campaigns and progress")]
     public async Task<IActionResult> Campaigns(CancellationToken ct)
     {
-        var staff = User.IsStaff();
+        var staff = User.InAnyRole(OperationsAccess.Funding);
         var campaignsQuery = db.DonationCampaigns.AsNoTracking();
         if (!staff)
             campaignsQuery = campaignsQuery.Where(row => row.Status == "Active" || row.Status == "Closed");
@@ -51,14 +51,14 @@ public sealed class DonationsController(ApplicationDbContext db) : ControllerBas
     public async Task<IActionResult> CampaignById(int id, CancellationToken ct)
     {
         var campaign = await db.DonationCampaigns.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id, ct);
-        if (campaign is null || (!User.IsStaff() && campaign.Status != "Active" && campaign.Status != "Closed"))
+        if (campaign is null || (!User.InAnyRole(OperationsAccess.Funding) && campaign.Status != "Active" && campaign.Status != "Closed"))
             return NotFound();
         var progress = await CampaignProgress(id, campaign.Kind, ct);
-        return Ok(ToCampaignResponse(campaign, progress, User.IsStaff()));
+        return Ok(ToCampaignResponse(campaign, progress, User.InAnyRole(OperationsAccess.Funding)));
     }
 
     [HttpPost("campaigns")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Funding)]
     [EndpointSummary("Create a donation campaign for administrative review")]
     [EndpointDescription("Campaigns remain pending until an administrator approves them. This endpoint records a campaign only; it does not collect or process payments.")]
     public async Task<IActionResult> CreateCampaign(CampaignInput input, CancellationToken ct)
@@ -142,7 +142,7 @@ public sealed class DonationsController(ApplicationDbContext db) : ControllerBas
         Ok(await DonationRows(db.DonationRecords.AsNoTracking().Where(row => row.RecordedBy == User.ActorId()), staff: false, ct));
 
     [HttpGet]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Funding)]
     [EndpointSummary("List donation records for staff review")]
     public async Task<IActionResult> List(CancellationToken ct) =>
         Ok(await DonationRows(db.DonationRecords.AsNoTracking(), staff: true, ct));
@@ -213,7 +213,7 @@ public sealed class DonationsController(ApplicationDbContext db) : ControllerBas
     [EndpointSummary("Get a donation record")]
     public async Task<IActionResult> GetDonation(int id, CancellationToken ct)
     {
-        var staff = User.IsStaff();
+        var staff = User.InAnyRole(OperationsAccess.Funding);
         var actor = staff ? null : User.ActorId();
         var donation = await db.DonationRecords.AsNoTracking()
             .Include(row => row.ReliefOrganization)
@@ -247,7 +247,7 @@ public sealed class DonationsController(ApplicationDbContext db) : ControllerBas
     }
 
     [HttpPut("{id:int}/receipt")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Funding)]
     [EndpointSummary("Record receipt of an approved financial donation")]
     [EndpointDescription("Records a manually confirmed receipt for transparency; it does not initiate a payment, transfer, or refund.")]
     public async Task<IActionResult> RecordReceipt(int id, ReceiptInput input, CancellationToken ct)
@@ -269,7 +269,7 @@ public sealed class DonationsController(ApplicationDbContext db) : ControllerBas
     }
 
     [HttpGet("{id:int}/movements")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Funding)]
     [EndpointSummary("List material collection and distribution records")]
     public async Task<IActionResult> Movements(int id, CancellationToken ct)
     {
@@ -282,14 +282,14 @@ public sealed class DonationsController(ApplicationDbContext db) : ControllerBas
     }
 
     [HttpPost("{id:int}/collections")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Funding)]
     [EndpointSummary("Record collected relief supplies")]
     [EndpointDescription("Records a physical collection against an approved material donation. It does not purchase, transfer, or dispatch goods.")]
     public Task<IActionResult> Collect(int id, MovementInput input, CancellationToken ct) =>
         RecordMovement(id, "Collected", input.Quantity, null, input.Note, ct);
 
     [HttpPost("{id:int}/distributions")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Funding)]
     [EndpointSummary("Record distribution of collected relief supplies")]
     [EndpointDescription("Requires an approved assistance request and previously collected stock. The coordinator explicitly records this operational action.")]
     public Task<IActionResult> Distribute(int id, DistributionInput input, CancellationToken ct) =>
@@ -299,7 +299,7 @@ public sealed class DonationsController(ApplicationDbContext db) : ControllerBas
     [EndpointSummary("List approved expenditure entries and staff review queue")]
     public async Task<IActionResult> Expenditures(CancellationToken ct)
     {
-        var staff = User.IsStaff();
+        var staff = User.InAnyRole(OperationsAccess.Funding);
         var query = db.DonationExpenditures.AsNoTracking();
         if (!staff) query = query.Where(row => row.Status == "Approved");
         return Ok(await query.OrderByDescending(row => row.Id)
@@ -310,7 +310,7 @@ public sealed class DonationsController(ApplicationDbContext db) : ControllerBas
     }
 
     [HttpPost("expenditures")]
-    [Authorize(Roles = OperationsAccess.Staff)]
+    [Authorize(Roles = OperationsAccess.Funding)]
     [EndpointSummary("Record an expenditure for administrative approval")]
     [EndpointDescription("Adds a bookkeeping entry only; no payment is executed. An administrator must approve or reject it.")]
     public async Task<IActionResult> RecordExpenditure(ExpenditureInput input, CancellationToken ct)
@@ -370,7 +370,7 @@ public sealed class DonationsController(ApplicationDbContext db) : ControllerBas
     }
 
     [HttpGet("audit")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = OperationsAccess.FundingAudit)]
     [EndpointSummary("Review donation, campaign, and expenditure audit events")]
     public async Task<IActionResult> Audit([FromQuery] string? entityType, [FromQuery] int? entityId, CancellationToken ct)
     {

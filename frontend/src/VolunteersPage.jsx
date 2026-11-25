@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import SupportPage from './SupportPage.jsx'
+import { t } from './i18n.js'
 
 const eligible = (row) => ['Approved', 'InProgress'].includes(row.status)
 
@@ -36,7 +37,7 @@ function AssignmentRow({ row, onTransition, busy, canCancel }) {
   return (
     <li className="operations-row">
       <strong>{row.task}</strong>
-      <p>Request #{row.emergencyRequestId} · {status}</p>
+      <p>{t('Request #{id} · {status}', { id: row.emergencyRequestId, status: t(status) })}</p>
       {row.scheduledStart && <p className="operations-detail">
         {displayTime(row.scheduledStart)} – {displayTime(row.scheduledEnd)}
       </p>}
@@ -48,11 +49,11 @@ function AssignmentRow({ row, onTransition, busy, canCancel }) {
           </button>
         ))}
         <button type="button" className="small-button" aria-expanded={showHistory}
-          onClick={() => setShowHistory((visible) => !visible)}>Assignment history</button>
+          onClick={() => setShowHistory((visible) => !visible)}>{t('Assignment history')}</button>
       </div>
       {showHistory && (
         <div>
-          <RequestFeedback data={history} empty="No assignment events are recorded." />
+          <RequestFeedback data={history} empty={t('No assignment events are recorded.')} />
           {history.data?.length > 0 && <ul className="operations-reasons">
             {history.data.map((event, index) => (
               <li key={`${event.occurredAt}-${index}`}>
@@ -126,26 +127,26 @@ export default function VolunteersPage({ canCoordinate }) {
 
   return (
     <div className="module-stack">
-      <RecordsPanel title="Your volunteer profile" description="Manage your skills, district, optional location notes and availability window. Profile changes to skills or location require coordinator verification.">
+      <RecordsPanel title={t('Your volunteer profile')} description={t('Manage your skills, district, optional location notes and availability window. Profile changes to skills or location require coordinator verification.')}>
         <RequestFeedback data={own} />
         <MutationFeedback mutation={mutation} />
         {own.data && (
           <>
             <form className="operations-form" onSubmit={saveProfile}>
               <div className="operations-fields">
-                <label>Skills<input name="skills" maxLength={250} required defaultValue={own.data.profile?.skills} /></label>
-                <label>District<input name="district" maxLength={150} required defaultValue={own.data.profile?.district} /></label>
-                <label>Location notes<input name="locationNotes" maxLength={250} defaultValue={own.data.profile?.locationNotes ?? ''} /></label>
-                <label>Available from<input name="availableFrom" type="datetime-local"
+                <label>{t('Skills')}<input name="skills" maxLength={250} required defaultValue={own.data.profile?.skills} /></label>
+                <label>{t('District')}<input name="district" maxLength={150} required defaultValue={own.data.profile?.district} /></label>
+                <label>{t('Location notes')}<input name="locationNotes" maxLength={250} defaultValue={own.data.profile?.locationNotes ?? ''} /></label>
+                <label>{t('Available from')}<input name="availableFrom" type="datetime-local"
                   defaultValue={own.data.profile?.availableFrom ? localDateTime(new Date(own.data.profile.availableFrom)) : ''} /></label>
-                <label>Available until<input name="availableUntil" type="datetime-local"
+                <label>{t('Available until')}<input name="availableUntil" type="datetime-local"
                   defaultValue={own.data.profile?.availableUntil ? localDateTime(new Date(own.data.profile.availableUntil)) : ''} /></label>
-                <label>Available for assignments<input type="checkbox" name="available" defaultChecked={own.data.profile?.available} /></label>
+                <label>{t('Available for assignments')}<input type="checkbox" name="available" defaultChecked={own.data.profile?.available} /></label>
               </div>
               {own.data.profile && <p className="operations-detail">
-                {own.data.profile.verified ? 'Verified by a coordinator' : 'Awaiting verification'}
+                {t(own.data.profile.verified ? 'Verified by a coordinator' : 'Awaiting verification')}
               </p>}
-              <button className="primary-button" disabled={mutation.busy}>Save profile</button>
+              <button className="primary-button" disabled={mutation.busy}>{t('Save profile')}</button>
             </form>
             {own.data.assignments.length > 0 && (
               <AssignmentList records={own.data.assignments} busy={mutation.busy}
@@ -156,8 +157,8 @@ export default function VolunteersPage({ canCoordinate }) {
         )}
       </RecordsPanel>
       {canCoordinate && (
-        <RecordsPanel title="Volunteer coordination" description="Verify profiles, review schedule-specific skill and locality suggestions, then assign a task on an approved request. Volunteers must accept assignments before starting work.">
-          <RequestFeedback data={profiles} empty="No volunteer profiles are registered." />
+        <RecordsPanel title={t('Volunteer coordination')} description={t('Verify profiles, review schedule-specific skill and locality suggestions, then assign a task on an approved request. Volunteers must accept assignments before starting work.')}>
+          <RequestFeedback data={profiles} empty={t('No volunteer profiles are registered.')} />
           <RequestFeedback data={cases} />
           <MutationFeedback mutation={mutation} />
           {profiles.data?.length > 0 && (
@@ -167,7 +168,7 @@ export default function VolunteersPage({ canCoordinate }) {
                   <strong>{row.fullName}</strong><p>{row.district} · {row.skills}</p>
                   {row.locationNotes && <p>{row.locationNotes}</p>}
                   <p className="operations-detail">
-                    {row.verified ? 'Verified' : 'Awaiting verification'} · {row.available ? 'Available' : 'Unavailable'}
+                    {t(row.verified ? 'Verified' : 'Awaiting verification')} · {t(row.available ? 'Available' : 'Unavailable')}
                     {row.availableFrom && ` · ${displayTime(row.availableFrom)} – ${displayTime(row.availableUntil)}`}
                   </p>
                   <div className="operations-actions">
@@ -182,39 +183,39 @@ export default function VolunteersPage({ canCoordinate }) {
           )}
           {selected && (
             <>
-              <RequestFeedback data={assignments} empty="No tasks assigned to this volunteer." />
+              <RequestFeedback data={assignments} empty={t('No tasks assigned to this volunteer.')} />
               {assignments.data?.length > 0 && <AssignmentList records={assignments.data} busy={mutation.busy} canCancel
                 onTransition={(id, action) => mutation.save(`/api/volunteers/assignments/${id}/status`,
                   'PUT', { action }, 'Assignment cancelled.')} />}
               <div className="operations-form">
-                <h3>Find a suitable volunteer for an approved request</h3>
+                <h3>{t('Find a suitable volunteer for an approved request')}</h3>
                 <div className="operations-fields">
                   <div className="operations-field">
-                    <label htmlFor="match-request">Approved assistance request</label>
+                    <label htmlFor="match-request">{t('Approved assistance request')}</label>
                     <select id="match-request" value={requestId} onChange={(event) => {
                       setRequestId(event.target.value)
                       setSelectedId(null)
                     }} disabled={!cases.data?.some(eligible)}>
-                      <option value="">Choose a request</option>
+                      <option value="">{t('Choose a request')}</option>
                       {cases.data?.filter(eligible).map((row) => (
-                        <option key={row.id} value={row.id}>#{row.id} · {row.requestType} · {row.crisisReportTitle}</option>
+                        <option key={row.id} value={row.id}>#{row.id} · {t(row.requestType)} · {row.crisisReportTitle}</option>
                       ))}
                     </select>
                   </div>
-                  <label>Schedule starts<input type="datetime-local" value={schedule.start}
+                  <label>{t('Schedule starts')}<input type="datetime-local" value={schedule.start}
                     onChange={(event) => setSchedule((value) => ({ ...value, start: event.target.value }))} /></label>
-                  <label>Schedule ends<input type="datetime-local" value={schedule.end}
+                  <label>{t('Schedule ends')}<input type="datetime-local" value={schedule.end}
                     onChange={(event) => setSchedule((value) => ({ ...value, end: event.target.value }))} /></label>
                 </div>
               </div>
               {requestId && (
                 <>
-                  <RequestFeedback data={matches} empty="No verified volunteers with matching skills and availability were found for this schedule." />
+                  <RequestFeedback data={matches} empty={t('No verified volunteers with matching skills and availability were found for this schedule.')} />
                   {matches.data?.suggestions?.length > 0 && (
                     <ul className="operations-list">
                       {matches.data.suggestions.map((row) => (
                         <li className="operations-row" key={row.id}>
-                          <strong>{row.fullName} · Match score {row.score}</strong>
+                          <strong>{row.fullName} · {t('Match score {score}', { score: row.score })}</strong>
                           <p>{row.district} · {row.skills}</p>
                           <ul className="operations-reasons">
                             {row.reasons.map((reason) => <li key={reason}>{reason}</li>)}
@@ -226,22 +227,22 @@ export default function VolunteersPage({ canCoordinate }) {
                     </ul>
                   )}
                   {matches.data && <p className="operations-detail">
-                    Suggestions are advisory and do not assign or notify volunteers. A coordinator still creates each assignment.
+                    {t('Suggestions are advisory and do not assign or notify volunteers. A coordinator still creates each assignment.')}
                   </p>}
                 </>
               )}
               {selectedId && requestId && selected?.verified && selected.available && (
                 <form className="operations-form" key={`${selected.id}-${requestId}`} onSubmit={assign}>
-                  <h3>Assign a task to {selected.fullName}</h3>
+                  <h3>{t('Assign a task to {name}', { name: selected.fullName })}</h3>
                   <p className="operations-detail">
                     {displayTime(utcValue(schedule.start))} – {displayTime(utcValue(schedule.end))}
                   </p>
                   <div className="operations-fields">
-                    <label>Task<input name="task" maxLength={250} required /></label>
-                    <label>Assignment note<input name="note" maxLength={500} /></label>
+                    <label>{t('Task')}<input name="task" maxLength={250} required /></label>
+                    <label>{t('Assignment note')}<input name="note" maxLength={500} /></label>
                   </div>
                   <button className="primary-button" disabled={mutation.busy || !eligible(cases.data?.find((row) => row.id === Number(requestId)) ?? {})}>
-                    Assign task for volunteer acceptance
+                    {t('Assign task for volunteer acceptance')}
                   </button>
                 </form>
               )}

@@ -3,6 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import boundaries from './assets/sri-lanka-districts.json'
 import { buildDistrictShapes } from './locationDirectory.js'
+import { t, useI18n } from './i18n.js'
 
 const districtShapes = buildDistrictShapes(boundaries.features)
 const severityColors = { Low: '#39c58f', Medium: '#f0c84b', High: '#ff8b45', Critical: '#ff4f5e' }
@@ -26,6 +27,8 @@ export default function OpenStreetMapMap({
   currentLocation,
   onSelectDistrict,
 }) {
+  // Popups are built imperatively, so the language is an effect dependency.
+  const { language } = useI18n()
   const element = useRef(null)
   const mapRef = useRef(null)
   const layersRef = useRef(null)
@@ -95,10 +98,10 @@ export default function OpenStreetMapMap({
         fillColor: severityColors[incident.severity] ?? '#aaa',
         fillOpacity: 0.9,
       }).bindPopup(popupContent([
-        `${incident.districtName} District`,
-        `${incident.incidentCount} active ${incident.incidentCount === 1 ? 'incident' : 'incidents'} · ${incident.severity}`,
-        incident.crisisTypes.join(', '),
-        'Marker is an approximate district-level location, not a citizen address.',
+        t('{district} District', { district: incident.districtName }),
+        `${t(incident.incidentCount === 1 ? '{count} active incident' : '{count} active incidents', { count: incident.incidentCount })} · ${t(incident.severity)}`,
+        incident.crisisTypes.map((type) => t(type)).join(', '),
+        t('Marker is an approximate district-level location, not a citizen address.'),
       ])).addTo(layers)
     }
 
@@ -111,7 +114,7 @@ export default function OpenStreetMapMap({
         fillOpacity: 0.95,
       }).bindPopup(popupContent([
         shelter.name,
-        `${shelter.district} · ${shelter.availableCapacity} places recorded available`,
+        `${shelter.district} · ${t('{count} places recorded available', { count: shelter.availableCapacity })}`,
         shelter.suitability,
       ])).addTo(layers)
     }
@@ -124,11 +127,11 @@ export default function OpenStreetMapMap({
         fillColor: '#ab8aff',
         fillOpacity: 0.95,
       }).bindPopup(popupContent([
-        resource.name,
+        t(resource.name),
         resource.district,
         resource.resourceName && resource.quantityAvailable !== null
-          ? `${resource.resourceName}: ${resource.quantityAvailable} ${resource.unitOfMeasure}`
-          : 'Resource quantities are available to coordinators only.',
+          ? `${resource.resourceName}: ${resource.quantityAvailable} ${t(resource.unitOfMeasure)}`
+          : t('Resource quantities are available to coordinators only.'),
       ])).addTo(layers)
     }
 
@@ -139,10 +142,10 @@ export default function OpenStreetMapMap({
         weight: 2,
         fillColor: '#ffd166',
         fillOpacity: 1,
-      }).bindPopup(popupContent(['Your device location (shown only in this browser session).']))
+      }).bindPopup(popupContent([t('Your device location (shown only in this browser session).')]))
         .addTo(layers)
     }
-  }, [districtMatches, selectedDistrictCode, incidents, shelters, resources, currentLocation, onSelectDistrict])
+  }, [districtMatches, selectedDistrictCode, incidents, shelters, resources, currentLocation, onSelectDistrict, language])
 
-  return <div className="osm-map" ref={element} role="application" aria-label="Interactive OpenStreetMap of Sri Lanka" />
+  return <div className="osm-map" ref={element} role="application" aria-label={t('Interactive OpenStreetMap of Sri Lanka')} />
 }

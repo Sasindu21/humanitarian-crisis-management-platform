@@ -1,4 +1,5 @@
 using HumanitarianCrisis.Api.Data;
+using HumanitarianCrisis.Api.Operations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -56,7 +57,7 @@ public sealed class MapDataController(ApplicationDbContext db) : ControllerBase
     [EndpointSummary("Return public collection points or staff-only mapped stock details")]
     public async Task<ActionResult<IReadOnlyList<ResourceMapEntry>>> Resources(CancellationToken ct)
     {
-        var staff = User.IsInRole("Admin") || User.IsInRole("Coordinator");
+        var staff = User.InAnyRole(OperationsAccess.Logistics);
         var query = db.ResourceInventories.AsNoTracking()
             .Where(row => row.Latitude.HasValue && row.Longitude.HasValue);
         if (!staff) query = query.Where(row => row.IsPublicLocation);

@@ -1,3 +1,5 @@
+import { t } from './i18n.js'
+
 const districtContacts = 'https://www.drrweb.dmc.gov.lk/index.php?Itemid=271&id=94&lang=en&option=com_content&view=article'
 
 const support = {
@@ -37,21 +39,21 @@ export default function SupportPage({ page, showAvailability = false }) {
     <section className="panel" aria-labelledby="support-heading">
       <div className="panel-header">
         <div>
-          <h2 id="support-heading">{title}</h2>
-          <p>{description}</p>
+          <h2 id="support-heading">{t(title)}</h2>
+          <p>{t(description)}</p>
         </div>
       </div>
       <ul className="support-links">
         {links.map(({ title: label, publisher, url }) => (
           <li key={url}>
             <a href={url}>
-              <strong>{label}</strong>
-              <span>{publisher}</span>
+              <strong>{t(label)}</strong>
+              <span>{t(publisher)}</span>
             </a>
           </li>
         ))}
       </ul>
-      {showAvailability && <p className="module-status">{availability}</p>}
+      {showAvailability && <p className="module-status">{t(availability)}</p>}
     </section>
   )
 }
