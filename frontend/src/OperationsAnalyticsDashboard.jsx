@@ -102,14 +102,17 @@ function KpiCards({ data }) {
     ['Assignments completed', data.completedAssignments],
     ['Flagged donations pending review', data.flaggedDonationsPendingReview],
     ['Pending AI recommendations', data.pendingAiRecommendations],
+    ['AI override rate', data.aiOverrideRatePercent, '%'],
+    ['Average response time', data.averageResponseHours, ' h'],
   ]
 
   return (
     <dl className="stat-grid analytics-kpis" aria-label="Operational KPI summary">
-      {metrics.map(([label, value]) => (
+      {metrics.map(([label, value, unit]) => (
         <div className="stat-card" key={label}>
           <dt>{label}</dt>
-          <dd><strong>{formatNumber(value)}</strong></dd>
+          <dd><strong>{unit === undefined ? formatNumber(value)
+            : value === null || value === undefined ? 'No data' : `${formatNumber(value)}${unit}`}</strong></dd>
         </div>
       ))}
     </dl>

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Models;
 using HumanitarianCrisis.Api.Operations;
+using HumanitarianCrisis.Api.Operations.Triage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -14,7 +15,11 @@ namespace HumanitarianCrisis.Api.Controllers;
 [ApiController]
 [Authorize(Roles = OperationsAccess.Staff)]
 [Route("api/triage")]
-public sealed class TriageController(ApplicationDbContext db) : ControllerBase
+public sealed class TriageController(
+    ApplicationDbContext db,
+    ITriageRepository triage,
+    ITriageStrategyFactory strategies,
+    ILogger<TriageController> logger) : ControllerBase
 {
     [HttpGet("{requestId:int}/recommendations")]
     public async Task<IActionResult> Recommendations(int requestId, CancellationToken cancellationToken)
@@ -156,24 +161,32 @@ public sealed class TriageController(ApplicationDbContext db) : ControllerBase
             .Select(match => match.Value).ToHashSet(StringComparer.Ordinal);
 
     [HttpGet]
-    public async Task<IActionResult> List(CancellationToken cancellationToken)
-    {
-        var cases = await db.TriageRecommendations.AsNoTracking().Include(row => row.Reviews)
-            .OrderByDescending(row => row.CreatedAt).Take(100)
-            .ToListAsync(cancellationToken);
-        return Ok(cases.Select(ToResponse));
-    }
+    public async Task<IActionResult> List(CancellationToken cancellationToken) =>
+        Ok((await triage.ListRecentAsync(100, cancellationToken)).Select(ToResponse));
 
     [HttpPost("{requestId:int}")]
     public async Task<IActionResult> Generate(int requestId, CancellationToken cancellationToken)
     {
-        var request = await db.EmergencyRequests.Include(row => row.CrisisReport)
-            .SingleOrDefaultAsync(row => row.Id == requestId, cancellationToken);
+        var request = await triage.FindRequestForAssessmentAsync(requestId, cancellationToken);
         if (request is null) return NotFound();
         if (request.Status != "Pending")
             return Conflict(new { message = "Only a pending assistance request can be assessed." });
 
-        var assessment = TriageRules.Assess(request.RequestType, request.Description, request.CrisisReport.AffectedPeople);
+        var input = new TriageInput(request.RequestType, request.Description, request.CrisisReport.AffectedPeople);
+        TriageResult assessment;
+        try
+        {
+            assessment = await strategies.Create().AssessAsync(input, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The configured strategy (for example an external AI service) failed. Use the
+            // conservative fallback so triage continues; a human still reviews the result.
+            logger.LogWarning("Primary triage strategy failed ({ErrorType}); using the fallback strategy.",
+                exception.GetType().Name);
+            assessment = await strategies.CreateFallback().AssessAsync(input, cancellationToken);
+        }
+
         var recommendation = new TriageRecommendation
         {
             EmergencyRequestId = request.Id,
@@ -185,11 +198,10 @@ public sealed class TriageController(ApplicationDbContext db) : ControllerBase
             CreatedAt = DateTimeOffset.UtcNow,
             GeneratedBy = User.ActorId()
         };
-        db.TriageRecommendations.Add(recommendation);
-        db.Entry(request).Property(row => row.Status).IsModified = true;
+        triage.Add(recommendation, request);
         try
         {
-            await db.SaveChangesAsync(cancellationToken);
+            await triage.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -211,8 +223,7 @@ public sealed class TriageController(ApplicationDbContext db) : ControllerBase
         if (input.Action == "Override" && input.Priority is null)
             return BadRequest(new { message = "Choose the replacement priority." });
 
-        var recommendation = await db.TriageRecommendations.Include(row => row.Reviews)
-            .Include(row => row.EmergencyRequest).SingleOrDefaultAsync(row => row.Id == id, cancellationToken);
+        var recommendation = await triage.FindForReviewAsync(id, cancellationToken);
         if (recommendation is null) return NotFound();
         if (recommendation.State is not ("Pending" or "Deferred"))
             return Conflict(new { message = "A final decision has already been recorded." });
@@ -225,7 +236,7 @@ public sealed class TriageController(ApplicationDbContext db) : ControllerBase
             "Reject" => "Rejected",
             _ => "Deferred"
         };
-        db.Entry(recommendation).Property(row => row.State).IsModified = true;
+        triage.MarkReviewed(recommendation);
         recommendation.Reviews.Add(new TriageReview
         {
             Action = input.Action,
@@ -234,20 +245,23 @@ public sealed class TriageController(ApplicationDbContext db) : ControllerBase
             ActorId = User.ActorId(),
             ReviewedAt = DateTimeOffset.UtcNow
         });
+        // A recommendation receives at most one final decision, so this key identifies the event.
+        var decisionKey = $"triage-decision:{recommendation.Id}";
         if (priority is not null)
         {
             recommendation.EmergencyRequest.Priority = priority;
             recommendation.EmergencyRequest.Status = "Approved";
-            CaseNotices.Add(db, recommendation.EmergencyRequest, "A coordinator approved your assistance request.");
+            triage.RaiseCaseNotice(recommendation.EmergencyRequest, "A coordinator approved your assistance request.", decisionKey);
         }
         else if (input.Action == "Reject")
         {
-            CaseNotices.Add(db, recommendation.EmergencyRequest, "A coordinator declined the automated recommendation for your assistance request.");
+            triage.RaiseCaseNotice(recommendation.EmergencyRequest,
+                "A coordinator declined the automated recommendation for your assistance request.", decisionKey);
         }
 
         try
         {
-            await db.SaveChangesAsync(cancellationToken);
+            await triage.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {

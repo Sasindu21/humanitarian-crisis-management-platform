@@ -100,7 +100,8 @@ public sealed class ResourceAllocationsController(ApplicationDbContext db) : Con
                         .SetProperty(row => row.LastUpdatedAt, DateTime.UtcNow), ct);
             }
             if (input.Status == "Dispatched") request.Status = "InProgress";
-            CaseNotices.Add(db, request, $"A coordinator marked a resource allocation as {input.Status.ToLowerInvariant()}.");
+            CaseNotices.Add(db, request, $"A coordinator marked a resource allocation as {input.Status.ToLowerInvariant()}.",
+                $"allocation-status:{allocation.Id}:{input.Status}");
             await db.SaveChangesAsync(ct);
 
             if (input.Status == "Delivered")

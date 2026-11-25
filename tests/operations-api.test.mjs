@@ -25,6 +25,19 @@ async function raw(path, { method = 'GET', token, body } = {}) {
   })
 }
 
+// Notifications are delivered asynchronously by the outbox dispatcher. New events wake it
+// immediately, so a short pause lets pending notices settle before they are compared.
+const settleNotifications = () => new Promise((resolve) => setTimeout(resolve, 750))
+
+async function waitForNotices(token, predicate) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const notices = await api('/notifications', 200, { token })
+    if (predicate(notices)) return notices
+    await settleNotifications()
+  }
+  return api('/notifications', 200, { token })
+}
+
 async function api(path, status, options) {
   const response = await raw(path, options)
   const text = await response.text()
@@ -166,6 +179,7 @@ test('SQL-backed coordination, review, allocation, shelters, volunteering, donat
     }))))
   const roomyPaths = roomyShelters.map((row) => `/shelters/${row.id}/placements`)
   const shelterState = async () => {
+    await settleNotifications()
     const [directory, first, second, notices] = await Promise.all([
       api('/shelters', 200, as(requester)),
       ...roomyPaths.map((path) => api(path, 200, as(coordinator))),
@@ -261,7 +275,8 @@ test('SQL-backed coordination, review, allocation, shelters, volunteering, donat
   assert.equal(summary[0].entries, 1)
   assert.ok(!Object.hasOwn(summary[0], 'donorName'))
 
-  const notices = await api('/notifications', 200, as(requester))
+  const notices = await waitForNotices(requester, (rows) =>
+    rows.some((row) => row.message.includes('delivered')) && rows.some((row) => row.message.includes('shelter placement')))
   assert.ok(notices.some((row) => row.message.includes('delivered')))
   assert.ok(notices.some((row) => row.message.includes('shelter placement')))
   await api(`/notifications/${notices[0].id}/read`, 404, as(other, 'PUT'))

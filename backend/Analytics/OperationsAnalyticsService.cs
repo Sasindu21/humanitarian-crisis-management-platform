@@ -519,6 +519,35 @@ public sealed class OperationsAnalyticsService(ApplicationDbContext db, TimeProv
         var humanRecommendationDecisions = recommendationReviews
             .Where(row => row.Label is "Approve" or "Override" or "Reject").Sum(row => row.Count);
 
+        // AI governance: how often a human replaced the AI priority with a different one.
+        var aiOverrides = recommendationReviews.Where(row => row.Label == "Override").Sum(row => row.Count);
+        double? aiOverrideRate = humanRecommendationDecisions == 0 ? null
+            : Math.Round(aiOverrides * 100.0 / humanRecommendationDecisions, 1);
+
+        // Responsiveness: time from request submission to the first final human triage decision.
+        var decisionTimes = await reviews
+            .Where(row => row.Action == "Approve" || row.Action == "Override" || row.Action == "Reject")
+            .Join(db.TriageRecommendations.AsNoTracking(), review => review.TriageRecommendationId,
+                recommendation => recommendation.Id,
+                (review, recommendation) => new
+                {
+                    review.ReviewedAt,
+                    recommendation.EmergencyRequestId,
+                    recommendation.EmergencyRequest.RequestedAt
+                })
+            .ToListAsync(cancellationToken);
+        var responseHours = decisionTimes
+            .Where(row => IsInRange(row.ReviewedAt, startOffset, endOffset))
+            .GroupBy(row => row.EmergencyRequestId)
+            .Select(group =>
+            {
+                var requestedAt = new DateTimeOffset(DateTime.SpecifyKind(group.First().RequestedAt, DateTimeKind.Utc));
+                return (group.Min(row => row.ReviewedAt) - requestedAt).TotalHours;
+            })
+            .Where(hours => hours >= 0)
+            .ToList();
+        double? averageResponseHours = responseHours.Count == 0 ? null : Math.Round(responseHours.Average(), 1);
+
         var kpis = new OperationsAnalyticsKpis(
             reportTotals?.Count ?? 0,
             reportTotals?.Critical ?? 0,
@@ -545,7 +574,10 @@ public sealed class OperationsAnalyticsService(ApplicationDbContext db, TimeProv
             recommendationCount,
             pendingRecommendations,
             humanApprovedRecommendations,
-            humanRecommendationDecisions);
+            humanRecommendationDecisions,
+            aiOverrides,
+            aiOverrideRate,
+            averageResponseHours);
 
         return new OperationsAnalyticsResponse(
             new OperationsAnalyticsFilters(filter.From, filter.To, filter.ProvinceId, filter.DistrictId, filter.ReportStatus),

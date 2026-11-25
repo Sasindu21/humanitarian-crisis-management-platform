@@ -53,6 +53,9 @@ public sealed class OperationsAnalyticsApiTests
         Assert.Equal(1, root.GetProperty("kpis").GetProperty("activeCampaigns").GetInt32());
         Assert.Equal(1, root.GetProperty("kpis").GetProperty("pendingExpenditures").GetInt32());
         Assert.Equal(1, root.GetProperty("kpis").GetProperty("humanApprovedAiRecommendations").GetInt32());
+        Assert.Equal(0, root.GetProperty("kpis").GetProperty("aiOverrides").GetInt32());
+        Assert.Equal(0, root.GetProperty("kpis").GetProperty("aiOverrideRatePercent").GetDouble());
+        Assert.Equal(0, root.GetProperty("kpis").GetProperty("averageResponseHours").GetDouble());
         var reportStatus = Assert.Single(root.GetProperty("reportsByStatus").EnumerateArray());
         Assert.Equal("Pending", reportStatus.GetProperty("label").GetString());
         Assert.Equal(1, reportStatus.GetProperty("count").GetInt32());

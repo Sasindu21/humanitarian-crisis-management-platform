@@ -7,9 +7,11 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using HumanitarianCrisis.Api.Analytics;
 using HumanitarianCrisis.Api.Data;
+using HumanitarianCrisis.Api.Events;
 using HumanitarianCrisis.Api.Health;
 using HumanitarianCrisis.Api.Middleware;
 using HumanitarianCrisis.Api.Models;
+using HumanitarianCrisis.Api.Operations.Triage;
 using HumanitarianCrisis.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -222,7 +224,23 @@ var connectionString = builder.Configuration
         "DefaultConnection is not configured.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(
-    options => options.UseSqlServer(connectionString));
+    (services, options) => options.UseSqlServer(connectionString)
+        .AddInterceptors(services.GetRequiredService<OutboxSignalInterceptor>()));
+
+// Event-driven notifications: transactional outbox + background dispatcher (Observer subscribers).
+builder.Services.AddOptions<OutboxOptions>().Bind(builder.Configuration.GetSection(OutboxOptions.Section));
+builder.Services.AddSingleton<OutboxSignal>();
+builder.Services.AddTransient<OutboxSignalInterceptor>();
+builder.Services.AddScoped<IOutboxEventSubscriber, InAppNotificationSubscriber>();
+builder.Services.AddScoped<OutboxProcessor>();
+builder.Services.AddHostedService<OutboxDispatcher>();
+
+// AI triage: Strategy + Factory, with a Repository for the review aggregate.
+builder.Services.AddOptions<TriageOptions>().Bind(builder.Configuration.GetSection(TriageOptions.Section));
+builder.Services.AddSingleton<ITriageStrategy, RuleBasedTriageStrategy>();
+builder.Services.AddSingleton<ITriageStrategy, CategoryBaselineTriageStrategy>();
+builder.Services.AddSingleton<ITriageStrategyFactory, TriageStrategyFactory>();
+builder.Services.AddScoped<ITriageRepository, EfTriageRepository>();
 
 // =====================================================
 // 4. ASP.NET Core Identity

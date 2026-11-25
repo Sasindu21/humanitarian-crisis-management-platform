@@ -117,7 +117,8 @@ public sealed class SheltersController(ApplicationDbContext db) : ControllerBase
         if (occupancyUpdated == 0)
             return Conflict(new { message = "Occupancy no longer matches this placement. Refresh the shelter record." });
 
-        CaseNotices.Add(db, placement.EmergencyRequest, "A coordinator released the shelter placement on your request.");
+        CaseNotices.Add(db, placement.EmergencyRequest, "A coordinator released the shelter placement on your request.",
+            $"shelter-release:{placement.Id}");
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return NoContent();
