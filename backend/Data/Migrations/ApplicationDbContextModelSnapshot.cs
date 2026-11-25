@@ -109,6 +109,10 @@ namespace HumanitarianCrisis.Api.Data.Migrations
                     b.Property<int>("EmergencyRequestId")
                         .HasColumnType("int");
 
+                    b.Property<string>("EventKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasMaxLength(220)
@@ -123,6 +127,10 @@ namespace HumanitarianCrisis.Api.Data.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EventKey")
+                        .IsUnique()
+                        .HasFilter("[EventKey] IS NOT NULL");
 
                     b.HasIndex("UserId", "CreatedAt");
 
@@ -703,6 +711,56 @@ namespace HumanitarianCrisis.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("GNDivisions");
+                });
+
+            modelBuilder.Entity("HumanitarianCrisis.Api.Models.OutboxEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EmergencyRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("EventKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventKey");
+
+                    b.HasIndex("ProcessedAt", "Id");
+
+                    b.ToTable("OutboxEvents");
                 });
 
             modelBuilder.Entity("HumanitarianCrisis.Api.Models.Province", b =>

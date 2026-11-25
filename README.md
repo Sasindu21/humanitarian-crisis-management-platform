@@ -2,7 +2,17 @@
 
 **SE205.3 — AI-Powered Humanitarian Crisis Management and Aid Coordination Platform**
 
-HUMANAID is an integrated React and ASP.NET Core application backed by SQL Server. It supports crisis and assistance intake, role-protected operations, explainable triage recommendations with human review, resources and shelters, volunteer coordination, donation records, location mapping, and aggregate analytics.
+HUMANAID is an integrated React and ASP.NET Core application backed by SQL Server. It supports crisis and assistance intake, role-protected operations, explainable triage recommendations with human review, resources and shelters, volunteer coordination, donation records, location mapping, aggregate analytics, and reliable in-application operational notifications.
+
+## Architecture and technologies
+
+- **Frontend:** React 19, Vite 8, Leaflet/OpenStreetMap, responsive role-aware workspaces, and Node's built-in test runner.
+- **Backend:** ASP.NET Core 10 Web API, ASP.NET Core Identity, JWT bearer authentication, policy/role authorization, Swagger UI, health checks, and background hosted services.
+- **Data:** Entity Framework Core 10 with SQL Server, code-first migrations, relational constraints, indexes, and audit-oriented operational records.
+- **Operational design:** repository-backed triage, strategy/factory-based advisory rules, explicit human approval, and a transactional outbox dispatched to in-application notification subscribers.
+- **Quality:** xUnit integration/unit tests, ESLint, frontend unit tests, production builds, and GitHub Actions workflows for frontend and SQL Server-backed API verification.
+
+The React client calls the secured API over `/api`. Controllers enforce authorization and delegate persistence to EF Core services and repositories. State-changing operational workflows write domain data and outbox events in the same database transaction; a background dispatcher then delivers pending notifications without making the original request depend on an external messaging service.
 
 ## Local installation and startup
 
@@ -44,7 +54,7 @@ The launcher is deliberately fixed to the verified isolated database; it will re
 
 ## Configuration and database
 
-- EF Core migrations are the authoritative database setup mechanism. The repository includes seven ordered migrations. The SQL file at [database/schema/HumanitarianCrisisDB_Schema.sql](database/schema/HumanitarianCrisisDB_Schema.sql) is a schema-only reference; it contains no migration-history rows or application records and must not be executed for setup.
+- EF Core migrations are the authoritative database setup mechanism. The repository includes eight ordered migrations, including the notification-outbox migration. The SQL file at [database/schema/HumanitarianCrisisDB_Schema.sql](database/schema/HumanitarianCrisisDB_Schema.sql) is a schema-only reference; it contains no migration-history rows or application records and must not be executed for setup.
 - A new database receives the Identity roles at startup. An Admin can import the verified nine provinces and 25 districts through the authorized import operation. No DS or GN division records are seeded.
 - The launcher disables password-reset email even if SMTP credentials are present in the environment or .NET User Secrets. SMTP has not been approved or tested with a live provider. See [password recovery and SMTP configuration](docs/PASSWORD-RECOVERY.md) for the exact keys and private setup instructions; do not enable live delivery without approval.
 - Store local development values in environment variables or .NET User Secrets, never in checked-in configuration. Do not add credentials, tokens, private exports, or database files to Git.
@@ -54,7 +64,7 @@ For feature-specific setup and operational details, see the [operations guide](d
 
 ## Verification
 
-The [final test report](docs/FINAL-TEST-REPORT.md) records the completed verification: backend Release build passed with 0 warnings and 0 errors; backend tests passed 71/71; frontend lint and production build passed; frontend tests passed 22/22; and the isolated SQL Server migration and browser checks passed for the scenarios listed there. Unverified scenarios are listed explicitly in that report.
+The [final test report](docs/FINAL-TEST-REPORT.md) records the full browser and isolated SQL Server verification performed on the preceding integration tip. On the current feature tip, the backend Release build passes with 0 warnings and 0 errors, backend tests pass 80/80, frontend lint and production build pass, frontend tests pass 22/22, the dependency audit reports 0 vulnerabilities, and EF Core reports no pending model changes. The report's external-service and operational limitations still apply.
 
 Run the automated checks from the repository root:
 
@@ -72,6 +82,7 @@ Pop-Location
 ## Known limitations
 
 - Live SMTP delivery remains disabled and pending approval.
+- In-application outbox notifications are local operational records; they do not provide SMS, push, or live external-message delivery.
 - Verified DS/GN administrative data is unavailable; the application does not fabricate those records.
 - Device geolocation permission and live map-marker scenarios were not end-to-end verified. Displayed distances are estimates, not road distances or travel times.
 - Financial donation and expenditure processing is disabled; the application records manual bookkeeping entries only. It does not move money or supplies.

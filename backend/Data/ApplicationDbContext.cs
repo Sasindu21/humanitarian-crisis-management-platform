@@ -57,6 +57,7 @@ public class ApplicationDbContext
     public DbSet<DonationAuditEvent> DonationAuditEvents => Set<DonationAuditEvent>();
     public DbSet<TriageRecommendation> TriageRecommendations => Set<TriageRecommendation>();
     public DbSet<CaseNotification> CaseNotifications => Set<CaseNotification>();
+    public DbSet<OutboxEvent> OutboxEvents => Set<OutboxEvent>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
@@ -133,6 +134,12 @@ public class ApplicationDbContext
             .HasOne(row => row.EmergencyRequest).WithMany().OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<CaseNotification>()
             .HasIndex(row => new { row.UserId, row.CreatedAt });
+        modelBuilder.Entity<CaseNotification>()
+            .HasIndex(row => row.EventKey).IsUnique();
+        modelBuilder.Entity<OutboxEvent>()
+            .HasIndex(row => new { row.ProcessedAt, row.Id });
+        modelBuilder.Entity<OutboxEvent>()
+            .HasIndex(row => row.EventKey);
 
         // Province Code must be unique
         modelBuilder.Entity<Province>()

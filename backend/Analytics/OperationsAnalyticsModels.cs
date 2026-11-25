@@ -67,7 +67,10 @@ public sealed record OperationsAnalyticsKpis(
     int AiRecommendations,
     int PendingAiRecommendations,
     int HumanApprovedAiRecommendations,
-    int HumanRecommendationDecisions);
+    int HumanRecommendationDecisions,
+    int AiOverrides,
+    double? AiOverrideRatePercent,
+    double? AverageResponseHours);
 
 /// <summary>A named count used in charts and status summaries.</summary>
 public sealed record AnalyticsCountMetric(string Label, int Count);

@@ -206,6 +206,8 @@ public sealed class CaseNotification
     [MaxLength(450)] public string UserId { get; set; } = "";
     public int EmergencyRequestId { get; set; }
     [MaxLength(220)] public string Message { get; set; } = "";
+    /// <summary>Outbox event that produced this notice. Unique, so a re-processed event cannot notify twice.</summary>
+    [MaxLength(120)] public string? EventKey { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReadAt { get; set; }
 }
