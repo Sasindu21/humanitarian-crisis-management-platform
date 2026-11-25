@@ -225,15 +225,17 @@ test('SQL-backed coordination, review, allocation, shelters, volunteering, donat
   assert.match((await acrossShelters.find((response) => !response.ok).json()).message,
     /quantity.*(request|required)|request.*quantity/i)
   const afterConcurrent = await shelterState()
-  afterConcurrent.notices = await waitForNotices(requester, (notices) => notices.some((notice) =>
-    notice.emergencyRequestId === shelterCase.id &&
-    notice.message.includes('shelter placement for 3 people')))
+  const expectedNoticeCount = beforeConcurrent.notices.length + 1
+  afterConcurrent.notices = await waitForNotices(requester, (notices) =>
+    notices.length >= expectedNoticeCount && notices.some((notice) =>
+      notice.emergencyRequestId === shelterCase.id &&
+      notice.message.includes('shelter placement for 3 people')))
   assert.equal(afterConcurrent.placements.flat()
     .filter((row) => row.emergencyRequestId === shelterCase.id && row.releasedAt === null)
     .reduce((total, row) => total + row.people, 0), 3)
   assert.equal(afterConcurrent.occupancy.reduce((total, people) => total + people, 0),
     beforeConcurrent.occupancy.reduce((total, people) => total + people, 0) + 3)
-  assert.equal(afterConcurrent.notices.length, beforeConcurrent.notices.length + 1)
+  assert.equal(afterConcurrent.notices.length, expectedNoticeCount)
 
   const fractionalCase = await approveShelterRequest('2.50')
   await rejectQuantity(0, 3, fractionalCase)
