@@ -1,5 +1,20 @@
 # HUMANAID Final System Verification
 
+## Official multilingual location names: 27 November 2026 (main `c8324e3`)
+
+| Check | Result |
+|---|---|
+| Backend xUnit | **208/208 passed** (2 new: names match the cited reference; import fills names without overwriting) |
+| Frontend lint, unit tests, build | lint clean; **51/51 passed** (4 new: reference match, language fallback, plain-text labels, si/ta search) |
+| SQL Server + Chrome E2E (`HUMANAID_E2E_20261127_01`) | **238/238 checks passed** (all 234 earlier checks plus 4 new); 0 unhandled server errors; axe 0 violations; no overflow at 375, 768 or 1440 px |
+| Migration rehearsal (restored copy `HUMANAID_MigTest_20261127_01`) | Up, then Down, then Up again. 9/9 provinces and 25/25 districts named; all 34 rows byte-identical to the reference; a deliberately recorded different name survived both Down and Up; users, password hashes, DS/GN checksums and English names unchanged |
+| `HumanitarianCrisisDB` after migration | 13 migrations; the 34 names match the reference; checksums unchanged for users, password hashes, requests, inventory, shelters, donations, DS and GN; still 7 users and 3 administrators |
+
+**Defect found and fixed: Sinhala search over-matched.**
+- The database collation `SQL_Latin1_General_CP1_CI_AS` gives Sinhala characters no weight, so a Sinhala GN search for වැල්ලවත්ත returned 12 rows. Nine were wrong, for example වලව්වත්ත.
+- DS/GN searches now use `Latin1_General_100_CI_AS` for Sinhala and Tamil on SQL Server, and the same search returns exactly the 3 real matches.
+- This collation also explains why an earlier review reported missing Sinhala DS/GN names: those names exist.
+
 ## Final functional verification: 26 November 2026 (after PR #15, main `c1e43ae`)
 
 Fresh results for this pass. Every destructive check ran on isolated databases (`HUMANAID_E2E_20261126_17`–`_20`). `HumanitarianCrisisDB` was only read, backed up and served by the restarted site.
