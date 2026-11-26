@@ -572,3 +572,13 @@
 .stat-card.tone-accent{--tone:#e85d4a}.stat-card.tone-critical{--tone:#c93d36}.stat-card.tone-warning{--tone:#c87925}.stat-card.tone-info{--tone:#6b67b8}
 @media(max-width:800px){.workspace-menu{color:var(--accent-dark);background:var(--accent-soft);border-color:#f1c8c0}.sidebar-governance{display:none}.welcome-card{align-items:stretch;flex-direction:column}.welcome-status{width:100%}.topbar{position:static}}
 @media(max-width:540px){.welcome-status{grid-template-columns:1fr}.welcome-status>p{grid-column:auto}.connection-pill{order:-1}}
+
+/* WCAG 2.1 AA contrast: coral #e85d4a stays for borders, dots and icons, but text and filled
+   buttons with white labels use the theme's darker coral (#bd4033, at least 4.8:1). */
+.app-shell .primary-button,.app-shell .welcome-button{border-color:var(--accent-dark);background:var(--accent-dark)}
+.app-shell .primary-button:hover,.app-shell .welcome-button:hover{border-color:#9e3329;background:#9e3329}
+.app-shell .text-button,.app-shell .shortcut-icon,.app-shell .shortcut-arrow,.app-shell .advisory-sources,
+.app-shell .advisory-sources a,.app-shell .analytics-heading .analytics-eyebrow,
+.app-shell .analytics-bar-button:hover,.app-shell .analytics-bar-button[aria-pressed="true"]{color:var(--accent-dark)}
+.app-shell .stat-card.tone-accent{--tone:var(--accent-dark)}.app-shell .stat-card.tone-warning{--tone:#9a5c18}
+.app-shell .request-description{color:var(--subtle)}
