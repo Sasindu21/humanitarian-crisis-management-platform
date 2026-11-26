@@ -234,7 +234,23 @@ try {
   check('allocating more than stock is refused', overAllocate.status === 400 || overAllocate.status === 409, overAllocate.status)
   const pendingAllocate = await api('POST', '/api/resource-allocations', { token: tokens.logistics, body: { emergencyRequestId: duplicateId, resourceInventoryId: inventory.json?.id, quantity: 1 } })
   check('allocation to an unapproved request is refused', pendingAllocate.status === 400 || pendingAllocate.status === 409, pendingAllocate.status)
-  const allocation = await api('POST', '/api/resource-allocations', { token: tokens.logistics, body: { emergencyRequestId: foodId, resourceInventoryId: inventory.json?.id, quantity: 20, note: 'E2E' } })
+  const recommended = await api('GET', `/api/resource-allocations/recommendations/${foodId}`, { token: tokens.logistics })
+  check('distance-aware stock recommendations list the depot with travel data, alternatives and an advisory plan',
+    recommended.status === 200 && recommended.json?.humanApprovalRequired === true
+      && recommended.json?.resources?.some((row) => row.id === inventory.json?.id && typeof row.distanceSource === 'string')
+      && recommended.json?.plan?.steps?.length > 0 && typeof recommended.json?.routing?.source === 'string',
+    `${recommended.status} ${recommended.json?.routing?.source} ${recommended.text?.slice(0, 200)}`)
+  const caseCannotSeeLogisticsPlan = await api('GET', `/api/resource-allocations/recommendations/${foodId}`, { token: tokens.casemanager })
+  check('stock recommendations for allocation are limited to logistics roles', caseCannotSeeLogisticsPlan.status === 403, caseCannotSeeLogisticsPlan.status)
+  // Two officers reserve the full remaining quantity at the same moment: SQL Server must let exactly one win.
+  const race = await Promise.all([1, 2].map((n) => api('POST', '/api/resource-allocations', { token: tokens.logistics,
+    body: { emergencyRequestId: foodId, resourceInventoryId: inventory.json?.id, quantity: 20, note: `E2E race ${n}` } })))
+  const winners = race.filter((row) => row.status === 201)
+  const stockAfterRace = await api('GET', `/api/resource-inventories/${inventory.json?.id}`, { token: tokens.logistics })
+  check('concurrent allocations of the same stock: exactly one succeeds, the other is refused with 409',
+    winners.length === 1 && race.some((row) => row.status === 409) && stockAfterRace.json?.quantityAvailable === 10,
+    `${race.map((row) => row.status).join(',')} stock=${stockAfterRace.json?.quantityAvailable}`)
+  const allocation = winners[0] ?? race[0]
   check('logistics allocates stock to the approved request', allocation.status === 201, `${allocation.status} ${allocation.text}`)
   for (const status of ['Dispatched', 'Delivered']) {
     const step = await api('PUT', `/api/resource-allocations/${allocation.json?.id}/status`, { token: tokens.logistics, body: { status } })
