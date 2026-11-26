@@ -1,0 +1,7 @@
+.case-workflow { margin-top: 12px; padding: 16px; min-width: 280px; max-width: 420px; border: 1px solid #cbdde2; border-radius: 12px; background: #f1f8f8; white-space: normal; }
+.case-workflow-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.case-workflow form, .case-workflow label { display: grid; gap: 8px; }
+.case-workflow form { margin-top: 16px; gap: 12px; }
+.case-workflow select, .case-workflow textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #adc5cf; border-radius: 8px; background: white; color: #123247; font: inherit; }
+.case-workflow [role="alert"] { color: #a7213d; }
+.case-workflow small { line-height: 1.6; }

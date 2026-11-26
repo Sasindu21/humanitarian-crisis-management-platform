@@ -1,7 +1,8 @@
 param(
     [string]$SqlServer = '',
     [string]$Database = 'HUMANAID_FinalIntegration_20261124',
-    [string]$GrantAdminEmail = ''
+    [string]$GrantAdminEmail = '',
+    [switch]$EnableEmail
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -49,11 +50,13 @@ $env:ConnectionStrings__DefaultConnection = "Server=$SqlServer;Database=$Databas
 $env:Operations__MigrateOnStartup = 'true'
 $env:Operations__GrantAdminEmail = $GrantAdminEmail
 $env:DemoMode = 'false'
-$env:PasswordReset__FrontendOrigin = ''
-$env:Email__Smtp__Host = ''
-$env:Email__Smtp__Username = ''
-$env:Email__Smtp__Password = ''
-$env:Email__Smtp__Sender = ''
+if (!$EnableEmail) {
+    $env:PasswordReset__FrontendOrigin = ''
+    $env:Email__Smtp__Host = ''
+    $env:Email__Smtp__Username = ''
+    $env:Email__Smtp__Password = ''
+    $env:Email__Smtp__Sender = ''
+}
 
 $listener = Get-NetTCPConnection -State Listen -LocalPort 5110 -ErrorAction SilentlyContinue
 if ($listener) {
@@ -108,7 +111,11 @@ foreach ($file in $staleBundles) {
 
 Write-Host 'Website address: http://localhost:5110'
 Write-Host "SQL Server: $SqlServer | Database: $Database"
-Write-Host 'Password recovery email delivery is disabled for this integration run.'
+if ($EnableEmail) {
+    Write-Host 'Email settings enabled. Delivery still requires valid SMTP credentials and recipient opt-in.'
+} else {
+    Write-Host 'Email delivery disabled. Use START-WEBSITE-WITH-GMAIL.cmd to configure Gmail for this run.'
+}
 Write-Host 'Keep this window open and open the address after Now listening appears.'
 & dotnet run --project backend/HumanitarianCrisis.Api.csproj -c Release --no-launch-profile -- --urls http://localhost:5110
 if ($LASTEXITCODE -ne 0) { throw "Backend process exited with code $LASTEXITCODE." }

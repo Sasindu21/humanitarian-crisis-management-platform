@@ -61,11 +61,28 @@ public class ApplicationDbContext
     public DbSet<CommunicationDelivery> CommunicationDeliveries => Set<CommunicationDelivery>();
     public DbSet<EmergencyAnnouncement> EmergencyAnnouncements => Set<EmergencyAnnouncement>();
     public DbSet<AssistanceFeedback> AssistanceFeedback => Set<AssistanceFeedback>();
+    public DbSet<CaseWorkflowEvent> CaseWorkflowEvents => Set<CaseWorkflowEvent>();
+    public DbSet<RequestEvidence> RequestEvidence => Set<RequestEvidence>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<RequestEvidence>()
+            .HasOne(row => row.EmergencyRequest).WithMany().OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RequestEvidence>()
+            .HasIndex(row => new { row.EmergencyRequestId, row.Sha256 }).IsUnique();
+        modelBuilder.Entity<RequestEvidence>().Property(row => row.Data).HasMaxLength(5 * 1024 * 1024);
+
+        modelBuilder.Entity<CaseWorkflowEvent>()
+            .HasOne(row => row.EmergencyRequest).WithMany()
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CaseWorkflowEvent>()
+            .HasIndex(row => new { row.EmergencyRequestId, row.Id });
+        modelBuilder.Entity<EmergencyRequest>()
+            .HasOne<ApplicationUser>().WithMany().HasForeignKey(row => row.AssignedCaseWorkerId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<ApplicationUser>()
             .Property(user => user.PreferredLanguage).HasMaxLength(2).HasDefaultValue("en");

@@ -1,0 +1,11 @@
+.evidence-toggle { margin-top: 8px; }
+.request-evidence { margin-top: 10px; min-width: 260px; max-width: 440px; padding: 16px; background: #f4f9fc; border: 1px solid #cbdde2; border-radius: 12px; white-space: normal; overflow-wrap: anywhere; }
+.evidence-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.request-evidence ul { padding: 0; list-style: none; }
+.request-evidence li { padding: 12px 0; border-bottom: 1px solid #d7e4ea; }
+.request-evidence li strong, .request-evidence small { display: block; }
+.request-evidence form, .request-evidence label { display: grid; gap: 8px; }
+.request-evidence form { gap: 12px; }
+.request-evidence textarea, .request-evidence input { min-width: 0; width: 100%; box-sizing: border-box; font: inherit; }
+.request-evidence textarea { border: 1px solid #adc5cf; border-radius: 8px; padding: 10px; }
+.request-evidence [role="alert"] { color: #a7213d; }

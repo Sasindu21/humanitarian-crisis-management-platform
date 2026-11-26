@@ -9,6 +9,11 @@ public class EmergencyRequest
 {
     public int Id { get; set; }
 
+    [StringLength(450)] public string? AssignedCaseWorkerId { get; set; }
+    public bool IsEscalated { get; set; }
+    public DateTimeOffset? CaseWorkflowUpdatedAt { get; set; }
+    public DateTimeOffset? EvidenceUpdatedAt { get; set; }
+
     [StringLength(450)]
     public string? RequesterUserId { get; set; }
 

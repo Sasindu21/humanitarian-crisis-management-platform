@@ -37,6 +37,7 @@ export default function OpenStreetMapMap({
     if (!element.current) return undefined
     const map = L.map(element.current, { scrollWheelZoom: false }).setView([7.8731, 80.7718], 7)
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      referrerPolicy: 'strict-origin',
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
     }).addTo(map)

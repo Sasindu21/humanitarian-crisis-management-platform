@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -30,15 +29,20 @@ public class EmergencyRequestsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<EmergencyRequestResponse>>> GetAll(
         [FromQuery] int? crisisReportId)
-        => Ok(await ListRequests(crisisReportId, ownerOnly: !User.InAnyRole(OperationsAccess.CaseReaders)));
+        => Ok(await ListRequests(
+            crisisReportId,
+            ownerOnly: !User.InAnyRole(OperationsAccess.CaseReaders)));
 
     [HttpGet("mine")]
     public async Task<ActionResult<IEnumerable<EmergencyRequestResponse>>> GetMine()
         => Ok(await ListRequests(crisisReportId: null, ownerOnly: true));
 
-    private async Task<List<EmergencyRequestResponse>> ListRequests(int? crisisReportId, bool ownerOnly)
+    private async Task<List<EmergencyRequestResponse>> ListRequests(
+        int? crisisReportId,
+        bool ownerOnly)
     {
         var query = _context.EmergencyRequests.AsNoTracking();
+
         if (ownerOnly)
         {
             var requesterId = User.ActorId();
@@ -68,6 +72,13 @@ public class EmergencyRequestsController : ControllerBase
                 Longitude = r.Longitude,
                 Priority = r.Priority,
                 Status = r.Status,
+                AiReviewState = _context.TriageRecommendations
+                    .Where(assessment =>
+                        assessment.EmergencyRequestId == r.Id)
+                    .OrderByDescending(assessment => assessment.CreatedAt)
+                    .ThenByDescending(assessment => assessment.Id)
+                    .Select(assessment => assessment.State)
+                    .FirstOrDefault() ?? "NotAssessed",
                 RequestedAt = r.RequestedAt
             })
             .ToListAsync();
@@ -81,9 +92,12 @@ public class EmergencyRequestsController : ControllerBase
     {
         var staff = User.InAnyRole(OperationsAccess.CaseReaders);
         var requesterId = User.ActorId();
+
         var request = await _context.EmergencyRequests
             .AsNoTracking()
-            .Where(r => r.Id == id && (staff || r.RequesterUserId == requesterId))
+            .Where(r =>
+                r.Id == id &&
+                (staff || r.RequesterUserId == requesterId))
             .Select(r => new EmergencyRequestResponse
             {
                 Id = r.Id,
@@ -99,6 +113,13 @@ public class EmergencyRequestsController : ControllerBase
                 Longitude = r.Longitude,
                 Priority = r.Priority,
                 Status = r.Status,
+                AiReviewState = _context.TriageRecommendations
+                    .Where(assessment =>
+                        assessment.EmergencyRequestId == r.Id)
+                    .OrderByDescending(assessment => assessment.CreatedAt)
+                    .ThenByDescending(assessment => assessment.Id)
+                    .Select(assessment => assessment.State)
+                    .FirstOrDefault() ?? "NotAssessed",
                 RequestedAt = r.RequestedAt
             })
             .FirstOrDefaultAsync();
@@ -120,9 +141,20 @@ public class EmergencyRequestsController : ControllerBase
         [FromBody] SaveEmergencyRequestRequest request)
     {
         if (decimal.Round(request.QuantityRequested, 2) != request.QuantityRequested)
-            return BadRequest(new { message = "Quantity supports up to two decimal places." });
+        {
+            return BadRequest(new
+            {
+                message = "Quantity supports up to two decimal places."
+            });
+        }
+
         if (request.Latitude.HasValue != request.Longitude.HasValue)
-            return BadRequest(new { message = "Provide both latitude and longitude, or neither." });
+        {
+            return BadRequest(new
+            {
+                message = "Provide both latitude and longitude, or neither."
+            });
+        }
 
         var crisis = await _context.CrisisReports
             .FindAsync(request.CrisisReportId);
@@ -158,7 +190,9 @@ public class EmergencyRequestsController : ControllerBase
             QuantityRequested = request.QuantityRequested,
             UnitOfMeasure = request.UnitOfMeasure.Trim(),
             GNDivisionId = request.GNDivisionId,
-            LocationDescription = string.IsNullOrWhiteSpace(request.LocationDescription) ? null : request.LocationDescription.Trim(),
+            LocationDescription = string.IsNullOrWhiteSpace(request.LocationDescription)
+                ? null
+                : request.LocationDescription.Trim(),
             Latitude = request.Latitude,
             Longitude = request.Longitude,
             Priority = request.Priority,
@@ -167,7 +201,6 @@ public class EmergencyRequestsController : ControllerBase
         };
 
         _context.EmergencyRequests.Add(emergencyRequest);
-
         await _context.SaveChangesAsync();
 
         var response = ToResponse(emergencyRequest, crisis.Title);
@@ -175,8 +208,7 @@ public class EmergencyRequestsController : ControllerBase
         return CreatedAtAction(
             nameof(GetById),
             new { id = emergencyRequest.Id },
-            response
-        );
+            response);
     }
 
     // PUT: api/emergency-requests/1
@@ -187,10 +219,14 @@ public class EmergencyRequestsController : ControllerBase
         [FromBody] SaveEmergencyRequestRequest request)
     {
         if (decimal.Round(request.QuantityRequested, 2) != request.QuantityRequested)
-            return BadRequest(new { message = "Quantity supports up to two decimal places." });
+        {
+            return BadRequest(new
+            {
+                message = "Quantity supports up to two decimal places."
+            });
+        }
 
-        var existing = await _context.EmergencyRequests
-            .FindAsync(id);
+        var existing = await _context.EmergencyRequests.FindAsync(id);
 
         if (existing == null)
         {
@@ -200,7 +236,6 @@ public class EmergencyRequestsController : ControllerBase
             });
         }
 
-        // Only pending requests can be edited.
         if (existing.Status != "Pending")
         {
             return Conflict(new
@@ -212,7 +247,11 @@ public class EmergencyRequestsController : ControllerBase
         var hasAllocations = await _context.ResourceAllocations
             .AnyAsync(a => a.EmergencyRequestId == id);
 
-        if (hasAllocations || await _context.TriageRecommendations.AnyAsync(row => row.EmergencyRequestId == id))
+        if (hasAllocations ||
+            await _context.RequestEvidence.AnyAsync(row => row.EmergencyRequestId == id) ||
+            await _context.CaseWorkflowEvents.AnyAsync(row => row.EmergencyRequestId == id) ||
+            await _context.TriageRecommendations
+                .AnyAsync(row => row.EmergencyRequestId == id))
         {
             return Conflict(new
             {
@@ -251,9 +290,20 @@ public class EmergencyRequestsController : ControllerBase
         existing.QuantityRequested = request.QuantityRequested;
         existing.UnitOfMeasure = request.UnitOfMeasure.Trim();
         existing.GNDivisionId = request.GNDivisionId;
+
         if (request.Latitude.HasValue != request.Longitude.HasValue)
-            return BadRequest(new { message = "Provide both latitude and longitude, or neither." });
-        existing.LocationDescription = string.IsNullOrWhiteSpace(request.LocationDescription) ? null : request.LocationDescription.Trim();
+        {
+            return BadRequest(new
+            {
+                message = "Provide both latitude and longitude, or neither."
+            });
+        }
+
+        existing.LocationDescription =
+            string.IsNullOrWhiteSpace(request.LocationDescription)
+                ? null
+                : request.LocationDescription.Trim();
+
         existing.Latitude = request.Latitude;
         existing.Longitude = request.Longitude;
         existing.Priority = request.Priority;
@@ -266,7 +316,10 @@ public class EmergencyRequestsController : ControllerBase
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Conflict(new { message = "This request changed. Refresh before editing it." });
+            return Conflict(new
+            {
+                message = "This request changed. Refresh before editing it."
+            });
         }
     }
 
@@ -275,8 +328,7 @@ public class EmergencyRequestsController : ControllerBase
     [Authorize(Roles = OperationsAccess.Cases)]
     public async Task<IActionResult> Delete(int id)
     {
-        var existing = await _context.EmergencyRequests
-            .FindAsync(id);
+        var existing = await _context.EmergencyRequests.FindAsync(id);
 
         if (existing == null)
         {
@@ -297,11 +349,13 @@ public class EmergencyRequestsController : ControllerBase
         var hasAllocations = await _context.ResourceAllocations
             .AnyAsync(a => a.EmergencyRequestId == id);
 
-        if (hasAllocations || await _context.TriageRecommendations.AnyAsync(row => row.EmergencyRequestId == id))
+        if (hasAllocations ||
+            await _context.TriageRecommendations
+                .AnyAsync(row => row.EmergencyRequestId == id))
         {
             return Conflict(new
             {
-                message = "Cannot delete a request with allocations or a recorded assessment."
+                message = "Cannot delete a request with allocations, evidence, recorded assessments, or case management history."
             });
         }
 
@@ -314,7 +368,10 @@ public class EmergencyRequestsController : ControllerBase
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Conflict(new { message = "This request changed. Refresh before deleting it." });
+            return Conflict(new
+            {
+                message = "This request changed. Refresh before deleting it."
+            });
         }
     }
 
@@ -337,6 +394,7 @@ public class EmergencyRequestsController : ControllerBase
             Longitude = request.Longitude,
             Priority = request.Priority,
             Status = request.Status,
+            AiReviewState = "NotAssessed",
             RequestedAt = request.RequestedAt
         };
     }
@@ -397,5 +455,6 @@ public class EmergencyRequestResponse
     public double? Longitude { get; set; }
     public string Priority { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
+    public string AiReviewState { get; set; } = "NotAssessed";
     public DateTime RequestedAt { get; set; }
 }

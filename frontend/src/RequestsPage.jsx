@@ -2,9 +2,41 @@ import { useEffect, useMemo, useState } from 'react'
 import { authenticatedFetch } from './authApi.js'
 import { formatSqlDate } from './sqlDate.js'
 import LocationCapture from './LocationCapture.jsx'
+import RequestTimeline from './RequestTimeline.jsx'
+import CaseWorkflow from './CaseWorkflow.jsx'
+import RequestEvidence from './RequestEvidence.jsx'
 import './RequestsPage.css'
-import { t } from './i18n.js'
+import { t, useI18n } from './i18n.js'
 
+const reviewMessages = {
+  en: {
+    heading: 'AI review',
+    NotAssessed: 'Awaiting AI assessment',
+    Pending: 'AI assessment completed — awaiting coordinator review',
+    Deferred: 'Coordinator review deferred',
+    Approved: 'Coordinator decision recorded',
+    Rejected: 'AI recommendation declined — awaiting follow-up',
+    unknown: 'Review progress unavailable',
+  },
+  si: {
+    heading: 'AI සමාලෝචනය',
+    NotAssessed: 'AI ඇගයීම සඳහා රැඳී සිටී',
+    Pending: 'AI ඇගයීම අවසන් — නිලධාරියාගේ සමාලෝචනයට යොමු කර ඇත',
+    Deferred: 'නිලධාරියාගේ සමාලෝචනය කල් දමා ඇත',
+    Approved: 'නිලධාරියාගේ තීරණය සටහන් කර ඇත',
+    Rejected: 'AI නිර්දේශය ප්‍රතික්ෂේප කර ඇත — වැඩිදුර සමාලෝචනයට යොමු කර ඇත',
+    unknown: 'සමාලෝචන ප්‍රගතිය ලබාගත නොහැක',
+  },
+  ta: {
+    heading: 'AI மதிப்பாய்வு',
+    NotAssessed: 'AI மதிப்பீட்டிற்காகக் காத்திருக்கிறது',
+    Pending: 'AI மதிப்பீடு முடிந்தது — ஒருங்கிணைப்பாளர் மதிப்பாய்விற்காகக் காத்திருக்கிறது',
+    Deferred: 'ஒருங்கிணைப்பாளர் மதிப்பாய்வு ஒத்திவைக்கப்பட்டது',
+    Approved: 'ஒருங்கிணைப்பாளரின் முடிவு பதிவு செய்யப்பட்டது',
+    Rejected: 'AI பரிந்துரை நிராகரிக்கப்பட்டது — தொடர் மதிப்பாய்விற்காகக் காத்திருக்கிறது',
+    unknown: 'மதிப்பாய்வு முன்னேற்றம் கிடைக்கவில்லை',
+  },
+}
 const types = ['Food', 'Water', 'Medicine', 'Shelter', 'Rescue']
 const priorities = ['Low', 'Medium', 'High', 'Critical']
 const blankRequest = {
@@ -66,6 +98,8 @@ async function readError(response) {
 }
 
 export default function RequestsPage({ crisisReports = [], canCoordinate = true }) {
+  const { language } = useI18n()
+  const reviewText = reviewMessages[language] || reviewMessages.en
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [listError, setListError] = useState('')
@@ -77,6 +111,28 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('All')
+  const [workflow, setWorkflow] = useState([])
+  const [workflowFilter, setWorkflowFilter] = useState('All')
+  const [workflowReload, setWorkflowReload] = useState(0)
+  const [workflowError, setWorkflowError] = useState('')
+
+  useEffect(() => {
+    if (!canCoordinate) return
+    const controller = new AbortController()
+    async function loadWorkflow() {
+      try {
+        const response = await authenticatedFetch('/api/case-workflow', { signal: controller.signal })
+        if (!response.ok) throw new Error('Case management filters are unavailable. Refresh before using them.')
+        const rows = await response.json()
+        if (!Array.isArray(rows)) throw new Error('Unexpected case management response.')
+        if (!controller.signal.aborted) { setWorkflow(rows); setWorkflowError('') }
+      } catch (cause) {
+        if (!controller.signal.aborted) { setWorkflowError(cause.message); setWorkflow([]) }
+      }
+    }
+    void loadWorkflow()
+    return () => controller.abort()
+  }, [canCoordinate, reloadCount, workflowReload])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -105,9 +161,13 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
   const filtered = useMemo(() => requests.filter((request) => {
     const text = [request.requestType, request.description, request.priority,
       request.crisisReportId, request.status].join(' ').toLowerCase()
-    return text.includes(search.trim().toLowerCase()) &&
+    const assignment = workflow.find((row) => row.id === request.id)
+    const matchesWorkflow = !canCoordinate || workflowError || workflowFilter === 'All' || (assignment && (
+      workflowFilter === 'Escalated' ? assignment.isEscalated :
+        workflowFilter === 'Unassigned' ? !assignment.assignedCaseWorkerId : !!assignment.assignedCaseWorkerId))
+    return text.includes(search.trim().toLowerCase()) && matchesWorkflow &&
       (status === 'All' || request.status === status)
-  }), [requests, search, status])
+  }), [requests, search, status, workflow, workflowFilter, workflowError, canCoordinate])
 
   function changeField(event) {
     const { name, value } = event.target
@@ -174,16 +234,16 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
           <h2>{t(canCoordinate ? 'Incoming assistance requests' : 'Request emergency assistance')}</h2>
           <p>{t(canCoordinate ? 'Review submitted requests or record a new case.' : 'Link your request to an existing crisis report.')}</p>
         </div>
-        {canCoordinate && <div className="request-toolbar">
+        <div className="request-toolbar">
           <button type="button" className="outline-button" onClick={() => {
             setLoading(true)
             setReloadCount((count) => count + 1)
           }}>{t('↻ Refresh')}</button>
-          <button type="button" className="primary-button" onClick={() => {
+          {canCoordinate && <button type="button" className="primary-button" onClick={() => {
             setFormOpen((visible) => !visible)
             setError('')
-          }}>{t(formOpen ? 'Close form' : '+ Request assistance')}</button>
-        </div>}
+          }}>{t(formOpen ? 'Close form' : '+ Request assistance')}</button>}
+        </div>
       </div>
 
       {error && <div className="request-notice request-error" role="alert">{t(error)}</div>}
@@ -230,7 +290,15 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
 
       {!canCoordinate && <div className="panel-header"><h2>{t('Your submitted requests')}</h2></div>}
       {!loading && listError && <div className="request-notice request-error" role="alert">{t(listError)}</div>}
+      {canCoordinate && workflowError && <p role="alert" className="request-notice request-error">{t(workflowError)}</p>}
       {!listError && <div className="request-filterbar">
+        {canCoordinate && <select aria-label={t('Filter by case management')} value={workflowFilter}
+          disabled={!!workflowError} onChange={(event) => setWorkflowFilter(event.target.value)}>
+          <option value="All">{t('All case assignments')}</option>
+          <option value="Escalated">{t('Escalated cases')}</option>
+          <option value="Unassigned">{t('Unassigned cases')}</option>
+          <option value="Assigned">{t('Assigned cases')}</option>
+        </select>}
         <input type="search" aria-label={t('Search requests')} placeholder={t('Search category, priority, description…')} value={search} onChange={(event) => setSearch(event.target.value)} />
         <select aria-label={t('Filter by status')} value={status} onChange={(event) => setStatus(event.target.value)}>
           {['All', 'Pending', 'Approved', 'InProgress', 'Fulfilled', 'Cancelled'].map((value) =>
@@ -241,16 +309,24 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
       {loading ? <div className="state-message" role="status">{t('Loading assistance requests…')}</div> : !listError && (
         filtered.length === 0 ? <div className="empty-state"><h3>{t('No matching requests')}</h3><p>{t('Only records returned by the backend are displayed here.')}</p></div> :
           <div className="table-scroll"><table className="reports-table">
-            <thead><tr><th>{t('Case')}</th><th>{t('Type')}</th><th>{t('Priority')}</th><th>{t('Quantity')}</th><th>{t('Status')}</th><th>{t('Requested')}</th></tr></thead>
+            <thead><tr><th>{t('Case')}</th><th>{t('Type')}</th><th>{t('Priority')}</th><th>{t('Quantity')}</th><th>{t('Status')}</th><th>{reviewText.heading}</th><th>{t('Requested')}</th></tr></thead>
             <tbody>{filtered.map((request) =>
               <tr key={request.id}>
                 <td><strong className="report-title">{t('Request #{id}', { id: request.id })}</strong><div className="report-meta">{t('Crisis #{id}', { id: request.crisisReportId })}</div><p className="request-description">{request.description}</p>
                   {request.locationDescription && <p className="report-meta">📍 {request.locationDescription}</p>}
+                  <RequestTimeline requestId={request.id} />
+                  <RequestEvidence requestId={request.id} closed={['Fulfilled', 'Cancelled'].includes(request.status)} />
+                  {canCoordinate && <>
+                    {workflow.find((row) => row.id === request.id)?.isEscalated &&
+                      <p className="pill critical">{t('Escalated — coordinator attention required')}</p>}
+                    <CaseWorkflow requestId={request.id} onUpdated={() => setWorkflowReload((value) => value + 1)} />
+                  </>}
                   {!canCoordinate && request.status === 'Fulfilled' && <FeedbackForm requestId={request.id} />}</td>
                 <td>{t(request.requestType)}</td>
                 <td><span className={'pill ' + String(request.priority || 'Medium').toLowerCase()}>{t(request.priority)}</span></td>
                 <td>{Number(request.quantityRequested || 0).toLocaleString('en-LK')} {t(request.unitOfMeasure)}</td>
                 <td><span className="status-pill">{t(request.status)}</span></td>
+                <td><span className="operations-detail">{Object.hasOwn(reviewText, request.aiReviewState) && request.aiReviewState !== 'heading' && request.aiReviewState !== 'unknown' ? reviewText[request.aiReviewState] : reviewText.unknown}</span></td>
                 <td>{formatSqlDate(request.requestedAt)}</td>
               </tr>)}</tbody>
           </table></div>

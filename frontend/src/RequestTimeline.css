@@ -1,0 +1,9 @@
+.request-progress { margin-top: 12px; }
+.request-timeline { margin-top: 12px; padding: 16px; border: 1px solid var(--surface-edge, #cbdedb); border-radius: 10px; background: var(--surface, #f8fcfb); min-width: 260px; white-space: normal; }
+.timeline-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.request-timeline ol { list-style: none; padding: 0 0 0 12px; margin: 16px 0 0 4px; border-left: 2px solid #49a893; }
+.request-timeline li { position: relative; padding: 0 0 18px 10px; }
+.request-timeline li::before { content: ''; position: absolute; left: -17px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: #087f70; }
+.request-timeline time { display: block; margin-top: 4px; font-size: .75rem; color: var(--text-muted, #536877); }
+.request-timeline p { margin: 7px 0; }
+.request-timeline small { overflow-wrap: anywhere; }

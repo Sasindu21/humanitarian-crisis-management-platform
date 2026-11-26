@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { CaseSelect, MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import { t } from './i18n.js'
+import { needsVerification, selectTriageQueue } from './triageQueue.js'
+import './TriagePage.css'
+
+const defaultFilters = { search: '', state: 'open', priority: 'all', verifyOnly: false, sort: 'priority' }
 
 const dateFormat = new Intl.DateTimeFormat('en-LK', {
   timeZone: 'Asia/Colombo', dateStyle: 'medium', timeStyle: 'short',
@@ -104,7 +108,7 @@ function OperationalRecommendations({ request }) {
         {t(expanded ? 'Hide operational suggestions' : 'Find resource, shelter and volunteer suggestions')}
       </button>
       {expanded && <RequestFeedback data={data} />}
-      {data.data && (
+      {expanded && data.data && (
         <div aria-live="polite">
           <p className="operations-detail">
             {t('Advisory suggestions only. A coordinator must approve the request before reserving resources, placing people, assigning volunteers or dispatching supplies.')}
@@ -149,6 +153,7 @@ function OperationalRecommendations({ request }) {
 }
 
 export default function TriagePage() {
+  const [filters, setFilters] = useState(defaultFilters)
   const cases = useOperationsData('/api/emergency-requests')
   const assessments = useOperationsData('/api/triage')
   const mutation = useOperationsMutation(() => {
@@ -158,6 +163,10 @@ export default function TriagePage() {
   const assessed = new Set(assessments.data?.map((row) => row.emergencyRequestId))
   const eligible = (row) => row.status === 'Pending' && !assessed.has(row.id)
   const available = assessments.data && cases.data?.some(eligible)
+  const records = assessments.data ?? []
+  const visible = selectTriageQueue(records, cases.data ?? [], filters)
+  const pendingCount = records.filter((row) => ['Pending', 'Deferred'].includes(row.state)).length
+  const updateFilter = (name, value) => setFilters((current) => ({ ...current, [name]: value }))
 
   function generate(event) {
     event.preventDefault()
@@ -179,13 +188,61 @@ export default function TriagePage() {
           </form>
         )}
       </RecordsPanel>
-      {assessments.data?.map((row) => {
+      {assessments.data && (
+        <RecordsPanel title={t('Review queue')} description={t('Open assessments appear first. Review the recommendation before recording a decision.')}>
+          <div className="operations-form">
+            <div className="triage-summary">
+              <span>{t('{count} awaiting review', { count: pendingCount })}</span>
+              <span>{t('{count} critical awaiting review', { count: records.filter((row) => ['Pending', 'Deferred'].includes(row.state) && row.priority === 'Critical').length })}</span>
+            </div>
+            <div className="triage-filters">
+              <label>{t('Search assessments')}
+                <input type="search" value={filters.search} onChange={(event) => updateFilter('search', event.target.value)}
+                  placeholder={t('Request number, crisis, type or description')} />
+              </label>
+              <label>{t('Review status')}
+                <select value={filters.state} onChange={(event) => updateFilter('state', event.target.value)}>
+                  <option value="open">{t('Awaiting review')}</option>
+                  <option value="all">{t('All statuses')}</option>
+                  {['Pending', 'Deferred', 'Approved', 'Rejected'].map((state) => <option key={state} value={state}>{t(state)}</option>)}
+                </select>
+              </label>
+              <label>{t('Suggested priority')}
+                <select value={filters.priority} onChange={(event) => updateFilter('priority', event.target.value)}>
+                  <option value="all">{t('All priorities')}</option>
+                  {['Critical', 'High', 'Medium', 'Low'].map((priority) => <option key={priority} value={priority}>{t(priority)}</option>)}
+                </select>
+              </label>
+              <label>{t('Sort assessments')}
+                <select value={filters.sort} onChange={(event) => updateFilter('sort', event.target.value)}>
+                  <option value="priority">{t('Priority, then oldest first')}</option>
+                  <option value="newest">{t('Newest first')}</option>
+                </select>
+              </label>
+            </div>
+            <div className="triage-filter-actions">
+              <label><input type="checkbox" checked={filters.verifyOnly}
+                onChange={(event) => updateFilter('verifyOnly', event.target.checked)} />{t('Needs verification only')}</label>
+              <button type="button" className="outline-button" onClick={() => setFilters(defaultFilters)}>{t('Clear filters')}</button>
+            </div>
+            <p role="status" className="operations-detail">{t('Showing {shown} of {total} loaded assessments', { shown: visible.length, total: records.length })}</p>
+            {visible.length === 0 && <p>{t(records.length ? 'No assessments match these filters.' : 'Generate a recommendation for a pending request to start reviewing.')}</p>}
+          </div>
+        </RecordsPanel>
+      )}
+      {visible.map((row) => {
         const request = cases.data?.find((item) => item.id === row.emergencyRequestId)
         return (
           <RecordsPanel title={t('Request #{id} · {status}', { id: row.emergencyRequestId, status: t(row.state) })} key={row.id}>
             <div className="operations-form">
               {request && <p>{t(request.requestType)} · {request.crisisReportTitle}<br />{request.description}</p>}
               <strong>{t('Suggested priority {priority} · Score {score}/100', { priority: t(row.priority), score: row.score })}</strong>
+              {needsVerification(row) && (
+                <div className="triage-verification" role="note">
+                  <strong>{t('Needs verification')}</strong>
+                  <p>{t('The description contains uncertain or conflicting information. Verify the circumstances before deciding.')}</p>
+                </div>
+              )}
               <p className="operations-detail">{t('Confidence signal: {confidence} · {method} · {time} Sri Lanka time', { confidence: t(row.confidence), method: t(row.method), time: dateFormat.format(new Date(row.createdAt)) })}</p>
               <ul className="operations-reasons">{row.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
               <DuplicateCheck requestId={row.emergencyRequestId} />
