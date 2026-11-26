@@ -1306,4 +1306,12 @@ export default {
   "Overview": "දළ විශ්ලේෂණය",
   "Operations": "මෙහෙයුම්",
   "Intelligence": "බුද්ධි විශ්ලේෂණය",
+  "Human decisions first": "මානව තීරණ ප්‍රථමයි",
+  "AI recommendations always require authorised review.": "AI නිර්දේශ සඳහා සැමවිටම බලයලත් සමාලෝචනයක් අවශ්‍ය වේ.",
+  "Open AI triage review": "AI ප්‍රමුඛතා සමාලෝචනය විවෘත කරන්න",
+  "Humanitarian operations centre": "මානුෂීය මෙහෙයුම් මධ්‍යස්ථානය",
+  "Operational overview": "මෙහෙයුම් දළ විශ්ලේෂණය",
+  "Open incidents": "විවෘත සිදුවීම්",
+  "People affected": "බලපෑමට ලක්වූ පුද්ගලයින්",
+  "Live information from authorised records": "බලයලත් වාර්තා වලින් සජීවී තොරතුරු",
 }

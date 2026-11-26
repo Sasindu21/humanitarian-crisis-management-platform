@@ -7,6 +7,7 @@ import { t } from './i18n.js'
 import { BRAND } from './brand.js'
 import LiveNetworkBackground from './LiveNetworkBackground.jsx'
 import { CrisisBriefingPanel, SupportAssistantPanel } from './CoordinationPanels.jsx'
+import NavIcon from './NavIcon.jsx'
 
 function OperationsSummary() {
   const summary = useOperationsData('/api/operations-summary')
@@ -201,11 +202,17 @@ export default function OperationsDashboard({ role, access, pages, onNavigate, o
       <section className="welcome-card">
         <LiveNetworkBackground density={0.6} />
         <div className="welcome-content">
+          <p className="welcome-eyebrow"><span aria-hidden="true" /> {t('Humanitarian operations centre')}</p>
           <h2>{t(content.heading)}</h2>
           <p>{t(content.description)}</p>
           <button type="button" className="welcome-button" onClick={canReport ? onCreate : () => onNavigate(isStaff ? content.shortcuts[0] : 'requests')}>
-            {canReport ? t('Submit a crisis report') : isStaff ? t('Open {page}', { page: t(pages[content.shortcuts[0]].title) }) : t('Request assistance')} <span aria-hidden="true">↗</span>
+            {canReport ? t('Submit a crisis report') : isStaff ? t('Open {page}', { page: t(pages[content.shortcuts[0]].title) }) : t('Request assistance')}
           </button>
+        </div>
+        <div className="welcome-status" aria-label={t('Operational overview')}>
+          <div><NavIcon name="pulse" size={22} /><span><strong>{reportStatus === 'ready' ? openReports.length : '—'}</strong>{t('Open incidents')}</span></div>
+          <div><NavIcon name="people" size={22} /><span><strong>{reportStatus === 'ready' ? stats.affected.toLocaleString('en-LK') : '—'}</strong>{t('People affected')}</span></div>
+          <p><span aria-hidden="true" /> {t('Live information from authorised records')}</p>
         </div>
       </section>
 
@@ -249,9 +256,9 @@ export default function OperationsDashboard({ role, access, pages, onNavigate, o
         <div className="shortcut-grid">
           {content.shortcuts.map((id) => (
             <button className="shortcut-card" type="button" key={id} onClick={() => onNavigate(id)}>
-              <span className="shortcut-icon" aria-hidden="true">{pages[id].icon}</span>
+              <span className="shortcut-icon" aria-hidden="true"><NavIcon name={id} size={20} /></span>
               <span>{t(pages[id].title)}</span>
-              <span className="shortcut-arrow" aria-hidden="true">↗</span>
+              <span className="shortcut-arrow" aria-hidden="true"><NavIcon name="chevron" size={16} /></span>
             </button>
           ))}
         </div>
