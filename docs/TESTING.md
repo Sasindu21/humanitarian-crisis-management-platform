@@ -16,7 +16,7 @@
 | Business logic and priority/allocation logic | `OperationalRecommendationEngineTests`, `CommunicationAndDecisionSupportTests`, `CaseCoordinationTests`, E2E allocation and shortage checks |
 | AI workflow and human approval | Triage tests, classifier theory, E2E approve, override, reject and the second-decision refusal |
 | Notifications (duplicates, retries, languages, push) | `NotificationOutboxTests`, `CommunicationAndDecisionSupportTests`, `WebPushTests`, E2E ledger checks |
-| Database migrations | EF `has-pending-model-changes`; every E2E run creates a new database through all 11 migrations on SQL Server; CI migrates a SQL Server container |
+| Database migrations | EF `has-pending-model-changes`; every E2E run creates a new database through all 12 migrations on SQL Server; CI migrates a SQL Server container |
 | Security regression | Tampered JWT, revocation, SQL-injection text, disguised upload, rate limits, headers, host filtering, production fail-fast |
 | Accessibility | axe-core WCAG 2.0/2.1 A and AA on every page for Admin and citizen (E2E) |
 | Performance and stability | `stability.mjs` |

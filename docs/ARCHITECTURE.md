@@ -19,7 +19,7 @@ ASP.NET Core API  ── Identity + JWT (role claims, security-stamp check on ev
    │                       └─► External: OpenStreetMap tiles, Nominatim geocoding, OSRM routing,
    │                                     Department of Meteorology CAP feed
    ▼
-SQL Server (EF Core 10, 11 migrations, 39 tables)
+SQL Server (EF Core 10, 12 migrations, 40 tables)
 ```
 
 ### Why a modular monolith
