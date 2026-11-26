@@ -439,7 +439,7 @@ builder.Services
                 var stamp = context.Principal?.FindFirstValue("security_stamp");
                 var users = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
                 var user = id is null ? null : await users.FindByIdAsync(id);
-                if (user is null || string.IsNullOrEmpty(stamp)
+                if (user is null || user.DeactivatedAt is not null || string.IsNullOrEmpty(stamp)
                     || !string.Equals(stamp, await users.GetSecurityStampAsync(user), StringComparison.Ordinal))
                     context.Fail("The session is no longer valid. Please sign in again.");
             }

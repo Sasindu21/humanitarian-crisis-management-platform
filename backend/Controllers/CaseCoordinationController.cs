@@ -96,6 +96,29 @@ public sealed partial class CaseCoordinationController(ApplicationDbContext db, 
         return await SaveAsync(() => Ok(new { merged = Summary(source), into = Summary(target) }), ct);
     }
 
+    [HttpPost("reopen")]
+    [Authorize(Roles = OperationsAccess.Cases)]
+    [EndpointSummary("Reopen a fulfilled or cancelled request with a recorded reason (merged duplicates stay closed)")]
+    public async Task<IActionResult> Reopen(int id, ReopenInput input, CancellationToken ct)
+    {
+        var request = await db.EmergencyRequests.SingleOrDefaultAsync(row => row.Id == id, ct);
+        if (request is null) return NotFound();
+        if (request.Status is not ("Fulfilled" or "Cancelled"))
+            return Conflict(new { message = "Only a fulfilled or cancelled request can be reopened." });
+        if (request.MergedIntoRequestId is not null)
+            return Conflict(new { message = "A merged duplicate stays closed; continue work on the surviving request." });
+
+        // A fulfilled case resumes delivery work; a cancelled one returns to review.
+        request.Status = request.Status == "Fulfilled" ? "InProgress" : "Pending";
+        db.RequestHistory.Add(new RequestHistoryEntry
+        {
+            EmergencyRequestId = request.Id, Action = "Reopened", ToValue = request.Status,
+            Note = input.Reason.Trim(), ActorUserId = User.ActorId(), OccurredAt = clock.GetUtcNow(),
+        });
+        CaseNotices.Add(db, request, "A case manager reopened your assistance request. You will receive further updates.");
+        return await SaveAsync(() => Ok(Summary(request)), ct);
+    }
+
     [HttpGet("history")]
     [EndpointSummary("Timeline of status, priority, escalation, merge and AI-review decisions")]
     public async Task<IActionResult> History(int id, CancellationToken ct)
@@ -235,6 +258,8 @@ public sealed partial class CaseCoordinationController(ApplicationDbContext db, 
     private sealed record TimelineItem(string Action, string? FromValue, string? ToValue, string? Note, string? ActorUserId, DateTimeOffset OccurredAt);
 
     public sealed record EscalationInput([Required, StringLength(500, MinimumLength = 5)] string Reason);
+
+    public sealed record ReopenInput([Required, StringLength(500, MinimumLength = 5)] string Reason);
 
     public sealed record MergeInput([Range(1, int.MaxValue)] int IntoRequestId, [StringLength(500)] string? Note);
 }

@@ -31,4 +31,13 @@ public class CrisisReport
     public int AffectedPeople { get; set; }
 
     public DateTime ReportedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Operational area: the affected province, and district where known.</summary>
+    public int? ProvinceId { get; set; }
+
+    public Province? Province { get; set; }
+
+    public int? DistrictId { get; set; }
+
+    public District? District { get; set; }
 }
