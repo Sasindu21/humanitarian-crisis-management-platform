@@ -9,7 +9,8 @@ import AnnouncementsPanel from './AnnouncementsPanel.jsx'
 import OperationsDashboard from './OperationsDashboard.jsx'
 import NotificationsPanel from './NotificationsPanel.jsx'
 import { colomboDateTime, LANGUAGES, t, useI18n } from './i18n.js'
-import { BrandMark } from './LandingPage.jsx'
+import { BRAND } from './brand.js'
+import BrandMark from './BrandMark.jsx'
 
 const API_URL = '/api/crisis-reports'
 // Each workspace page loads on first use so the initial download stays small.
@@ -437,7 +438,7 @@ function App({ user, onLogout }) {
         <div className="brand">
           <BrandMark size={38} />
           <div>
-            <strong>{t('HUMANAID')}</strong>
+            <strong>{BRAND.name}</strong>
             <small>{t('Crisis coordination')}</small>
           </div>
         </div>
@@ -765,7 +766,7 @@ function App({ user, onLogout }) {
         </main>
 
         <footer className="footer">
-          <span>{t('HUMANAID · Coursework prototype')}</span>
+          <span>{t('Rakawarana · Coursework prototype')}</span>
         </footer>
       </div>
     </div>

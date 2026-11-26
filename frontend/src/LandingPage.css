@@ -35,11 +35,20 @@
 }
 
 .landing-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   padding: 24px clamp(16px, 8vw, 120px) 88px;
   color: white;
   background:
     radial-gradient(ellipse at 88% 10%, rgba(38, 126, 122, 0.45), transparent 50%),
     linear-gradient(150deg, #132d41 0%, #0b1828 100%);
+}
+
+.landing-nav,
+.landing-hero-content {
+  position: relative;
+  z-index: 1;
 }
 
 .landing-nav {
@@ -57,10 +66,28 @@
   color: white;
 }
 
+.landing-brand span {
+  display: grid;
+  line-height: 1.1;
+}
+
 .landing-brand strong {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+}
+
+.landing-brand small {
+  color: var(--l-mint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.landing-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
 }
 
 .landing-mark {

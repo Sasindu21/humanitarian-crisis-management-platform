@@ -118,7 +118,7 @@ export default function StaffRolesPage() {
 
   return (
     <div className="module-stack">
-      <RecordsPanel title={t('Assign workspace access')} description={t('Choose a role for a registered HUMANAID account. The System Administrator role cannot be granted here.')}>
+      <RecordsPanel title={t('Assign workspace access')} description={t('Choose a role for a registered Rakawarana account. The System Administrator role cannot be granted here.')}>
         <MutationFeedback mutation={mutation} />
         <form className="operations-form" onSubmit={grant}>
           <label>{t('Account email')}<input name="email" type="email" required maxLength={256} /></label>

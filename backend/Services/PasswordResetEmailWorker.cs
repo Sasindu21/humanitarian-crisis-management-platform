@@ -36,11 +36,11 @@ public sealed class PasswordResetEmailWorker(
                     // A fragment avoids sending the credential to HTTP access logs or Referer headers.
                     var link = new Uri(new Uri(origin), "/reset-password").AbsoluteUri
                         + "#email=" + Uri.EscapeDataString(user.Email!) + "&token=" + encoded;
-                    var body = "A password reset was requested for your HUMANAID account.\n\n"
+                    var body = "A password reset was requested for your Rakawarana account.\n\n"
                         + link + "\n\nThis link expires in 30 minutes and can be used once. "
                         + "If you did not request this, you can ignore this email. Your password has not changed.";
                     await scope.ServiceProvider.GetRequiredService<IEmailSender>().SendEmailAsync(
-                        user.Email!, "Reset your HUMANAID password", body, stoppingToken);
+                        user.Email!, "Reset your Rakawarana password", body, stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
                 catch (Exception)

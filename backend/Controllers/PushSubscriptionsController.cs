@@ -115,9 +115,9 @@ public sealed class PushSubscriptionsController(
 
         var (title, body) = user.PreferredLanguage switch
         {
-            "si" => ("HUMANAID පරීක්ෂණ දැනුම්දීම", "මෙම උපාංගයට HUMANAID දැනුම්දීම් ලැබේ."),
-            "ta" => ("HUMANAID சோதனை அறிவிப்பு", "இந்தச் சாதனம் HUMANAID அறிவிப்புகளைப் பெறும்."),
-            _ => ("HUMANAID test notification", "This device will receive HUMANAID notifications."),
+            "si" => ("රැකවරණ පරීක්ෂණ දැනුම්දීම", "මෙම උපාංගයට රැකවරණ දැනුම්දීම් ලැබේ."),
+            "ta" => ("Rakawarana சோதனை அறிவிப்பு", "இந்தச் சாதனம் Rakawarana அறிவிப்புகளைப் பெறும்."),
+            _ => ("Rakawarana test notification", "This device will receive Rakawarana notifications."),
         };
         var payload = PushNotificationChannel.BuildPayload(user, title, body, "push-test");
         var outcome = await PushNotificationChannel.DeliverAsync(db, sender, subscriptions, payload, clock, ct);

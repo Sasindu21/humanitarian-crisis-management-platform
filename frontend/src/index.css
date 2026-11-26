@@ -50,3 +50,20 @@ p {
 a {
   color: inherit;
 }
+
+/* Brand logo tile and the live network canvas (shared by landing, sign-in and dashboard). */
+.brand-logo {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 28%;
+  background: linear-gradient(145deg, #c4f8e7, #8eead0);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 6px 18px rgba(75, 227, 183, 0.25);
+}
+
+.live-network {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}

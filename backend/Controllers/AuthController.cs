@@ -184,7 +184,7 @@ public class AuthController : ControllerBase
         {
             return StatusCode(StatusCodes.Status403Forbidden, new
             {
-                message = "This account has been deactivated. Contact a HUMANAID administrator."
+                message = "This account has been deactivated. Contact a Rakawarana administrator."
             });
         }
 

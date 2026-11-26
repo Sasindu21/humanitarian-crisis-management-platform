@@ -1,5 +1,8 @@
 import './LandingPage.css'
+import { BRAND } from './brand.js'
+import BrandMark from './BrandMark.jsx'
 import { LANGUAGES, t, useI18n } from './i18n.js'
+import LiveNetworkBackground from './LiveNetworkBackground.jsx'
 
 // Official Sri Lankan emergency numbers; shown before sign-in so people never need an account to call.
 const HOTLINES = [
@@ -47,17 +50,6 @@ function Icon({ name }) {
   )
 }
 
-export function BrandMark({ size = 36 }) {
-  return (
-    <span className="landing-mark" style={{ width: size, height: size }} aria-hidden="true">
-      <svg viewBox="0 0 24 24" width={size * 0.56} height={size * 0.56}>
-        <path d="M12 21s-7-4.4-7-10.2A4.3 4.3 0 0 1 12 8a4.3 4.3 0 0 1 7 2.8C19 16.6 12 21 12 21Z" fill="#123541" />
-        <path d="M12 10.5v5M9.5 13h5" stroke="#a9f3db" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    </span>
-  )
-}
-
 export default function LandingPage({ onSignIn, onRegister }) {
   const { language, setLanguage } = useI18n()
 
@@ -65,9 +57,11 @@ export default function LandingPage({ onSignIn, onRegister }) {
     <div className="landing" lang={language}>
       <a className="skip-link" href="#landing-main">{t('Skip to content')}</a>
       <header className="landing-hero">
+        <LiveNetworkBackground />
         <nav className="landing-nav" aria-label={t('Main navigation')}>
-          <a className="landing-brand" href="#top" aria-label={t('HUMANAID')}>
-            <BrandMark /> <strong>{t('HUMANAID')}</strong>
+          <a className="landing-brand" href="#top" aria-label={BRAND.name}>
+            <BrandMark size={38} />
+            <span><strong>{BRAND.name}</strong><small lang="si">{BRAND.nativeName}</small></span>
           </a>
           <div className="landing-links">
             <a href="#how-it-works">{t('How it works')}</a>
@@ -89,7 +83,7 @@ export default function LandingPage({ onSignIn, onRegister }) {
           <div className="landing-hero-text">
             <p className="landing-pill"><span aria-hidden="true" /> {t('Crisis coordination for Sri Lanka')}</p>
             <h1>{t('Coordinated help, when every minute counts.')}</h1>
-            <p className="landing-lead">{t('HUMANAID connects affected families, shelters, volunteers and relief agencies on one platform, with AI triage that helps staff put the most urgent needs first.')}</p>
+            <p className="landing-lead">{t('Rakawarana connects affected families, shelters, volunteers and relief agencies on one platform, with AI triage that helps staff put the most urgent needs first.')}</p>
             <div className="landing-ctas">
               <button type="button" className="landing-button primary" onClick={onRegister}>{t('Request assistance')}</button>
               <button type="button" className="landing-button secondary" onClick={onSignIn}>{t('Staff sign in')}</button>
@@ -167,7 +161,7 @@ export default function LandingPage({ onSignIn, onRegister }) {
 
       <footer className="landing-footer">
         <div>
-          <strong>{t('HUMANAID')}</strong>
+          <div className="landing-footer-brand"><BrandMark size={32} /><strong>{BRAND.name}</strong></div>
           <p>{t('AI-powered humanitarian crisis management and aid coordination for Sri Lanka.')}</p>
         </div>
         <nav aria-label={t('Footer')}>

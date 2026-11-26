@@ -33,9 +33,9 @@ public sealed class ExternalChannelSubscriber(
         var message = NoticeLocalizer.Localize(notice.Message, language);
         var subject = language switch
         {
-            "si" => $"HUMANAID: සහාය ඉල්ලීම #{notice.EmergencyRequestId} පිළිබඳ යාවත්කාලීන කිරීමක්",
-            "ta" => $"HUMANAID: உதவிக் கோரிக்கை #{notice.EmergencyRequestId} பற்றிய புதுப்பிப்பு",
-            _ => $"HUMANAID: update on assistance request #{notice.EmergencyRequestId}",
+            "si" => $"රැකවරණ: සහාය ඉල්ලීම #{notice.EmergencyRequestId} පිළිබඳ යාවත්කාලීන කිරීමක්",
+            "ta" => $"Rakawarana: உதவிக் கோரிக்கை #{notice.EmergencyRequestId} பற்றிய புதுப்பிப்பு",
+            _ => $"Rakawarana: update on assistance request #{notice.EmergencyRequestId}",
         };
 
         Exception? retryable = null;

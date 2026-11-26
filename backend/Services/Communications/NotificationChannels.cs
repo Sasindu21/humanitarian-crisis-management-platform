@@ -58,5 +58,5 @@ public sealed class SmsNotificationChannel(ISmsSender sender) : INotificationCha
         : null;
 
     public Task SendAsync(ApplicationUser user, string subject, string message, CancellationToken cancellationToken) =>
-        sender.SendAsync(user.PhoneNumber!, $"HUMANAID: {message}", cancellationToken);
+        sender.SendAsync(user.PhoneNumber!, $"Rakawarana: {message}", cancellationToken);
 }

@@ -137,7 +137,7 @@ function downloadCsv(data) {
   const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = `humanaid-operations-analytics-${data.filters.from}-${data.filters.to}.csv`
+  link.download = `rakawarana-operations-analytics-${data.filters.from}-${data.filters.to}.csv`
   document.body.append(link)
   link.click()
   link.remove()

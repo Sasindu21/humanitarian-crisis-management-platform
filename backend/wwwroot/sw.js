@@ -1,4 +1,4 @@
-/* HUMANAID service worker: displays browser push notifications only.
+/* Rakawarana service worker: displays browser push notifications only.
    It deliberately has no fetch handler, so it never caches pages or API responses and cannot
    serve stale data during an emergency. Payloads arrive end-to-end encrypted (RFC 8291) and are
    decrypted by the browser before this script sees them. */
@@ -26,7 +26,7 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' }
   }
-  const title = text(data.title, 120) || 'HUMANAID'
+  const title = text(data.title, 120) || 'Rakawarana'
   const options = {
     body: text(data.body, 600),
     icon: '/favicon.svg',

@@ -41,7 +41,7 @@ public sealed class SmtpEmailSender : IEmailSender
 
         using var message = new MailMessage
         {
-            From = new MailAddress(sender, "HUMANAID"),
+            From = new MailAddress(sender, "Rakawarana"),
             Subject = subject,
             Body = body,
             IsBodyHtml = false

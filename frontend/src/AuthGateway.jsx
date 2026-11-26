@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import App from './App.jsx'
 import LandingPage from './LandingPage.jsx'
+import LiveNetworkBackground from './LiveNetworkBackground.jsx'
+import { BRAND } from './brand.js'
+import BrandMark from './BrandMark.jsx'
 import './AuthGateway.css'
 
 import { clearSession, getStoredSession, saveSession } from './authApi.js'
@@ -169,10 +172,10 @@ export default function AuthGateway({ recoveryEntry }) {
   return (
     <div className="auth-scene">
       <div className="auth-landscape" aria-hidden="true" />
-      <div className="auth-rain" aria-hidden="true" />
+      <LiveNetworkBackground />
       <main className="auth-card" lang={language}>
         <div className="auth-topline">
-          <div className="auth-brand"><span className="auth-mark">H</span><div><strong>HUMANAID</strong><small>{text.brandSubtitle}</small></div></div>
+          <div className="auth-brand"><BrandMark size={44} className="auth-mark" /><div><strong>{BRAND.name}</strong><small>{text.brandSubtitle}</small></div></div>
           <div className="auth-language" role="group" aria-label={text.language}>
             {Object.entries(AUTH_LANGUAGES).map(([code, name]) => (
               <button key={code} type="button" lang={code} aria-pressed={language === code}

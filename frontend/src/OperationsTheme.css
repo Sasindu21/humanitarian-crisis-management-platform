@@ -150,6 +150,8 @@
 }
 
 .welcome-content {
+  position: relative;
+  z-index: 1;
   max-width: 640px;
 }
 
@@ -302,7 +304,7 @@
   border-radius: 8px;
 }
 
-/* Interface redesign (Figma: HUMANAID – Interface Redesign) */
+/* Interface redesign (Figma: HUMANAID – Interface Redesign, rebranded Rakawarana) */
 .nav-group {
   display: grid;
   gap: 2px;
@@ -322,7 +324,7 @@
   text-transform: uppercase;
 }
 
-.brand .landing-mark {
+.brand .brand-logo {
   border-radius: 11px;
 }
 

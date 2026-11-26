@@ -4,6 +4,8 @@ import { downloadReport } from './reportsApi.js'
 import { useOperationsData } from './useOperationsData.js'
 import OperationsAnalyticsDashboard from './OperationsAnalyticsDashboard.jsx'
 import { t } from './i18n.js'
+import { BRAND } from './brand.js'
+import LiveNetworkBackground from './LiveNetworkBackground.jsx'
 import { CrisisBriefingPanel, SupportAssistantPanel } from './CoordinationPanels.jsx'
 
 function OperationsSummary() {
@@ -68,8 +70,8 @@ function DemandForecast() {
 function ReportDownloads({ access }) {
   const [status, setStatus] = useState({ busy: false, error: '' })
   const reports = [
-    access.caseReader && { path: '/api/reports/requests.csv', name: 'humanaid-requests.csv', label: 'Assistance requests (CSV)' },
-    { path: '/api/reports/coverage.csv', name: 'humanaid-coverage.csv', label: 'District service coverage (CSV)' },
+    access.caseReader && { path: '/api/reports/requests.csv', name: `${BRAND.fileSlug}-requests.csv`, label: 'Assistance requests (CSV)' },
+    { path: '/api/reports/coverage.csv', name: `${BRAND.fileSlug}-coverage.csv`, label: 'District service coverage (CSV)' },
   ].filter(Boolean)
 
   async function download(report) {
@@ -197,6 +199,7 @@ export default function OperationsDashboard({ role, access, pages, onNavigate, o
   return (
     <div className="dashboard">
       <section className="welcome-card">
+        <LiveNetworkBackground density={0.6} />
         <div className="welcome-content">
           <h2>{t(content.heading)}</h2>
           <p>{t(content.description)}</p>

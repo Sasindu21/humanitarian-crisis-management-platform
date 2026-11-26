@@ -43,10 +43,10 @@ const en = {
   invalidLink: 'This reset link is missing or invalid. Request a new link to continue.',
   requestNewLink: 'Request a new reset link',
   forgotLink: 'Forgot your password?',
-  newHere: 'New to HUMANAID?',
+  newHere: 'New to Rakawarana?',
   createAccount: 'Create an account',
   backToSignIn: 'Back to sign in',
-  footer: 'Protected access · HUMANAID Development Platform',
+  footer: 'Protected access · Rakawarana crisis coordination platform',
 }
 
 const si = {
@@ -87,10 +87,10 @@ const si = {
   invalidLink: 'මෙම යළි පිහිටුවීමේ සබැඳිය නොමැත හෝ වලංගු නොවේ. ඉදිරියට යාමට නව සබැඳියක් ඉල්ලන්න.',
   requestNewLink: 'නව යළි පිහිටුවීමේ සබැඳියක් ඉල්ලන්න',
   forgotLink: 'මුරපදය අමතකද?',
-  newHere: 'HUMANAID වෙත අලුත්ද?',
+  newHere: 'රැකවරණ වෙත අලුත්ද?',
   createAccount: 'ගිණුමක් සාදන්න',
   backToSignIn: 'පුරනය වීමට ආපසු',
-  footer: 'ආරක්ෂිත ප්‍රවේශය · HUMANAID සංවර්ධන වේදිකාව',
+  footer: 'ආරක්ෂිත ප්‍රවේශය · රැකවරණ අර්බුද සම්බන්ධීකරණ වේදිකාව',
 }
 
 const ta = {
@@ -131,10 +131,10 @@ const ta = {
   invalidLink: 'இந்த மீட்டமைப்பு இணைப்பு இல்லை அல்லது செல்லுபடியற்றது. தொடர புதிய இணைப்பைக் கோருங்கள்.',
   requestNewLink: 'புதிய மீட்டமைப்பு இணைப்பைக் கோருங்கள்',
   forgotLink: 'கடவுச்சொல்லை மறந்துவிட்டீர்களா?',
-  newHere: 'HUMANAID-க்கு புதியவரா?',
+  newHere: 'Rakawarana-க்கு புதியவரா?',
   createAccount: 'கணக்கை உருவாக்குங்கள்',
   backToSignIn: 'உள்நுழைவுக்குத் திரும்பு',
-  footer: 'பாதுகாக்கப்பட்ட அணுகல் · HUMANAID மேம்பாட்டுத் தளம்',
+  footer: 'பாதுகாக்கப்பட்ட அணுகல் · Rakawarana நெருக்கடி ஒருங்கிணைப்புத் தளம்',
 }
 
 const TEXT = { en, si, ta }

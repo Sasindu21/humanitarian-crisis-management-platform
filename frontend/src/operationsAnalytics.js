@@ -24,7 +24,7 @@ export function operationsAnalyticsToCsv(data) {
   if (!data?.kpis || !data?.filters) throw new TypeError('Analytics data is required for export.')
 
   const rows = [
-    ['HUMANAID Operations Analytics'],
+    ['Rakawarana Operations Analytics'],
     ['From', data.filters.from],
     ['To', data.filters.to],
     ['Province ID', data.filters.provinceId ?? 'All'],
