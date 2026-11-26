@@ -61,6 +61,9 @@ service-account*.json
 *.csv
 # Reviewed public reference data (no personal data); see backend/Data/Reference/README.md
 !backend/Data/Reference/lka-ds-gn-cod-ab-v03.csv
+!backend/Data/Reference/lka-gn-tamil-names-moha-lifecode.csv
+!backend/Data/Reference/lka-gn-tamil-names-excluded.csv
+!backend/Data/Reference/lka-gn-tamil-names-no-official-record.csv
 *.tsv
 *.xls
 *.xlsx

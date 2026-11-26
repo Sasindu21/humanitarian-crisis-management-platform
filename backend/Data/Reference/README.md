@@ -16,7 +16,7 @@ Grama Niladhari (GN, admin level 4) divisions. It was derived without manual edi
 | Level | Rows | English | Sinhala | Tamil |
 |---|---|---|---|---|
 | DS | 339 | 339 | 339 | 339 |
-| GN | 13,978 | 13,978 | 13,978 | 0 |
+| GN | 13,978 | 13,978 | 13,978 | 0 (11,917 added from MOHA, see below) |
 
 - The source has **no Tamil GN names**. `NameTamil` is left empty; no translation was generated.
 - 65 GN features in the source have **no English name**. They are excluded because the application
@@ -49,3 +49,11 @@ An update requires a newly reviewed official dataset, a versioned import and an 
 ## Province and district names
 
 `lka-province-district-names-dcs-2023.json` holds the official English, Sinhala and Tamil names of the 9 provinces and 25 districts. Source: Department of Census and Statistics, Statistical Abstract 2023, Table 1.2 (https://www.statistics.gov.lk/abstract2023/CHAP1/1.2.pdf). The file includes the transcription method and the notes on Mannar, Kurunegala and Kegalle. See `docs/LOCATION-AND-MAPPING.md`.
+
+## GN Tamil names (Ministry of Home Affairs)
+
+- `lka-gn-tamil-names-moha-lifecode.csv` holds 11,917 matched official Tamil GN names from the MOHA LIFe code register (http://moha.gov.lk:8090/lifecode), retrieved on 27 November 2026. Its columns are Code, NameEnglish (as stored here), NameTamil, LifeCode and MatchTier (A = English agrees, B = Sinhala identical). The file is embedded in the API assembly.
+- `lka-gn-tamil-names-excluded.csv` lists the official rows that were not imported, with the reason for each.
+- `lka-gn-tamil-names-no-official-record.csv` lists GN codes that have no official row.
+
+See `docs/LOCATION-AND-MAPPING.md` for the matching rules.

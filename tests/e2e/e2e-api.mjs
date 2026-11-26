@@ -411,6 +411,12 @@ try {
   check('reference import creates 9 provinces, 25 districts, 339 DS and 13,978 GN divisions',
     baseline.json?.totalProvinceCount === 9 && baseline.json?.totalDistrictCount === 25
       && dsGn.json?.dsInserted === 339 && dsGn.json?.gnInserted === 13978, `${baseline.text} | ${dsGn.text}`)
+  check('reference import fills 11,917 matched official MOHA Tamil GN names (others fall back to English)',
+    dsGn.json?.gnTamilFilled === 11917 && /moha\.gov\.lk/.test(dsGn.json?.tamilSource ?? ''), `${dsGn.json?.gnTamilFilled} ${dsGn.json?.tamilSource}`)
+  const tamilGnSearch = await api('GET', `/api/locations/gn-divisions?search=${encodeURIComponent('வெல்லவத்தை')}`, { token: tokens.citizen })
+  check('Tamil GN search returns the matching divisions with Tamil, Sinhala and English names',
+    tamilGnSearch.status === 200 && tamilGnSearch.json?.some((row) => row.code === 'LK1127085' && row.nameTamil === 'வெல்லவத்தை வடக்கு' && row.nameSinhala === 'වැල්ලවත්ත උතුර' && row.nameEnglish === 'Wellawatta North')
+      && tamilGnSearch.json.every((row) => row.nameTamil?.includes('வெல்லவத்தை')), `${tamilGnSearch.status} ${tamilGnSearch.json?.map((row) => row.code).join(',')}`)
   const dsGnAgain = await api('POST', '/api/locations/import-ds-gn-reference', { token: tokens.admin })
   check('re-running the reference import adds nothing (idempotent)', dsGnAgain.status === 200 && dsGnAgain.json?.dsInserted === 0 && dsGnAgain.json?.gnInserted === 0, dsGnAgain.text)
   const provinces = await api('GET', '/api/locations/provinces', { token: tokens.citizen })

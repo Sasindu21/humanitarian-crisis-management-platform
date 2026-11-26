@@ -1,0 +1,597 @@
+Code,NameEnglish,DSDivision
+LK1131005,Mount Lavinia,Ratmalana
+LK2124315,Rambukwella - East,Medadumbara
+LK2206300,Kandalama,Dambulla
+LK2209235,Andawala,Naula
+LK2209240,Opalgala,Naula
+LK2209245,Ambana,Naula
+LK2209250,Moragolla,Naula
+LK2209255,Galboda,Naula
+LK2209260,Kambarawa,Naula
+LK2309010,Morangathenna,Nildandahinna
+LK2309015,Hegasulla,Nildandahinna
+LK2309020,Bolagandawela,Nildandahinna
+LK2309025,Ambagahathenna,Nildandahinna
+LK2309030,Helagama,Nildandahinna
+LK2309035,Mallagama,Nildandahinna
+LK2309040,Dulana,Nildandahinna
+LK2309045,Galketiwela,Nildandahinna
+LK2309050,Ellakumbura,Nildandahinna
+LK2309055,Muganagahapitiya,Nildandahinna
+LK2309060,Hapugahapitiya,Nildandahinna
+LK2309155,Arampitiya,Nildandahinna
+LK2309160,Yombuwelthenna,Nildandahinna
+LK2309165,Udawela,Nildandahinna
+LK2309170,Kalaganwatta,Nildandahinna
+LK2309175,Theripehe,Nildandahinna
+LK2309180,Udamadura North,Nildandahinna
+LK2309185,Galkadawela,Nildandahinna
+LK2309190,Yatimadura,Nildandahinna
+LK2309195,Kandeyaya,Nildandahinna
+LK2309200,Madulla North,Nildandahinna
+LK2309205,Thunhitiyawa,Nildandahinna
+LK2309210,Wewathenna,Nildandahinna
+LK2309215,Kosgolla,Nildandahinna
+LK2309220,Udamadura,Nildandahinna
+LK2309225,Ambanella,Nildandahinna
+LK2309230,Dabbare,Nildandahinna
+LK2309235,Nildandaheenna,Nildandahinna
+LK2309240,Rambuke,Nildandahinna
+LK2309245,Watambe,Nildandahinna
+LK2309250,Thibbatugoda,Nildandahinna
+LK2309400,Thibbatugoda South,Nildandahinna
+LK2309405,Goradiyagolla,Nildandahinna
+LK2309410,Denambure,Nildandahinna
+LK2309415,Purankumbura,Nildandahinna
+LK2309420,Hegama,Nildandahinna
+LK2309425,Dambagolla,Nildandahinna
+LK2309430,Demataarawa,Nildandahinna
+LK2309435,Madulla South,Nildandahinna
+LK2309440,Morahela,Nildandahinna
+LK2309445,Meepanawa,Nildandahinna
+LK2309450,Roopaha East,Nildandahinna
+LK2309455,Pallewela,Nildandahinna
+LK2309460,Palugama,Nildandahinna
+LK2309465,Kotambe,Nildandahinna
+LK2309470,Karandagolla,Nildandahinna
+LK2309475,Udagama,Nildandahinna
+LK2309480,Kumbukwela,Nildandahinna
+LK2309530,Roopaha,Nildandahinna
+LK2309535,Mathetilla,Nildandahinna
+LK2309540,Embulampaha,Nildandahinna
+LK2309545,Maliyadda,Nildandahinna
+LK2309550,Kurupanawela,Nildandahinna
+LK2309555,Wathulanda East,Nildandahinna
+LK2309560,Wathulanda West,Nildandahinna
+LK2309565,Ambaliyadda,Nildandahinna
+LK2309570,Galkadapathana,Nildandahinna
+LK2309600,Delmar,Nildandahinna
+LK2309605,Sooriyagahapathana Ihala,Nildandahinna
+LK2309610,Sooriyagahapathana Pahala,Nildandahinna
+LK2309615,Udapussellawa South,Nildandahinna
+LK2309620,St. Magret,Nildandahinna
+LK2309625,Udapussellawa North,Nildandahinna
+LK2318110,Happawara,Mathurata
+LK2318210,Illagolla,Mathurata
+LK2318215,Rammalakandura,Mathurata
+LK2318220,Moragolla,Mathurata
+LK2318305,Udawela Pathana,Mathurata
+LK2318310,Welampagoda,Mathurata
+LK2318315,Denike,Mathurata
+LK2318325,Alawattegama,Mathurata
+LK2318330,Uda Makuruppa,Mathurata
+LK2318335,Palle Makuruppa,Mathurata
+LK2318340,Bogamuwa,Mathurata
+LK2318350,Bodhiwela,Mathurata
+LK2318355,Pallewela,Mathurata
+LK2318360,Kaluattanagolla,Mathurata
+LK2318365,Wadawala,Mathurata
+LK2318370,Udalumada,Mathurata
+LK2318470,Ehelamalpe,Mathurata
+LK2318475,Rathukurusa Janapadaya,Mathurata
+LK2318480,Wilwala,Mathurata
+LK2318485,Dehipe,Mathurata
+LK2318490,Deniyagama,Mathurata
+LK2318495,Bodhimalkada,Mathurata
+LK2318500,Welapahala,Mathurata
+LK2318505,Uda Padiyapelella,Mathurata
+LK2318510,Okandagala,Mathurata
+LK2318525,Rathyaya,Mathurata
+LK2318530,Godigamuwa,Mathurata
+LK2318535,Manakola,Mathurata
+LK2318540,Marthuwela,Mathurata
+LK2318545,Idampitiya,Mathurata
+LK2318550,Mathurata,Mathurata
+LK2318555,Udagama,Mathurata
+LK2318560,Merrygoll,Mathurata
+LK2318565,Ketayapathana,Mathurata
+LK2318570,Gonakele,Mathurata
+LK2318575,Gonapitiya,Mathurata
+LK2318580,Bomellagoda,Mathurata
+LK2318585,Dunukebedda,Mathurata
+LK2318590,Wellagiriya,Mathurata
+LK2318595,Ampitigoda,Mathurata
+LK2318600,Wewathenna,Mathurata
+LK2318605,Metibembiya,Mathurata
+LK2318610,Goodwood,Mathurata
+LK2318615,Hunukotuwa,Mathurata
+LK2318620,Medawela,Mathurata
+LK2318625,Labuhenwala,Mathurata
+LK2318630,Ketahira,Mathurata
+LK2318635,Deegalahinna,Mathurata
+LK2318640,Elamulla,Mathurata
+LK2318645,Udawela,Mathurata
+LK2318650,Mandaram Nuwara,Mathurata
+LK2318655,Malsara Nuwara,Mathurata
+LK2321005,Doruwadeniya,Kothmale West
+LK2321010,Polwathura,Kothmale West
+LK2321015,Pahala Gorakaoya,Kothmale West
+LK2321020,Dambagalla,Kothmale West
+LK2321025,Nayapana,Kothmale West
+LK2321030,Kadadora,Kothmale West
+LK2321035,Kotagepitiya North,Kothmale West
+LK2321115,Kotagepitiya South,Kothmale West
+LK2321120,Ranwanthalawa,Kothmale West
+LK2321125,Thispane Kanda,Kothmale West
+LK2321130,Harangala,Kothmale West
+LK2321135,Hapugasthalawa,Kothmale West
+LK2321140,Kaludemada,Kothmale West
+LK2321145,Ihala Gorakaoya,Kothmale West
+LK2321150,Mallanda,Kothmale West
+LK2321155,Ruwanpura,Kothmale West
+LK2321160,Werella Pathana,Kothmale West
+LK2321165,Halgolla,Kothmale West
+LK2321170,Harangala South,Kothmale West
+LK2321175,Kirimetiyawa,Kothmale West
+LK2321180,Hunugaloya,Kothmale West
+LK2321185,Godamaditta,Kothmale West
+LK2321190,Wataddara,Kothmale West
+LK2321200,Nawangama,Kothmale West
+LK2321210,Wethalawa,Kothmale West
+LK2321260,Hedunuwewa,Kothmale West
+LK2321265,Kalapitiya East,Kothmale West
+LK2321270,Kottunugoda,Kothmale West
+LK2321275,Kalapitiya West,Kothmale West
+LK2321280,Weerasekarapura,Kothmale West
+LK2321285,Rojersangama South,Kothmale West
+LK2321290,Rojersangama North,Kothmale West
+LK2321295,Dombagasthalawa,Kothmale West
+LK2321300,Katugolla,Kothmale West
+LK2321305,Thelissagala,Kothmale West
+LK2321310,Ketabulawa,Kothmale West
+LK2321315,Wijayabahu Kanda,Kothmale West
+LK2321320,Rawanagoda West,Kothmale West
+LK2321325,Udagama,Kothmale West
+LK2321330,Rawanagoda East,Kothmale West
+LK2321335,Methagama,Kothmale West
+LK2321340,Maldeniya,Kothmale West
+LK2321345,Katarandana,Kothmale West
+LK2321445,Beramana,Kothmale West
+LK2321450,Beramana North,Kothmale West
+LK2321455,Kolapathana,Kothmale West
+LK2321460,Queensberry,Kothmale West
+LK2321465,Beramana South,Kothmale West
+LK2321470,Weerapura,Kothmale West
+LK2324005,Serasunthenna,Walapane
+LK2324065,Ketakandura,Walapane
+LK2324070,Batagolla,Walapane
+LK2324075,Thennehenwala,Walapane
+LK2324080,Deliwela South,Walapane
+LK2324085,Deliwala North,Walapane
+LK2324090,Pannala,Walapane
+LK2324095,Serupitiya,Walapane
+LK2324100,Mailagasthenna,Walapane
+LK2324105,Andawala,Walapane
+LK2324110,Naranthalawa,Walapane
+LK2324115,Ihala Pannala,Walapane
+LK2324120,Wewakele,Walapane
+LK2324125,Kumbalgamuwa,Walapane
+LK2324130,Kumbalgamuwa East,Walapane
+LK2324135,Mulhalkele,Walapane
+LK2324140,Manelwala,Walapane
+LK2324145,Wathumulla,Walapane
+LK2324150,Kendagolla,Walapane
+LK2324255,Egodakanda,Walapane
+LK2324260,Kandegama,Walapane
+LK2324265,Walapane,Walapane
+LK2324270,Kurunduoya,Walapane
+LK2324275,Liyanwela Ihalagama,Walapane
+LK2324280,Madumana,Walapane
+LK2324285,Ilukpelessa,Walapane
+LK2324290,Unagolla,Walapane
+LK2324295,Liyanwala Pahalagama,Walapane
+LK2324300,Medakandura,Walapane
+LK2324305,Galabada,Walapane
+LK2324310,Ambagaspitiya,Walapane
+LK2324315,Munwatta,Walapane
+LK2324320,Landupita,Walapane
+LK2324325,Wetekegama,Walapane
+LK2324330,Padiyapelella,Walapane
+LK2324335,Napatawela,Walapane
+LK2324340,Ukuthule,Walapane
+LK2324345,Yatiwella,Walapane
+LK2324350,Wetakepatha,Walapane
+LK2324355,Ukuthule East,Walapane
+LK2324360,Alakolawewa,Walapane
+LK2324365,High Forest,Walapane
+LK2324370,Mahakudugala,Walapane
+LK2324375,Brookside,Walapane
+LK2324380,High Forest,Walapane
+LK2324385,Binganthalawa,Walapane
+LK2324390,Maha Uva,Walapane
+LK2324395,Werellapathana,Walapane
+LK2324485,Morabedda,Walapane
+LK2324490,Harasbedda North,Walapane
+LK2324495,Mahapathana,Walapane
+LK2324500,Harasbedda South,Walapane
+LK2324505,Palalpathana,Walapane
+LK2324510,Rathnayakapura,Walapane
+LK2324515,Ragala Watta,Walapane
+LK2324520,Manthreethenna,Walapane
+LK2324525,Pandithaya Kumbura,Walapane
+LK2324575,Senarathpura,Walapane
+LK2324580,St. Leonard,Walapane
+LK2324585,Ragala,Walapane
+LK2324590,Ekangapura,Walapane
+LK2324595,Samagipura,Walapane
+LK2327005,Bogahawatta,Thalawakele
+LK2327010,Mount Vernon,Thalawakele
+LK2327015,Watagoda,Thalawakele
+LK2327020,Hollyrood,Thalawakele
+LK2327025,Great Western,Thalawakele
+LK2327085,Bearwell,Thalawakele
+LK2327090,Thalawakele,Thalawakele
+LK2327095,Devon,Thalawakele
+LK2327100,Dimbula,Thalawakele
+LK2327105,Stonycliff,Thalawakele
+LK2327110,Kuduoya,Thalawakele
+LK2327115,Kotagala,Thalawakele
+LK2327120,Drayton,Thalawakele
+LK2327125,Yulefield,Thalawakele
+LK2327130,Coombewood,Thalawakele
+LK2327135,Lindula,Thalawakele
+LK2327145,Waltrim,Thalawakele
+LK2327255,Nagasena,Thalawakele
+LK2327260,Eildonhall,Thalawakele
+LK2327265,Rahanwatta,Thalawakele
+LK2327270,Balmoral,Thalawakele
+LK2327275,Hallbrook,Thalawakele
+LK2327280,Henfold,Thalawakele
+LK2327285,Thangakele,Thalawakele
+LK2327315,Lippakelle,Thalawakele
+LK2327320,Dayagama West,Thalawakele
+LK2327325,Sandrinham,Thalawakele
+LK2327330,Glasgow,Thalawakele
+LK2327335,Braemore,Thalawakele
+LK2327340,Albion,Thalawakele
+LK2327345,Elbedda,Thalawakele
+LK2327350,Agarapathana,Thalawakele
+LK2327355,Weverly,Thalawakele
+LK2327360,Dayagama East,Thalawakele
+LK2330165,Rosella,Norwood
+LK2330170,Welioya,Norwood
+LK2330175,Maussakele,Norwood
+LK2330180,Lethant,Norwood
+LK2330185,Shanon,Norwood
+LK2330190,Hatton East,Norwood
+LK2330195,Hatton South,Norwood
+LK2330200,Panmur,Norwood
+LK2330205,Ruwanpura,Norwood
+LK2330210,Hatton West,Norwood
+LK2330215,Hatton North,Norwood
+LK2330220,Dickoya,Norwood
+LK2330225,Annfield,Norwood
+LK2330230,Dickoya South,Norwood
+LK2330235,Injuster,Norwood
+LK2330240,Wanarajah,Norwood
+LK2330245,Newvalleygama,Norwood
+LK2330250,Norwood,Norwood
+LK2330255,Maskeliya,Norwood
+LK2330260,Brownlow,Norwood
+LK2330265,Seethagangula,Norwood
+LK2330270,Moray,Norwood
+LK2330275,Mocha,Norwood
+LK2330280,Brownswick,Norwood
+LK2330285,Gawarawila,Norwood
+LK2330290,Mahanelu,Norwood
+LK2330295,Venture,Norwood
+LK2330300,Tillary,Norwood
+LK2330305,Kirkoswald,Norwood
+LK2330310,Bogawana,Norwood
+LK2330315,Loinon,Norwood
+LK2330320,Kotiyagala,Norwood
+LK2330325,Bagawanthalawa South,Norwood
+LK2330330,Aulton Watta,Norwood
+LK2330335,Strathspey,Norwood
+LK3106080,Middaramulla,Balapitiya
+LK3134005,Karuwalabedda,Gonapinuwala
+LK3134010,Manampita,Gonapinuwala
+LK3134015,Dangaragaha Udumulla,Gonapinuwala
+LK3134020,Banwelgodella,Gonapinuwala
+LK3134025,Eriyagahamulla,Gonapinuwala
+LK3134030,Aluthwala,Gonapinuwala
+LK3134035,Mahagangoda,Gonapinuwala
+LK3134040,Kirindiela,Gonapinuwala
+LK3134045,Thilakagama,Gonapinuwala
+LK3134050,Henagoda,Gonapinuwala
+LK3134055,Gonapeenuwala Central,Gonapinuwala
+LK3134060,Woodland Watta,Gonapinuwala
+LK3134065,Berathuduwa,Gonapinuwala
+LK3134070,Hikkaduwa East,Gonapinuwala
+LK3134075,Arachchikanda,Gonapinuwala
+LK3134080,Gonapeenuwala East,Gonapinuwala
+LK3134085,Gonapeenuwala West,Gonapinuwala
+LK3134090,Dodamkahavila,Gonapinuwala
+LK3134095,Kaluwagaha Colony,Gonapinuwala
+LK3157115,Weihena,Wanduramba
+LK3157125,Polgahavila,Wanduramba
+LK3157130,Indurupathvila,Wanduramba
+LK3157205,Kirindalahena,Wanduramba
+LK3157210,Pahala Lelwala,Wanduramba
+LK3157215,Ihala Lelwala,Wanduramba
+LK3157220,Kumbalamalahena,Wanduramba
+LK3157225,Wanduramba,Wanduramba
+LK3157230,Gulugahakanda,Wanduramba
+LK3157235,Panvila,Wanduramba
+LK3157240,Kokawala,Wanduramba
+LK3157300,Meda Keembiya,Wanduramba
+LK3157305,Deiyandara,Wanduramba
+LK3157310,Wanduramba South,Wanduramba
+LK3157315,Thalawa,Wanduramba
+LK3157320,Mabotuwana,Wanduramba
+LK3157325,Nattewela,Wanduramba
+LK3157330,Thiruwanaketiya,Wanduramba
+LK3157335,Pitiharawa,Wanduramba
+LK3157340,Meda Keembiya East,Wanduramba
+LK3157345,Ihala Keembiya South,Wanduramba
+LK3157350,Ihala Keembiya,Wanduramba
+LK3160005,Urawatta,Madampagama
+LK3160010,Dewagoda West,Madampagama
+LK3160015,Dewagoda East,Madampagama
+LK3160020,Deldoowa,Madampagama
+LK3160025,Idanthota,Madampagama
+LK3160030,Kuleegoda West,Madampagama
+LK3160035,Galagoda East,Madampagama
+LK3160040,Galagoda West,Madampagama
+LK3160045,Kuleegoda East,Madampagama
+LK3160050,Wellabada,Madampagama
+LK3160055,Usmudulawa,Madampagama
+LK3160060,Wenamulla,Madampagama
+LK3160065,Dimbuldoowa,Madampagama
+LK3160070,Andurangoda,Madampagama
+LK3160075,Galdoowa,Madampagama
+LK3160080,Akurala,Madampagama
+LK3160085,Akurala North,Madampagama
+LK3160090,Akurala South,Madampagama
+LK3160095,Uduwaragoda North,Madampagama
+LK3160100,Uduwaragoda South,Madampagama
+LK3160105,Kahawa,Madampagama
+LK3160110,Weragoda,Madampagama
+LK3160115,Delmar Colony,Madampagama
+LK3160120,Harannagala,Madampagama
+LK3160125,Godagama South,Madampagama
+LK3160130,Godagama North,Madampagama
+LK3160135,Daluwathumulla,Madampagama
+LK3160140,Thelwatta,Madampagama
+LK3160145,Pereliya North,Madampagama
+LK3160150,Pereliya South,Madampagama
+LK3160155,Seenigama,Madampagama
+LK3160160,Seenigama East,Madampagama
+LK3160165,Malawenna,Madampagama
+LK3160170,Kalupe,Madampagama
+LK3160175,Udumulla,Madampagama
+LK3160180,Medagoda,Madampagama
+LK3160185,Werellana,Madampagama
+LK3160190,Thotagamuwa,Madampagama
+LK3163310,Thotavila,Rathgama
+LK3163315,Mawadavila,Rathgama
+LK3163320,Panvila Pahalagoda,Rathgama
+LK3163325,Rejjipura,Rathgama
+LK3163330,Imbula,Rathgama
+LK3163335,Katudampe,Rathgama
+LK3163360,Karawegoda,Rathgama
+LK3163365,Devinigoda,Rathgama
+LK3163370,Bopagoda,Rathgama
+LK3163375,Kandegoda,Rathgama
+LK3163380,Ranapanadeniya,Rathgama
+LK3163385,Mahahegoda,Rathgama
+LK3163390,Medawala,Rathgama
+LK3163395,Hegoda,Rathgama
+LK3163400,Palanthriyagoda,Rathgama
+LK3163405,Maliduwa,Rathgama
+LK3163410,Rathna Udagama,Rathgama
+LK3163415,Ganegoda,Rathgama
+LK3163420,Rathgama Hegoda,Rathgama
+LK3163425,Palliyapitiya,Rathgama
+LK3163430,Gammeddegoda,Rathgama
+LK3163435,Gammeddegoda East,Rathgama
+LK3163440,Gammeddegoda-Rajgama,Rathgama
+LK3163445,Owakanda,Rathgama
+LK3163450,Kapumulugoda,Rathgama
+LK3163455,Dolikanda,Rathgama
+LK3163460,Boossa,Rathgama
+LK3163465,Rupeewala,Rathgama
+LK3163470,Kedala,Rathgama
+LK3163475,Pitiwella South,Rathgama
+LK3163480,Pitiwella North,Rathgama
+LK3163485,Kadurupe,Rathgama
+LK3325005,Rammala,Walasmulla
+LK3325010,Saputhanthirikanda,Walasmulla
+LK3325015,Warapitiya,Walasmulla
+LK3325020,Keredeniya,Walasmulla
+LK3325025,Haggitha Kanda North,Walasmulla
+LK3325030,Konkarahena,Walasmulla
+LK3325035,Mapitakanda,Walasmulla
+LK3325040,Radani Ara,Walasmulla
+LK3325045,Namaneliya,Walasmulla
+LK3325050,Udahagoda,Walasmulla
+LK3325055,Weedikanda,Walasmulla
+LK3325060,Galwadiya,Walasmulla
+LK3325065,Uda Julampitiya,Walasmulla
+LK3325070,Julampitiya,Walasmulla
+LK3325075,Palle Julampitiya,Walasmulla
+LK3325080,Pahala Obada,Walasmulla
+LK3325085,Bowala North,Walasmulla
+LK3325090,Bowala West,Walasmulla
+LK3325095,Welandagoda,Walasmulla
+LK3325100,Batagassa,Walasmulla
+LK3325105,Pahalawatta,Walasmulla
+LK3325110,Pathegama,Walasmulla
+LK3325115,Thalapathkanda,Walasmulla
+LK3325120,Dehigahahena,Walasmulla
+LK3325125,Veedipola,Walasmulla
+LK3325130,Mathuwakanda,Walasmulla
+LK3325135,Handugala,Walasmulla
+LK3325140,Kebellaketiya,Walasmulla
+LK3325145,Egodabedda,Walasmulla
+LK3325150,Kekiriobada,Walasmulla
+LK3325155,Agalabada,Walasmulla
+LK3325160,Bowala South,Walasmulla
+LK3325165,Muruthawela Ihala,Walasmulla
+LK3325170,Muruthawela Pahala,Walasmulla
+LK3325175,Galahitiya North,Walasmulla
+LK3325180,Omara East,Walasmulla
+LK3325185,Omara West,Walasmulla
+LK3325190,Ethpitiya,Walasmulla
+LK3325195,Wattehengoda,Walasmulla
+LK3325200,Horewela,Walasmulla
+LK3325205,Pissubedda,Walasmulla
+LK3325210,Medagamgoda,Walasmulla
+LK3325215,Yahalmulla,Walasmulla
+LK3325220,Walasmulla Ihala,Walasmulla
+LK3325225,Walasmulla Pahala,Walasmulla
+LK3325230,Galahitiya South,Walasmulla
+LK3325235,Galahitiya East,Walasmulla
+LK3325240,Koholana,Walasmulla
+LK3325245,Walasmulla East,Walasmulla
+LK3325250,Walasmulla North,Walasmulla
+LK3325255,Walasmulla West,Walasmulla
+LK3325260,Walasmulla South,Walasmulla
+LK3325265,Daluwakgoda,Walasmulla
+LK3330345,Nakulugamuwa West,Beliatta
+LK4104005,Karainagar North,Karainagar
+LK4104010,Karainagar North East,Karainagar
+LK4104015,Karainagar East,Karainagar
+LK4104020,Karainagar Centre,Karainagar
+LK4104025,Karainagar North West,Karainagar
+LK4104030,Karainagar West,Karainagar
+LK4104035,Karainagar South East,Karainagar
+LK4104040,Karainagar South,Karainagar
+LK4104045,Karainagar South West,Karainagar
+LK5104010,Thiyavattavan,Koralai Pattu Central
+LK5104015,Valaichchenai 5 Muslim,Koralai Pattu Central
+LK5104020,Valaichchenai 4 Muslim,Koralai Pattu Central
+LK5104025,Valaichchenai 5 Muslim South,Koralai Pattu Central
+LK5104030,Brynthuraichenai North,Koralai Pattu Central
+LK5104035,Brynthuraichenai South,Koralai Pattu Central
+LK5104040,Mavadichenai,Koralai Pattu Central
+LK5104045,Semmanodai,Koralai Pattu Central
+LK5104055,Karuwakerni,Koralai Pattu Central
+LK5110005,Punanai West,Koralai Pattu South
+LK5110010,Vahaneri,Koralai Pattu South
+LK5110015,Maruththanai,Koralai Pattu South
+LK5110020,Uthuchchenai,Koralai Pattu South
+LK5110025,Kallichchai,Koralai Pattu South
+LK5110030,Vadamunai,Koralai Pattu South
+LK5110035,Kudumpimalai,Koralai Pattu South
+LK5110040,Perillaveli,Koralai Pattu South
+LK5110045,Poolakadu,Koralai Pattu South
+LK5110050,Kiran East,Koralai Pattu South
+LK5110055,Kiran West,Koralai Pattu South
+LK5110060,Korakallimadu,Koralai Pattu South
+LK5110065,Santhiveli,Koralai Pattu South
+LK5110070,Palaiyadithona,Koralai Pattu South
+LK5110075,Thevapuram,Koralai Pattu South
+LK5110080,Murakkottanchenai,Koralai Pattu South
+LK5110085,Thihiliveddai,Koralai Pattu South
+LK5110090,Koraveli,Koralai Pattu South
+LK5115040,Kaluwankerny 2,Eravur Pattu
+LK5115085,Koduwamadu,Eravur Pattu
+LK5115090,Kommathurai West,Eravur Pattu
+LK5115095,Kommathurai East,Eravur Pattu
+LK5115100,Chenkalady-2,Eravur Pattu
+LK5115105,Chenkalady-1,Eravur Pattu
+LK5115110,Iyankerny Muslim,Eravur Pattu
+LK5115115,Meerakerny,Eravur Pattu
+LK5115120,Michnagar,Eravur Pattu
+LK5115125,Savukkady,Eravur Pattu
+LK5115130,Thannamunai,Eravur Pattu
+LK5115135,Mylampavely,Eravur Pattu
+LK5115140,Arumugathan Kudiyiruppu 2,Eravur Pattu
+LK5115145,Arumugathan Kudiyiruppu 1,Eravur Pattu
+LK5115150,Kumaraveliyar Kiramam,Eravur Pattu
+LK5115155,Pankudahvely,Eravur Pattu
+LK5115160,Vepavedduwan,Eravur Pattu
+LK5115165,Karadiyanaru,Eravur Pattu
+LK5115170,Marappalam,Eravur Pattu
+LK5115175,Kithul,Eravur Pattu
+LK5115180,Rugam,Eravur Pattu
+LK5115185,Koppavely,Eravur Pattu
+LK5115190,Periyapullumalai,Eravur Pattu
+LK5115195,Gemunupura,Eravur Pattu
+LK5115230,Eravur 06,Eravur Pattu
+LK5221005,Periyaneelavanai 01B,Kalmunai
+LK5221010,Periyaneelavanai 01A,Kalmunai
+LK5221015,Periyaneelavanai 01,Kalmunai
+LK5221020,Periyaneelavanai 02,Kalmunai
+LK5221025,Chenaikudiyiruppu 01A,Kalmunai
+LK5221030,Pandiruppu 01,Kalmunai
+LK5221035,Pandiruppu 01B,Kalmunai
+LK5221040,Pandiruppu 01C,Kalmunai
+LK5221045,Pandiruppu 01A,Kalmunai
+LK5221050,Pandiruppu 02,Kalmunai
+LK5221055,Pandiruppu 02B,Kalmunai
+LK5221060,Pandiruppu 02C,Kalmunai
+LK5221065,Pandiruppu 02A,Kalmunai
+LK5221070,Kalmunai 01D,Kalmunai
+LK5221075,Kalmunai 01B,Kalmunai
+LK5221080,Kalmunai 01A,Kalmunai
+LK5221085,Kalmunai 01,Kalmunai
+LK5221090,Natpiddimunai Td 03,Kalmunai
+LK5221095,Natpiddimunai Td 02,Kalmunai
+LK5221100,Natpiddimunai Td 01,Kalmunai
+LK5221105,Chenaikudiyiruppu 01B,Kalmunai
+LK5221110,Chenaikudiyiruppu 01,Kalmunai
+LK5221115,Kalmunai 01C,Kalmunai
+LK5221120,Kalmunai 01E,Kalmunai
+LK5221125,Kalmunai 02B,Kalmunai
+LK5221130,Kalmunai 02A,Kalmunai
+LK5221135,Kalmunai 02,Kalmunai
+LK5221140,Kalmunai 03,Kalmunai
+LK5221145,Kalmunai 03A,Kalmunai
+LK6148120,Anukkanhena,Panduwasnuwara East
+LK6148190,Hindawa,Panduwasnuwara East
+LK6148195,Kanoyaya,Panduwasnuwara East
+LK6154175,Theliyagonna,Kurunegala
+LK6154180,Udawalpola,Kurunegala
+LK7145095,Thambuttegama,Thambuththegama
+LK8130195,Welikadagama,Welimada
+LK9103051,Karandana South,Eheliyagoda
+LK9103052,Karandana West,Eheliyagoda
+LK9106141,Amuhenkanda,Kuruvita
+LK9106142,Pathberiya West,Kuruvita
+LK9106143,Pathberiya,Kuruvita
+LK9106144,Parakaduwa,Kuruvita
+LK9106146,Bodhimaluwa,Kuruvita
+LK9106147,Thalavitiya,Kuruvita
+LK9106148,Pohorabawa,Kuruvita
+LK9106149,Miyanadeniya,Kuruvita
+LK9154060,Thanjanthenna,Kalthota
+LK9154065,Kalthota,Kalthota
+LK9154070,Uggalkalthota Left Bank South,Kalthota
+LK9154075,Medabedda,Kalthota
+LK9154080,Neluyaya,Kalthota
+LK9154085,Uggalkalthota Left Bank Left,Kalthota
+LK9154090,Welipathayaya,Kalthota
+LK9154095,Kuragala,Kalthota
+LK9154100,Molamura,Kalthota
+LK9154215,Kongahamankada,Kalthota
+LK9154220,Kalupedigama,Kalthota
+LK9154225,Diyavinna,Kalthota
+LK9206345,Palliporuwa,Mawanella
+LK9212090,Pallewela,Kegalle
+LK9218175,Ethnawala,Warakapola
+LK9218180,Dummaladeniya,Warakapola
+LK9218210,Niwatuwa,Warakapola
+LK9218305,Algama Ihalagama,Warakapola
+LK9218320,Kandegama,Warakapola

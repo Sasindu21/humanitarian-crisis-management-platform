@@ -204,9 +204,10 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
             });
         return Ok(new
         {
-            result.DsInserted, result.GnInserted, result.GnUnverified, result.DsExisting, result.GnExisting,
+            result.DsInserted, result.GnInserted, result.GnUnverified, result.DsExisting, result.GnExisting, result.GnTamilFilled,
             source = AdministrativeReferenceImporter.SourceUrl,
-            note = "GN Tamil names are not in the source and remain empty. Divisions with conflicting Sinhala names are unverified until reviewed.",
+            tamilSource = GnTamilNameReference.SourceUrl,
+            note = "GN Tamil names come from the Ministry of Home Affairs LIFe code register where the code, DS and English or Sinhala name match; other GN divisions show their English name. Divisions with conflicting Sinhala names are unverified until reviewed.",
         });
     }
 
