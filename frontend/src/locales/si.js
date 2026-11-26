@@ -177,6 +177,7 @@ export default {
   'View all reports →': 'සියලු වාර්තා බලන්න →',
   'Loading reports...': 'වාර්තා පූරණය වෙමින්...',
   'All Crisis Reports': 'සියලු අර්බුද වාර්තා',
+  '{count} reports': 'වාර්තා {count}',
   'Search and manage submitted incidents.': 'ඉදිරිපත් කළ සිද්ධි සොයා කළමනාකරණය කරන්න.',
   'Search submitted incidents.': 'ඉදිරිපත් කළ සිද්ධි සොයන්න.',
   'Search reports, locations or crisis types...': 'වාර්තා, ස්ථාන හෝ අර්බුද වර්ග සොයන්න...',

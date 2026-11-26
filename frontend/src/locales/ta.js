@@ -177,6 +177,7 @@ export default {
   'View all reports →': 'அனைத்து அறிக்கைகளையும் காண்க →',
   'Loading reports...': 'அறிக்கைகள் ஏற்றப்படுகின்றன...',
   'All Crisis Reports': 'அனைத்து நெருக்கடி அறிக்கைகள்',
+  '{count} reports': '{count} அறிக்கைகள்',
   'Search and manage submitted incidents.': 'சமர்ப்பிக்கப்பட்ட சம்பவங்களைத் தேடி நிர்வகிக்கவும்.',
   'Search submitted incidents.': 'சமர்ப்பிக்கப்பட்ட சம்பவங்களைத் தேடவும்.',
   'Search reports, locations or crisis types...': 'அறிக்கைகள், இடங்கள் அல்லது நெருக்கடி வகைகளைத் தேடவும்...',

@@ -568,7 +568,7 @@ function App({ user, onLogout }) {
                   <p>{t(canCoordinate ? 'Search and manage submitted incidents.' : 'Search submitted incidents.')}</p>
                 </div>
                 {!loading && !apiError && <span className="count-chip">
-                  {filteredReports.length} reports
+                  {t('{count} reports', { count: filteredReports.length })}
                 </span>}
               </div>
 

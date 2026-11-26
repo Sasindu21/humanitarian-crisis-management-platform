@@ -61,7 +61,7 @@ Before FE-001:
 After FE-001:
 
 - Focused FE-001 regression test: 1 passed, 0 failed.
-- Existing and new full frontend suite: 44 passed, 0 failed.
+- Existing and new full frontend suite: 45 passed, 0 failed.
 - Localization key checks passed in the full suite.
 - VS Code diagnostics reported no errors in the touched React, CSS, locale, helper, or test files.
 - Final ESLint check: passed.
@@ -98,7 +98,28 @@ No database reset, data deletion, migration change, backend logic change, AI alg
 - End-to-end tests must only run against an isolated database or explicitly designed test database.
 - The original coursework or final presentation guidelines were not separately located during this session; implementation remains based on the repository compliance matrix and the supplied prompt.
 
-## 8. Remaining Manual Actions
+## 8. Continuation Session Browser and Integration Evidence
+
+- Public registration created a clearly synthetic Viewer account.
+- Synthetic citizen sign-in opened the Citizen dashboard and preserved the session across refresh.
+- A synthetic crisis report titled `Synthetic Browser Test Flood` was submitted successfully and appeared in the report table.
+- A synthetic Water assistance request was submitted successfully as Request #1, showed 5 litres at High priority, and remained as `Pending` after browser refresh.
+- FE-001 was verified with a browser-level empty crisis-report response: the empty-state title, explanation, create action, and disabled submit state rendered correctly.
+- English, Sinhala, and Tamil language switching was verified in the live workspace.
+- The report-count English word was found and fixed so it uses translated interpolation keys.
+- A mobile axe-core WCAG A/AA scan found one serious primary-button contrast violation. The workspace primary-button background was changed to `#963127`, and the repeat scan returned 0 violations.
+- Overflow checks passed at 320, 360, 390, 430, 768, 1024, 1366, 1440, and 1920 pixels: document and body scroll widths did not exceed viewport widths.
+- Genuine Playwright screenshots were stored in `frontend/test/evidence/`.
+- The automated role matrix test covers all ten roles and their capability/dashboard mappings, but privileged role browser sessions were not available to this session.
+- The existing AI and triage interfaces were inspected. Automated tests cover deterministic scenario reviews and human-review safeguards; browser approval testing requires an authorized staff account.
+
+## 9. HTTPS Redirection and Kestrel Heartbeat Warnings
+
+The backend contains `app.UseHttpsRedirection()` and Kestrel startup over the development launch profile uses `http://localhost:5083`. HTTPS redirection is active in non-development or production configuration, and development HTTP loopback is permitted for this local setup. A warning that no HTTPS port is configured means Kestrel could not redirect HTTP traffic to an HTTPS listener; it does not imply that the HTTP API endpoint failed.
+
+The local readiness endpoint returned HTTP 200 and the actual browser successfully registered, signed in, created a crisis report, and submitted an assistance request over the existing Vite proxy. The Kestrel heartbeat message, if emitted under host memory or starvation conditions, is a runtime-host diagnostic rather than an application request failure. It did not block frontend testing and was not suppressed or changed in backend business logic.
+
+## 10. Remaining Manual Actions
 
 1. Sign in with an authorized synthetic citizen account.
 2. Open Assistance Requests and confirm loading, empty, error, and ready states.
