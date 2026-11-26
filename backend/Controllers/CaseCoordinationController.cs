@@ -119,6 +119,34 @@ public sealed partial class CaseCoordinationController(ApplicationDbContext db, 
         return await SaveAsync(() => Ok(Summary(request)), ct);
     }
 
+    [HttpPost("cancel")]
+    [Authorize(Roles = OperationsAccess.Cases)]
+    [EndpointSummary("Cancel an open request with a recorded reason (withdrawn, unreachable, invalid); the record and its history are kept and it can be reopened")]
+    public async Task<IActionResult> Cancel(int id, CancelInput input, CancellationToken ct)
+    {
+        var request = await db.EmergencyRequests.SingleOrDefaultAsync(row => row.Id == id, ct);
+        if (request is null) return NotFound();
+        if (request.Status is "Fulfilled" or "Cancelled")
+            return Conflict(new { message = "Only an open request can be cancelled." });
+        var activeAllocations = await db.ResourceAllocations.AnyAsync(row => row.EmergencyRequestId == id
+            && row.Status != "Cancelled" && row.Status != "Rejected" && row.Status != "Delivered", ct);
+        var activePlacements = await db.ShelterPlacements.AnyAsync(row => row.EmergencyRequestId == id && row.ReleasedAt == null, ct);
+        var activeAssignments = await db.VolunteerAssignments.AnyAsync(row => row.EmergencyRequestId == id
+            && row.CompletedAt == null && row.Status != "Declined" && row.Status != "Cancelled" && row.Status != "Completed", ct);
+        if (activeAllocations || activePlacements || activeAssignments)
+            return Conflict(new { message = "Cancel or release this request's allocations, placements and volunteer tasks before cancelling it." });
+
+        request.Status = "Cancelled";
+        request.IsEscalated = false;
+        db.RequestHistory.Add(new RequestHistoryEntry
+        {
+            EmergencyRequestId = request.Id, Action = "Cancelled", ToValue = request.Status,
+            Note = input.Reason.Trim(), ActorUserId = User.ActorId(), OccurredAt = clock.GetUtcNow(),
+        });
+        CaseNotices.Add(db, request, "A case manager closed your assistance request without further action. Submit a new request if you still need help.");
+        return await SaveAsync(() => Ok(Summary(request)), ct);
+    }
+
     [HttpGet("history")]
     [EndpointSummary("Timeline of status, priority, escalation, merge and AI-review decisions")]
     public async Task<IActionResult> History(int id, CancellationToken ct)
@@ -260,6 +288,8 @@ public sealed partial class CaseCoordinationController(ApplicationDbContext db, 
     public sealed record EscalationInput([Required, StringLength(500, MinimumLength = 5)] string Reason);
 
     public sealed record ReopenInput([Required, StringLength(500, MinimumLength = 5)] string Reason);
+
+    public sealed record CancelInput([Required, StringLength(500, MinimumLength = 5)] string Reason);
 
     public sealed record MergeInput([Range(1, int.MaxValue)] int IntoRequestId, [StringLength(500)] string? Note);
 }

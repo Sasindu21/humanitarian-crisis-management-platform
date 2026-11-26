@@ -8,7 +8,7 @@ import { getWorkspaceAccess } from './workspaceAccess.js'
 import AnnouncementsPanel from './AnnouncementsPanel.jsx'
 import OperationsDashboard from './OperationsDashboard.jsx'
 import NotificationsPanel from './NotificationsPanel.jsx'
-import { colomboDateTime, LANGUAGES, t, useI18n } from './i18n.js'
+import { colomboDateTime, LANGUAGES, placeLabel, placeName, t, useI18n } from './i18n.js'
 import { BRAND } from './brand.js'
 import BrandMark from './BrandMark.jsx'
 import NavIcon from './NavIcon.jsx'
@@ -70,7 +70,7 @@ const crisisTypes = [
 ]
 const crisisStatuses = ['Pending', 'Active', 'Contained', 'Closed']
 
-const areaLabel = (report) => [report.districtName, report.provinceName].filter(Boolean).join(', ')
+const areaLabel = (report) => [report.districtName, report.provinceName].filter(Boolean).map((name) => placeLabel(name)).join(', ')
 
 async function getApiError(response) {
   const body = await response.json().catch(() => null)
@@ -699,7 +699,7 @@ function App({ user, onLogout }) {
                     <label htmlFor="provinceId">{t('Province (operational area)')}</label>
                     <select id="provinceId" name="provinceId" value={form.provinceId} onChange={updateField}>
                       <option value="">{t('Not specified')}</option>
-                      {provinces.map(([id, name]) => <option key={id} value={id}>{t(name)}</option>)}
+                      {provinces.map(([id, name]) => <option key={id} value={id}>{placeLabel(name)}</option>)}
                     </select>
                   </div>
 
@@ -708,7 +708,7 @@ function App({ user, onLogout }) {
                     <select id="districtId" name="districtId" value={form.districtId} onChange={updateField}>
                       <option value="">{t('Not specified')}</option>
                       {districts.filter((row) => !form.provinceId || String(row.provinceId) === form.provinceId)
-                        .map((row) => <option key={row.id} value={row.id}>{t(row.nameEnglish)}</option>)}
+                        .map((row) => <option key={row.id} value={row.id}>{placeName(row)}</option>)}
                     </select>
                   </div>
 

@@ -3,7 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import boundaries from './assets/sri-lanka-districts.json'
 import { buildDistrictShapes } from './locationDirectory.js'
-import { t, useI18n } from './i18n.js'
+import { placeLabel, t, useI18n } from './i18n.js'
 
 const districtShapes = buildDistrictShapes(boundaries.features)
 const severityColors = { Low: '#39c58f', Medium: '#f0c84b', High: '#ff8b45', Critical: '#ff4f5e' }
@@ -98,7 +98,7 @@ export default function OpenStreetMapMap({
         fillColor: severityColors[incident.severity] ?? '#aaa',
         fillOpacity: 0.9,
       }).bindPopup(popupContent([
-        t('{district} District', { district: incident.districtName }),
+        t('{district} District', { district: placeLabel(incident.districtName) }),
         `${t(incident.incidentCount === 1 ? '{count} active incident' : '{count} active incidents', { count: incident.incidentCount })} · ${t(incident.severity)}`,
         incident.crisisTypes.map((type) => t(type)).join(', '),
         t('Marker is an approximate district-level location, not a citizen address.'),
@@ -114,7 +114,7 @@ export default function OpenStreetMapMap({
         fillOpacity: 0.95,
       }).bindPopup(popupContent([
         shelter.name,
-        `${shelter.district} · ${t('{count} places recorded available', { count: shelter.availableCapacity })}`,
+        `${placeLabel(shelter.district)} · ${t('{count} places recorded available', { count: shelter.availableCapacity })}`,
         shelter.suitability,
       ])).addTo(layers)
     }
@@ -128,7 +128,7 @@ export default function OpenStreetMapMap({
         fillOpacity: 0.95,
       }).bindPopup(popupContent([
         t(resource.name),
-        resource.district,
+        placeLabel(resource.district),
         resource.resourceName && resource.quantityAvailable !== null
           ? `${resource.resourceName}: ${resource.quantityAvailable} ${t(resource.unitOfMeasure)}`
           : t('Resource quantities are available to coordinators only.'),

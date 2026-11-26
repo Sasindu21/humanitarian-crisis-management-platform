@@ -8,7 +8,7 @@ These workflows extend the existing HUMANAID operations API and React workspace.
 - Admins and Coordinators can verify profiles and see schedule-specific suggestions for approved requests. Suggestions use request type, recorded skills, district labels, profile verification, availability windows, and assignment overlap checks. They are rules-based and advisory, not a trained AI model.
 - A coordinator must explicitly create each scheduled assignment for an already-approved assistance request. The assignment starts at `PendingAcceptance`; only its volunteer can accept or decline, start accepted work, or complete work. Staff can cancel unfinished assignments.
 - Assignment state changes are recorded in `VolunteerAssignmentAudits` and can be viewed by the assigned volunteer and staff.
-- A volunteer with no availability window has no time restriction beyond the availability flag. A saved window must include both endpoints and the assignment must fit entirely inside it.
+- A volunteer with no availability window has no time restriction beyond the availability flag. A saved window must include both endpoints and the assignment must fit entirely inside it. Once a window has ended the profile is labelled **Availability expired** (not "Available"), the volunteer is left out of suggestions and the assignment form is not offered until the volunteer saves a new window; a window that has not started yet is labelled **Available later**.
 
 ## Donations and campaigns
 

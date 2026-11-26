@@ -1,5 +1,65 @@
 # HUMANAID Final System Verification
 
+## Official multilingual location names: 27 November 2026 (main `c8324e3`)
+
+| Check | Result |
+|---|---|
+| Backend xUnit | **208/208 passed** (2 new: names match the cited reference; import fills names without overwriting) |
+| Frontend lint, unit tests, build | lint clean; **51/51 passed** (4 new: reference match, language fallback, plain-text labels, si/ta search) |
+| SQL Server + Chrome E2E (`HUMANAID_E2E_20261127_01`) | **238/238 checks passed** (all 234 earlier checks plus 4 new); 0 unhandled server errors; axe 0 violations; no overflow at 375, 768 or 1440 px |
+| Migration rehearsal (restored copy `HUMANAID_MigTest_20261127_01`) | Up, then Down, then Up again. 9/9 provinces and 25/25 districts named; all 34 rows byte-identical to the reference; a deliberately recorded different name survived both Down and Up; users, password hashes, DS/GN checksums and English names unchanged |
+| `HumanitarianCrisisDB` after migration | 13 migrations; the 34 names match the reference; checksums unchanged for users, password hashes, requests, inventory, shelters, donations, DS and GN; still 7 users and 3 administrators |
+
+**Defect found and fixed: Sinhala search over-matched.**
+- The database collation `SQL_Latin1_General_CP1_CI_AS` gives Sinhala characters no weight, so a Sinhala GN search for වැල්ලවත්ත returned 12 rows. Nine were wrong, for example වලව්වත්ත.
+- DS/GN searches now use `Latin1_General_100_CI_AS` for Sinhala and Tamil on SQL Server, and the same search returns exactly the 3 real matches.
+- This collation also explains why an earlier review reported missing Sinhala DS/GN names: those names exist.
+
+## Final functional verification: 26 November 2026 (after PR #15, main `c1e43ae`)
+
+Fresh results for this pass. Every destructive check ran on isolated databases (`HUMANAID_E2E_20261126_17`–`_20`). `HumanitarianCrisisDB` was only read, backed up and served by the restarted site.
+
+| Check | Result |
+|---|---|
+| Backend xUnit (real HTTP pipeline on SQLite) | **206/206 passed** (2 new tests) |
+| Frontend lint, unit tests, production build | lint clean; **47/47 passed** (4 new tests); build succeeded |
+| SQL Server + Chrome E2E (`HUMANAID_E2E_20261126_20`) | **234/234 checks passed** (61 new); 0 unhandled server errors |
+| Accessibility (axe-core, WCAG 2.0/2.1 A + AA, every page for Admin and citizen) | 0 violations; no horizontal overflow at 375, 768 and 1440 px |
+| Dependency audits | npm: 0 vulnerabilities; NuGet (API and tests): none |
+| EF Core | no pending model changes; 12 migrations |
+| `HumanitarianCrisisDB` | ONLINE; DBCC CHECKDB and CHECKCONSTRAINTS clean; 43/43 foreign keys and 6/6 check constraints trusted; no table without a primary key; no orphans, negative stock or overbooked shelters; shelter occupancy matches active placements |
+
+**New E2E coverage:**
+- **Location reference import:** administrator only; 9 / 25 / 339 / 13,978 records; a re-run inserts nothing; hierarchy filters and GN search work.
+- **Crisis lifecycle:** Pending → Active → Closed; closing is refused while requests are open; a closed crisis accepts no new requests.
+- **Offline submission:** resending the same request does not create a duplicate.
+- **Case reopening:** only authorised roles, with a reason; a merged duplicate cannot be reopened.
+- **Allocations:** cancelling one returns its stock; a cancelled allocation cannot be dispatched; over-allocating a request is refused.
+- **Inventory:** negative stock and duplicate resource codes are refused.
+- **Shortage simulation:** stored stock is not changed.
+- **Volunteers:** an expired window is not suggested or assigned (checked in the API and in the browser label); assignments can be declined; changing skills removes verification.
+- **Donations:**
+  - Review and receipt are separated: only an administrator approves, and receipt comes after approval.
+  - Collection and distribution are limited; campaign progress, expenditure approval and visibility, and the audit trail work.
+  - No payment is processed.
+- **Announcements:** publishing is authorised; a withdrawn announcement disappears.
+- **Map privacy:** private stock is hidden from citizens; incidents are district summaries only.
+- **Accounts:**
+  - Profile validation works.
+  - Forgot-password gives the same answer for known and unknown addresses (no enumeration).
+  - Invalid reset tokens are refused.
+  - Deactivation ends sessions and blocks sign-in, and reactivation restores it; both are audited.
+
+**Defects found and fixed:**
+1. **Volunteers page:** a volunteer whose availability window had ended was still labelled "Available", and the assignment form was still offered. The backend already refused such assignments. The page now shows "Availability expired" (or "Available later" before a window starts) and hides the form (`frontend/src/volunteerAvailability.js`).
+2. **Request deletion:** `DELETE /api/emergency-requests/{id}` returned **500**. Every request has a "Submitted" timeline entry, so the delete broke the `RequestHistory` foreign key. It now returns 409; case history is never deleted.
+3. **No way to cancel a request:** the only route to Cancelled was merging. A pending request whose AI recommendation was rejected therefore blocked its crisis from ever closing. New `POST /api/emergency-requests/{id}/cancel` (case roles; reason required; refused while allocations, placements or volunteer tasks are active; audited; requester notified; can be reopened), plus a **Cancel request** form in the case timeline.
+
+**Known limitations (not changed):**
+- Province and district Sinhala/Tamil names are empty, because no authoritative source is bundled (see `LOCATION-AND-MAPPING.md`).
+- GN Tamil names are absent from the source data.
+- Real SMTP, Twilio SMS and native-speaker review remain unverified.
+
 ## Current verification: 25–26 November 2026
 
 **Branch:** `feature/web-push-production-readiness-20261125` (uncommitted).

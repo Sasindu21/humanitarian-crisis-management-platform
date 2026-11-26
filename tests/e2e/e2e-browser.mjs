@@ -96,8 +96,16 @@ class Cdp {
 
 const SET_VALUE = `(el, value) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })) }`
 
-async function signIn(page, base, account) {
+// The public landing page is shown first; its "Sign in" button reveals the sign-in form.
+async function openSignIn(page, base) {
   await page.goto(base + '/')
+  await page.waitFor(`!!(document.querySelector('form.auth-form') || document.querySelector('button.landing-signin'))`)
+  await page.eval(`(() => { const b = document.querySelector('button.landing-signin'); b && b.click(); return true })()`)
+  return page.waitFor(`!!document.querySelector('form.auth-form')`)
+}
+
+async function signIn(page, base, account) {
+  await openSignIn(page, base)
   await page.waitFor(`!!document.querySelector('input[type=email]')`)
   // JSON.stringify escapes the values; the expression is sent over the local CDP socket only.
   await page.eval(`(() => { const set = ${SET_VALUE};
@@ -116,8 +124,7 @@ export async function runBrowserChecks({ base, accounts, roles, check, outDir, u
   try {
     // ------------------------------------------------ sign-in page, languages, password toggle
     const page = await cdp.newPage()
-    await page.goto(base + '/')
-    check('browser: sign-in page renders', await page.waitFor(`!!document.querySelector('form.auth-form')`))
+    check('browser: sign-in page renders', await openSignIn(page, base))
     for (const [code, script] of [['si', /[\u0D80-\u0DFF]/], ['ta', /[\u0B80-\u0BFF]/]]) {
       await page.eval(`(() => { const b = [...document.querySelectorAll('button[lang]')].find((x) => x.lang === '${code}'); b && b.click(); return !!b })()`)
       await sleep(300)
@@ -137,12 +144,25 @@ export async function runBrowserChecks({ base, accounts, roles, check, outDir, u
       if (key === 'partner') continue // role was revoked by the API run (session-revocation check)
       const rolePage = await cdp.newPage()
       const signedIn = await signIn(rolePage, base, accounts[key])
-      check(`browser: ${role} signs in through the form`, signedIn)
+      let signInDetail = ''
+      if (!signedIn) {
+        await rolePage.screenshot(join(shots, `sign-in-failed-${key}.png`)).catch(() => {})
+        signInDetail = await rolePage.eval(`document.body.innerText.replace(/\\s+/g, ' ').slice(0, 300)`).catch((error) => error.message)
+      }
+      check(`browser: ${role} signs in through the form`, signedIn, signInDetail)
       if (!signedIn) { await rolePage.close(); continue }
       const access = getWorkspaceAccess([role]).access
       const expected = [...ALWAYS, ...Object.entries(PAGE_REQUIRES).filter(([, group]) => access[group]).map(([label]) => label)].sort()
       const actual = (await navLabels(rolePage)).sort()
       check(`browser: ${role} menu shows exactly the permitted pages`, JSON.stringify(actual) === JSON.stringify(expected), `got ${actual.join(' | ')}`)
+      if (key === 'volcoord') {
+        // The API run leaves the volunteer with an availability window that has already ended.
+        await rolePage.eval(`[...document.querySelectorAll('#workspace-navigation .nav-link')].find((b) => /Volunteers/.test(b.textContent)).click()`)
+        const labelled = await rolePage.waitFor(`/Availability expired/.test(document.body.innerText)`)
+        await rolePage.screenshot(join(shots, 'volunteers-expired-availability.png')).catch(() => {})
+        const detail = await rolePage.eval(`[...document.querySelectorAll('.operations-detail')].map((p) => p.textContent).find((text) => /E2E volunteer|Availability|Available/.test(text)) ?? ''`)
+        check('browser: an ended availability window is labelled "Availability expired", not "Available"', labelled && !/·\s*Available\s*·/.test(detail), detail)
+      }
       if (key === 'admin' || key === 'citizen') {
         await rolePage.eval(axeSource + ';true')
         const pageLabels = await navLabels(rolePage)
@@ -173,6 +193,8 @@ export async function runBrowserChecks({ base, accounts, roles, check, outDir, u
       await sleep(900)
     }
     const englishLeftovers = []
+    const directoryIndex = (await navLabels(citizen)).indexOf('Location directory')
+    const officialDistricts = { si: ['\u0D9A\u0DDC\u0DC5\u0DB9', '\u0DBA\u0DCF\u0DB4\u0DB1\u0DBA', '\u0DB8\u0DDC\u0DAB\u0DBB\u0DCF\u0D9C\u0DBD'], ta: ['\u0B95\u0BCA\u0BB4\u0BC1\u0BAE\u0BCD\u0BAA\u0BC1', '\u0BAF\u0BBE\u0BB4\u0BCD\u0BAA\u0BCD\u0BAA\u0BBE\u0BA3\u0BAE\u0BCD', '\u0BAE\u0BCA\u0BA9\u0BB1\u0BBE\u0B95\u0BB2\u0BC8'] }
     for (const [code, script] of [['si', /[\u0D80-\u0DFF]/], ['ta', /[\u0B80-\u0BFF]/]]) {
       await citizen.eval(`(() => { const b = [...document.querySelectorAll('.language-switcher button')].find((x) => x.lang === '${code}'); b.click(); return true })()`)
       await sleep(500)
@@ -186,6 +208,12 @@ export async function runBrowserChecks({ base, accounts, roles, check, outDir, u
         for (const text of leftovers.filter((line) => !userData.some((data) => line.includes(data)))) englishLeftovers.push(`${code} ${labels[index]}: ${text}`)
       }
       await citizen.screenshot(join(shots, `citizen-profile-${code}.png`))
+      // Official DCS district names replace the English names when the language changes.
+      await citizen.eval(`document.querySelectorAll('#workspace-navigation .nav-link')[${directoryIndex}].click()`)
+      const named = await citizen.waitFor(`${JSON.stringify(officialDistricts[code])}.every((name) => document.body.innerText.includes(name))`)
+      await citizen.screenshot(join(shots, `location-directory-${code}.png`))
+      check(`browser: location directory shows official ${code} district names`, directoryIndex >= 0 && named,
+        await citizen.eval(`document.querySelector('.location-directory')?.innerText.slice(0, 160) ?? ''`))
     }
     writeFileSync(join(outDir, 'untranslated-visible-text.txt'), englishLeftovers.join('\n'))
     check('browser: citizen pages show no untranslated English UI sentences in si/ta (data excluded)', englishLeftovers.length === 0, `${englishLeftovers.length} lines; see untranslated-visible-text.txt`)

@@ -3,6 +3,63 @@
 The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
 coding agent can continue without repeating work.
 
+## 27 November 2026: official multilingual location names (Claude Code)
+
+- **Git:** PR #16 merged; main fast-forwarded to `c8324e3` (102 commits). The PR #16 branch was deleted after a bundle backup (`D:\HUMANAID-Backups\Final-Verification-20261126\Git\HUMANAID-after-pr16-c8324e3.bundle`).
+- **Temporary databases dropped:** `HUMANAID_E2E_20261126_17`–`_20`, then this run's `HUMANAID_E2E_20261127_01` and `HUMANAID_MigTest_20261127_01`. Each was verified (no sessions, synthetic users or a restored copy) and backed up with CHECKSUM, VERIFYONLY and SHA-256 to `D:\HUMANAID-Backups\SQL\Final-Verification-20261126\Temporary-Databases\`.
+- **Main database backup before the change:** `D:\HUMANAID-Backups\SQL\Final-Verification-20261126\HumanitarianCrisisDB-before-location-names-20261127.bak`.
+- **Change:**
+  - Official Sinhala and Tamil names for the 9 provinces and 25 districts, from DCS Statistical Abstract 2023, Table 1.2.
+  - Data-only migration `20261126190729_AddOfficialProvinceDistrictNames`, now applied to `HumanitarianCrisisDB`.
+  - Importer fill-in for new databases.
+  - Language-aware place names across the website.
+  - Collation-safe Sinhala/Tamil search.
+
+  See `LOCATION-AND-MAPPING.md`.
+- **Results:** xUnit 208/208; frontend 51/51; E2E 238/238.
+- **Still open:**
+  - Native-speaker review: Kurunegala is printed குருனாகல் in the source, and the other Sinhala/Tamil UI text also needs review.
+  - Tamil GN names: there is no official source.
+  - SMTP/Twilio credentials.
+
+## 26 November 2026: final functional verification (Claude Code)
+
+- **Base:** PR #15 merged (main `c1e43ae`, 96 commits).
+- **Backups:**
+  - `D:\HUMANAID-Backups\SQL\Final-Verification-20261126\HumanitarianCrisisDB-before-final-verification-20261126.bak` (CHECKSUM, VERIFYONLY passed, SHA-256 alongside).
+  - `D:\HUMANAID-Backups\Final-Verification-20261126\Git\HUMANAID-before-final-verification-c1e43ae.bundle`.
+- **Fixed:**
+  - expired-availability label on Volunteers;
+  - request DELETE 500 changed to 409;
+  - new staff `cancel` action, so a crisis with abandoned requests can close.
+
+  Details are in `FINAL-TEST-REPORT.md`.
+- **E2E:** extended by 61 checks. Run `_20` passed 234/234; xUnit 206/206; frontend 47/47.
+- **Live site:** restarted on the new build. `HumanitarianCrisisDB` counts and the password-hash checksum are unchanged; no schema change.
+- **Note:** a new database has no location data until an administrator runs both location imports.
+- **Still open:**
+  - dropping `HUMANAID_E2E_20261126_17`–`_20` (needs owner approval);
+  - province/district Sinhala/Tamil names (needs an official source);
+  - SMTP/Twilio credentials;
+  - native-speaker review.
+
+## 26 November 2026: final repository and database cleanup (Claude Code, PR #15)
+
+- **Branches.** Every temporary branch was confirmed merged (`git cherry` shows no unique patches) before it was deleted. `feature/humanaid-ui-ux-redesign` was deleted locally and on GitHub after PR #14 merged. Permanent branches: `main`, `feature/frontend`, `feature/backend`, `feature/database`, `feature/ai-testing`.
+- **`feature/ai-testing` (commit `ba683f0`, kesarindu).** Preserved unchanged and not merged, by the owner's decision.
+  - It is based on the PR #11 main.
+  - Its `RequestEvidence` model and its `AddCaseWorkflow`/`AddRequestEvidence` migrations collide with main's existing `RequestEvidence` table (from `AddCaseCoordinationEvidenceAndSupplyRequests`).
+  - Main already has escalation, request history/timeline, evidence upload and an email-enabled launcher (`-EnableMessaging`).
+  - Its failed Frontend CI check is real: new `t()` keys lack Sinhala translations.
+  - The triage-queue search/priority/verify filters (`frontend/src/triageQueue.js`) are the only part with no equivalent on main. They could be ported later with co-author credit.
+- **Repository.** The cleanup removed:
+  - 81 superseded Vite chunks;
+  - the unreferenced `dashboard.js`/`dashboard.css`;
+  - a redundant `database/.gitkeep`.
+
+  The launcher now prunes all superseded hashed chunks. The E2E browser checks click through the landing page. Low-contrast accent and label colours were raised to WCAG AA.
+- **SQL Server.** 24 temporary databases were dropped with the owner's approval: `HUMANAID_E2E_20261125_01`–`09`, `HUMANAID_E2E_20261126_01`–`08` and `10`–`15`, and `HUMANAID_MigTest_20261126_01`. Each one first got a CHECKSUM backup that passed `RESTORE VERIFYONLY`, in `D:\HUMANAID-Backups\SQL\Final-Cleanup-20261126\Temporary-Databases`. `HumanitarianCrisisDB` was not modified.
+
 ## 26 November 2026: distance-aware allocation and pre-merge fixes (PR #13, same branch)
 
 **Added:**

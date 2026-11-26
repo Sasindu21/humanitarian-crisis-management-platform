@@ -121,7 +121,9 @@ $normalizedIndex = $indexContents.Replace("`r`n", "`n").Replace("`r", "`n")
 
 $currentAssetNames = @((Get-ChildItem $sourceAssets -File).Name)
 $staleBundles = Get-ChildItem $targetAssets -File | Where-Object {
-    $_.Name -match '^(index|LocationPage)-[A-Za-z0-9_-]+\.(js|css)$' -and
+    # Every Vite output chunk is content-hashed (Name-hash.js/css); prune all superseded chunks,
+    # not only the entry bundle, so lazily loaded page chunks do not accumulate in wwwroot.
+    $_.Name -match '^[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{8}\.(js|css)$' -and
     $_.Name -notin $currentAssetNames
 }
 foreach ($file in $staleBundles) {

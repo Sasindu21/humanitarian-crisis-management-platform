@@ -395,6 +395,235 @@ try {
   const timeline = await api('GET', '/api/triage', { token: tokens.coordinator })
   check('post-incident review: all three AI decisions are listed with reviews', Array.isArray(timeline.json) && timeline.json.filter((row) => row.reviews?.length).length >= 3, timeline.text)
 
+  // ---------------------------------------------------------------- extended functional checks (final verification pass)
+  // IPv4 sign-ins were used up above (10 per 15 minutes), so any sign-in in this section uses IPv6 loopback.
+  const loginV6 = async (key) => {
+    const response = await api('POST', '/api/auth/login', { base: HOSTS[1], body: { email: accounts[key].email, password: accounts[key].password } })
+    if (response.status === 200) tokens[key] = response.json.accessToken
+    return response
+  }
+
+  // Location directory: a new database starts empty; an administrator imports the bundled reference data.
+  const citizenImport = await api('POST', '/api/locations/import-official-baseline', { token: tokens.citizen })
+  check('only an administrator can import the location reference data', citizenImport.status === 403, citizenImport.status)
+  const baseline = await api('POST', '/api/locations/import-official-baseline', { token: tokens.admin })
+  const dsGn = await api('POST', '/api/locations/import-ds-gn-reference', { token: tokens.admin })
+  check('reference import creates 9 provinces, 25 districts, 339 DS and 13,978 GN divisions',
+    baseline.json?.totalProvinceCount === 9 && baseline.json?.totalDistrictCount === 25
+      && dsGn.json?.dsInserted === 339 && dsGn.json?.gnInserted === 13978, `${baseline.text} | ${dsGn.text}`)
+  const dsGnAgain = await api('POST', '/api/locations/import-ds-gn-reference', { token: tokens.admin })
+  check('re-running the reference import adds nothing (idempotent)', dsGnAgain.status === 200 && dsGnAgain.json?.dsInserted === 0 && dsGnAgain.json?.gnInserted === 0, dsGnAgain.text)
+  const provinces = await api('GET', '/api/locations/provinces', { token: tokens.citizen })
+  const districts = await api('GET', '/api/locations/districts', { token: tokens.citizen })
+  check('location directory lists 9 provinces and 25 districts', provinces.json?.length === 9 && districts.json?.length === 25,
+    `${provinces.json?.length}/${districts.json?.length}`)
+  check('every province and district carries its official DCS Sinhala and Tamil name',
+    [...(provinces.json ?? []), ...(districts.json ?? [])].every((row) => /[඀-෿]/.test(row.nameSinhala ?? '') && /[஀-௿]/.test(row.nameTamil ?? ''))
+      && districts.json?.find((row) => row.code === 'LK-11')?.nameSinhala === 'කොළඹ' && districts.json?.find((row) => row.code === 'LK-41')?.nameTamil === 'யாழ்ப்பாணம்',
+    JSON.stringify(districts.json?.slice(0, 2)))
+  const sinhalaSearch = await api('GET', `/api/locations/gn-divisions?search=${encodeURIComponent('වැල්ලවත්ත')}`, { token: tokens.admin })
+  check('Sinhala GN search matches only names containing the term (Unicode-aware on SQL Server)',
+    sinhalaSearch.status === 200 && sinhalaSearch.json?.length === 3 && sinhalaSearch.json.every((row) => row.nameSinhala.includes('වැල්ලවත්ත')),
+    `${sinhalaSearch.status} ${sinhalaSearch.json?.map((row) => row.nameEnglish).join(', ')}`)
+  const western = provinces.json?.find((row) => row.nameEnglish === 'Western')
+  const westernDistricts = await api('GET', `/api/locations/districts?provinceId=${western?.id}`, { token: tokens.citizen })
+  check('districts filtered by province belong to that province (Western: Colombo, Gampaha, Kalutara)',
+    westernDistricts.json?.length === 3 && westernDistricts.json.every((row) => row.provinceId === western?.id), westernDistricts.text)
+  const colomboDistrict = westernDistricts.json?.find((row) => row.nameEnglish === 'Colombo')
+  const colomboDs = await api('GET', `/api/locations/ds-divisions?districtId=${colomboDistrict?.id}`, { token: tokens.citizen })
+  check('DS divisions filtered by district are children of that district, with Sinhala and Tamil names',
+    colomboDs.json?.length > 0 && colomboDs.json.every((row) => row.districtId === colomboDistrict?.id && row.nameSinhala && row.nameTamil), `${colomboDs.status} ${colomboDs.json?.length}`)
+  const gnSearch = await api('GET', `/api/locations/gn-divisions?search=${encodeURIComponent('Wellawatta')}`, { token: tokens.citizen, raw: true })
+  check('GN division search returns matching divisions', gnSearch.status === 200 && /Wellawatt/i.test(gnSearch.text), `${gnSearch.status} ${gnSearch.text.slice(0, 160)}`)
+
+  // Crisis lifecycle: Pending -> Active -> Closed, closure blocked while requests are open, no requests on a closed crisis.
+  const crisis2 = await api('POST', '/api/crisis-reports', { token: tokens.casemanager, body: {
+    title: 'E2E landslide in Kegalle', description: 'Synthetic landslide scenario for lifecycle testing.', location: 'Kegalle',
+    crisisType: 'Landslide', severity: 'Medium', affectedPeople: 15 } })
+  const crisis2Id = crisis2.json?.id
+  const citizenCrisis = await api('PUT', `/api/crisis-reports/${crisis2Id}/status`, { token: tokens.citizen, body: { status: 'Active' } })
+  check('a citizen cannot change a crisis status', citizenCrisis.status === 403, citizenCrisis.status)
+  const activate = await api('PUT', `/api/crisis-reports/${crisis2Id}/status`, { token: tokens.casemanager, body: { status: 'Active' } })
+  check('case manager activates a crisis event', activate.status === 200 && activate.json?.status === 'Active', `${activate.status} ${activate.text}`)
+  const badStatus = await api('PUT', `/api/crisis-reports/${crisis2Id}/status`, { token: tokens.casemanager, body: { status: 'Finished' } })
+  check('an unknown crisis status is rejected', badStatus.status === 400, badStatus.status)
+  const lifecycleRequest = await api('POST', '/api/emergency-requests', { token: tokens.citizen, body: {
+    crisisReportId: crisis2Id, requestType: 'Water', description: 'Drinking water needed after the landslide blocked the road', quantityRequested: 10, unitOfMeasure: 'litres', priority: 'Medium' } })
+  const closeWhileOpen = await api('PUT', `/api/crisis-reports/${crisis2Id}/status`, { token: tokens.casemanager, body: { status: 'Closed' } })
+  check('a crisis with open assistance requests cannot be closed', lifecycleRequest.status === 201 && closeWhileOpen.status === 409, `${lifecycleRequest.status}/${closeWhileOpen.status}`)
+  const removePending = await api('DELETE', `/api/emergency-requests/${lifecycleRequest.json?.id}`, { token: tokens.casemanager })
+  check('deleting a request with case history is refused with 409 (history is kept), not a server error', removePending.status === 409, `${removePending.status} ${removePending.text}`)
+  const citizenCancel = await api('POST', `/api/emergency-requests/${lifecycleRequest.json?.id}/cancel`, { token: tokens.citizen, body: { reason: 'Changed my mind' } })
+  check('a citizen cannot cancel a request through the staff action', citizenCancel.status === 403, citizenCancel.status)
+  const cancelRequest = await api('POST', `/api/emergency-requests/${lifecycleRequest.json?.id}/cancel`, { token: tokens.casemanager, body: { reason: 'Road reopened; water delivered by the council' } })
+  const cancelHistory = await api('GET', `/api/emergency-requests/${lifecycleRequest.json?.id}/history`, { token: tokens.casemanager })
+  check('case manager cancels an open request with a reason; the timeline records it', cancelRequest.status === 200 && cancelRequest.json?.status === 'Cancelled'
+    && cancelHistory.json?.some((row) => row.action === 'Cancelled' && /Road reopened/.test(row.note ?? '')), `${cancelRequest.status} ${cancelRequest.text}`)
+  const closeCrisis = await api('PUT', `/api/crisis-reports/${crisis2Id}/status`, { token: tokens.casemanager, body: { status: 'Closed' } })
+  check('the crisis closes once no request remains open', closeCrisis.status === 200 && closeCrisis.json?.status === 'Closed', `${closeCrisis.status} ${closeCrisis.text}`)
+  const onClosed = await api('POST', '/api/emergency-requests', { token: tokens.citizen, body: {
+    crisisReportId: crisis2Id, requestType: 'Food', description: 'Request against a closed crisis', quantityRequested: 1, unitOfMeasure: 'packs', priority: 'Low' } })
+  check('new requests against a closed crisis are refused', onClosed.status === 400, `${onClosed.status} ${onClosed.text}`)
+
+  // Offline queue: resending the same device identifier returns the original request instead of a duplicate.
+  const clientRequestId = crypto.randomUUID()
+  const offlineBody = { crisisReportId: reportId, requestType: 'Medicine', description: 'Insulin needed for a diabetic grandparent, queued offline', quantityRequested: 2, unitOfMeasure: 'vials', priority: 'High', clientRequestId }
+  const offlineFirst = await api('POST', '/api/emergency-requests', { token: tokens.citizen, body: offlineBody })
+  const offlineAgain = await api('POST', '/api/emergency-requests', { token: tokens.citizen, body: offlineBody })
+  check('an offline draft resent with the same device identifier is not duplicated',
+    offlineFirst.status === 201 && offlineAgain.status === 200 && offlineAgain.json?.id === offlineFirst.json?.id, `${offlineFirst.status}/${offlineAgain.status} ${offlineFirst.json?.id}/${offlineAgain.json?.id}`)
+
+  // Case reopening is authorised, needs a reason and returns a fulfilled case to delivery work.
+  const citizenReopen = await api('POST', `/api/emergency-requests/${foodId}/reopen`, { token: tokens.citizen, body: { reason: 'Please reopen' } })
+  check('a citizen cannot reopen a case', citizenReopen.status === 403, citizenReopen.status)
+  const reopenNoReason = await api('POST', `/api/emergency-requests/${foodId}/reopen`, { token: tokens.casemanager, body: { reason: '' } })
+  check('reopening without a reason is refused', reopenNoReason.status === 400, reopenNoReason.status)
+  const reopen = await api('POST', `/api/emergency-requests/${foodId}/reopen`, { token: tokens.casemanager, body: { reason: 'Family reports the rations ran out' } })
+  const reopened = await api('GET', `/api/emergency-requests/${foodId}`, { token: tokens.casemanager })
+  check('case manager reopens a fulfilled case with a reason (back to InProgress)', reopen.status === 200 && reopened.json?.status === 'InProgress', `${reopen.status} ${reopened.json?.status}`)
+  const reopenMerged = await api('POST', `/api/emergency-requests/${second.json?.id}/reopen`, { token: tokens.casemanager, body: { reason: 'Trying to reopen a merged duplicate' } })
+  check('a merged duplicate cannot be reopened', reopenMerged.status === 409, reopenMerged.status)
+
+  // Allocation cancellation returns the reserved stock; inventory never goes negative.
+  const fullyReserved = await api('POST', '/api/resource-allocations', { token: tokens.logistics, body: { emergencyRequestId: foodId, resourceInventoryId: inventory.json?.id, quantity: 1 } })
+  check('a request whose full quantity is already allocated cannot be over-allocated', fullyReserved.status === 409, fullyReserved.status)
+  const extraFood = await newRequest('Food', 'Neighbouring family of three also needs dry rations after the flood', 6, 'packs')
+  const extraRec = await assess(extraFood.json?.id)
+  await api('POST', `/api/triage/${extraRec.json?.id}/reviews`, { token: tokens.casemanager, body: { action: 'Approve', note: 'Confirmed by the GN officer.' } })
+  const stockBefore = (await api('GET', `/api/resource-inventories/${inventory.json?.id}`, { token: tokens.logistics })).json?.quantityAvailable
+  const reserve = await api('POST', '/api/resource-allocations', { token: tokens.logistics, body: { emergencyRequestId: extraFood.json?.id, resourceInventoryId: inventory.json?.id, quantity: 4, note: 'E2E reservation to cancel' } })
+  const stockReserved = (await api('GET', `/api/resource-inventories/${inventory.json?.id}`, { token: tokens.logistics })).json?.quantityAvailable
+  const cancelAllocation = await api('PUT', `/api/resource-allocations/${reserve.json?.id}/status`, { token: tokens.logistics, body: { status: 'Cancelled' } })
+  const stockRestored = (await api('GET', `/api/resource-inventories/${inventory.json?.id}`, { token: tokens.logistics })).json?.quantityAvailable
+  check('cancelling an allocation returns the reserved stock', reserve.status === 201 && stockReserved === stockBefore - 4 && [200, 204].includes(cancelAllocation.status) && stockRestored === stockBefore,
+    `${reserve.status} ${stockBefore}->${stockReserved}->${stockRestored} (${cancelAllocation.status})`)
+  const deliverCancelled = await api('PUT', `/api/resource-allocations/${reserve.json?.id}/status`, { token: tokens.logistics, body: { status: 'Dispatched' } })
+  check('a cancelled allocation cannot be dispatched', deliverCancelled.status === 409, deliverCancelled.status)
+  const negativeStock = await api('POST', '/api/resource-inventories', { token: tokens.logistics, body: {
+    resourceTypeId: type.json?.id, quantityAvailable: -5, storageLocation: 'Negative depot', isPublicLocation: false } })
+  check('inventory with a negative quantity is rejected', negativeStock.status === 400, negativeStock.status)
+  const duplicateCode = await api('POST', '/api/resource-types', { token: tokens.logistics, body: {
+    code: 'E2E-RATION', nameEnglish: 'Duplicate code', nameSinhala: 'අනුපිටපත', nameTamil: 'நகல்', unitOfMeasure: 'packs', isActive: true } })
+  check('a duplicate resource code is refused', duplicateCode.status === 409 || duplicateCode.status === 400, duplicateCode.status)
+
+  // What-if shortage simulation is advisory: nothing is saved or reserved.
+  const simulation = await api('POST', '/api/shortages/simulation', { token: tokens.logistics, body: {
+    stockChanges: [{ resourceTypeCode: 'E2E-RATION', percentChange: -50 }],
+    additionalDemand: [{ requestType: 'Food', unit: 'packs', quantity: 40, priority: 'Critical' }] } })
+  const stockAfterSimulation = (await api('GET', `/api/resource-inventories/${inventory.json?.id}`, { token: tokens.logistics })).json?.quantityAvailable
+  check('shortage simulation runs without changing stored stock', simulation.status === 200 && stockAfterSimulation === stockBefore, `${simulation.status} stock ${stockBefore}->${stockAfterSimulation}`)
+  const citizenSimulation = await api('POST', '/api/shortages/simulation', { token: tokens.citizen, body: { stockChanges: [] } })
+  check('citizens cannot run shortage simulations', citizenSimulation.status === 403, citizenSimulation.status)
+
+  // Volunteers: an expired availability window blocks suggestions and assignment; declining is audited.
+  const nextStart = new Date(Date.now() + 6 * 3600e3).toISOString()
+  const nextEnd = new Date(Date.now() + 8 * 3600e3).toISOString()
+  const expiredWindow = await api('PUT', '/api/volunteers/me', { token: tokens.volunteer, body: { skills: 'First aid, driving', district: 'Colombo', available: true,
+    availableFrom: new Date(Date.now() - 2 * 864e5).toISOString(), availableUntil: new Date(Date.now() - 864e5).toISOString() } })
+  const expiredMatches = await api('GET', `/api/volunteers/requests/${shelterId}/matches?scheduledStart=${encodeURIComponent(nextStart)}&scheduledEnd=${encodeURIComponent(nextEnd)}`, { token: tokens.volcoord })
+  check('a volunteer whose availability window has ended is not suggested', expiredWindow.status === 204 && expiredMatches.status === 200 && !expiredMatches.json?.suggestions?.some((row) => row.id === volunteerId), `${expiredWindow.status} ${expiredMatches.text}`)
+  const expiredAssign = await api('POST', `/api/volunteers/${volunteerId}/assignments`, { token: tokens.volcoord, body: { emergencyRequestId: shelterId, task: 'Should be refused', scheduledStart: nextStart, scheduledEnd: nextEnd } })
+  check('a volunteer whose availability window has ended cannot be assigned', expiredAssign.status === 409, `${expiredAssign.status} ${expiredAssign.text}`)
+  const listedExpired = (await api('GET', '/api/volunteers', { token: tokens.volcoord })).json?.find((row) => row.id === volunteerId)
+  check('the volunteer list returns the ended window so the page can label it expired', listedExpired?.available === true && new Date(listedExpired?.availableUntil) < new Date(), JSON.stringify(listedExpired?.availableUntil))
+  await api('PUT', '/api/volunteers/me', { token: tokens.volunteer, body: { skills: 'First aid, driving', district: 'Colombo', available: true } })
+  const declineAssignment = await api('POST', `/api/volunteers/${volunteerId}/assignments`, { token: tokens.volcoord, body: { emergencyRequestId: shelterId, task: 'Optional evening shift', scheduledStart: nextStart, scheduledEnd: nextEnd } })
+  const otherDecline = await api('PUT', `/api/volunteers/assignments/${declineAssignment.json?.id}/status`, { token: tokens.citizen, body: { action: 'Decline' } })
+  check('another user cannot answer a volunteer assignment', otherDecline.status === 404 || otherDecline.status === 403, otherDecline.status)
+  const decline = await api('PUT', `/api/volunteers/assignments/${declineAssignment.json?.id}/status`, { token: tokens.volunteer, body: { action: 'Decline', note: 'Not available that evening' } })
+  const cancelDeclined = await api('PUT', `/api/volunteers/assignments/${declineAssignment.json?.id}/status`, { token: tokens.volcoord, body: { action: 'Cancel' } })
+  check('volunteer declines an assignment; a declined assignment cannot be cancelled', declineAssignment.status === 201 && decline.json?.status === 'Declined' && cancelDeclined.status === 409, `${declineAssignment.status} ${decline.status} ${cancelDeclined.status}`)
+  const unverifiedEdit = await api('PUT', '/api/volunteers/me', { token: tokens.volunteer, body: { skills: 'Boat handling', district: 'Colombo', available: true } })
+  const unverifiedAssign = await api('POST', `/api/volunteers/${volunteerId}/assignments`, { token: tokens.volcoord, body: { emergencyRequestId: shelterId, task: 'Should be refused', scheduledStart: nextStart, scheduledEnd: nextEnd } })
+  check('changing skills removes verification and blocks assignment until re-verified', unverifiedEdit.status === 204 && unverifiedAssign.status === 409, `${unverifiedEdit.status}/${unverifiedAssign.status}`)
+  await api('PUT', `/api/volunteers/${volunteerId}/verification`, { token: tokens.volcoord })
+
+  // Organisations and donations: review, receipt, collection/distribution limits, expenditure approval and audit.
+  const orgList = await api('GET', '/api/organizations', { token: tokens.funding })
+  const orgId = organization.json?.id ?? orgList.json?.[0]?.id
+  const badCurrency = await api('POST', '/api/donations', { token: tokens.funding, body: { reliefOrganizationId: orgId, donorName: 'E2E donor', kind: 'Monetary', description: 'Cash pledge', quantity: 1000, unit: 'rupees' } })
+  check('a monetary donation needs a three-letter currency code', badCurrency.status === 400, badCurrency.status)
+  const monetary = await api('POST', '/api/donations', { token: tokens.funding, body: { reliefOrganizationId: orgId, donorName: 'E2E donor', kind: 'Monetary', description: 'Cash pledge for relief', quantity: 25000, unit: 'LKR' } })
+  check('a monetary donation is recorded for review (no payment processed)', monetary.status === 201 && monetary.json?.status === 'PendingReview', `${monetary.status} ${monetary.text}`)
+  const fundingReview = await api('PUT', `/api/donations/${monetary.json?.id}/review`, { token: tokens.funding, body: { action: 'Approve', note: 'Self review attempt' } })
+  check('only an administrator can approve a donation', fundingReview.status === 403, fundingReview.status)
+  const earlyReceipt = await api('PUT', `/api/donations/${monetary.json?.id}/receipt`, { token: tokens.funding, body: { note: 'Too early' } })
+  check('receipt cannot be recorded before approval', earlyReceipt.status === 409, earlyReceipt.status)
+  await api('PUT', `/api/donations/${monetary.json?.id}/review`, { token: tokens.admin, body: { action: 'Approve', note: 'Bank slip checked manually' } })
+  const receipt = await api('PUT', `/api/donations/${monetary.json?.id}/receipt`, { token: tokens.funding, body: { note: 'Deposit confirmed on statement' } })
+  check('an approved monetary donation is marked received', receipt.status === 200 && receipt.json?.status === 'Received', `${receipt.status} ${receipt.json?.status}`)
+  const material = await api('POST', '/api/donations', { token: tokens.funding, body: { reliefOrganizationId: orgId, donorName: 'E2E supermarket', campaignId: campaign.json?.id, kind: 'Material', description: 'Ration packs', quantity: 10, unit: 'packs' } })
+  await api('PUT', `/api/donations/${material.json?.id}/review`, { token: tokens.admin, body: { action: 'Approve', note: 'Goods inspected at the depot' } })
+  const collect = await api('POST', `/api/donations/${material.json?.id}/collections`, { token: tokens.funding, body: { quantity: 6, note: 'First truck' } })
+  const overCollect = await api('POST', `/api/donations/${material.json?.id}/collections`, { token: tokens.funding, body: { quantity: 5, note: 'Too many' } })
+  check('collection cannot exceed the registered material quantity', material.status === 201 && collect.status === 201 && overCollect.status === 409, `${material.status} ${collect.status} ${overCollect.status}`)
+  const overDistribute = await api('POST', `/api/donations/${material.json?.id}/distributions`, { token: tokens.funding, body: { quantity: 7, emergencyRequestId: shelterId, note: 'More than collected' } })
+  const distribute = await api('POST', `/api/donations/${material.json?.id}/distributions`, { token: tokens.funding, body: { quantity: 4, emergencyRequestId: shelterId, note: 'To the shelter household' } })
+  const movements = await api('GET', `/api/donations/${material.json?.id}/movements`, { token: tokens.funding })
+  check('distribution cannot exceed collected supplies; movements are recorded', overDistribute.status === 409 && distribute.status === 201 && movements.json?.length === 2, `${overDistribute.status} ${distribute.status} ${movements.json?.length}`)
+  const campaignAfter = await api('GET', `/api/donations/campaigns/${campaign.json?.id}`, { token: tokens.funding })
+  check('campaign progress is calculated from recorded movements', campaignAfter.status === 200 && Number(campaignAfter.json?.progressAmount) > 0 && Number(campaignAfter.json?.progressPercent) > 0, `${campaignAfter.json?.progressAmount} ${campaignAfter.json?.progressPercent}`)
+  const lowerCurrency = await api('POST', '/api/donations/expenditures', { token: tokens.funding, body: { amount: 5000, currency: 'lkr', description: 'Fuel for the relief truck' } })
+  const expenditure = await api('POST', '/api/donations/expenditures', { token: tokens.funding, body: { amount: 5000, currency: 'LKR', description: 'Fuel for the relief truck', campaignId: campaign.json?.id } })
+  check('expenditure needs an uppercase currency and starts pending approval', lowerCurrency.status === 400 && expenditure.status === 201 && expenditure.json?.status === 'PendingApproval', `${lowerCurrency.status} ${expenditure.status}`)
+  const citizenPendingSpend = await api('GET', '/api/donations/expenditures', { token: tokens.citizen })
+  check('citizens do not see expenditure awaiting approval', citizenPendingSpend.status === 200 && !citizenPendingSpend.json?.some((row) => row.id === expenditure.json?.id), citizenPendingSpend.text)
+  const approveSpend = await api('PUT', `/api/donations/expenditures/${expenditure.json?.id}/review`, { token: tokens.admin, body: { action: 'Approve', note: 'Fuel receipt checked' } })
+  const citizenSpend = await api('GET', '/api/donations/expenditures', { token: tokens.citizen })
+  check('approved expenditure is published without review notes', approveSpend.status === 200 && citizenSpend.json?.some((row) => row.id === expenditure.json?.id && row.reviewNote === null), `${approveSpend.status}`)
+  const donationAudit = await api('GET', '/api/donations/audit', { token: tokens.funding, raw: true })
+  check('donation audit history records review, receipt, collection, distribution and expenditure',
+    donationAudit.status === 200 && ['ReceiptRecorded', 'Collected', 'Distributed', 'SubmittedForApproval', 'Approve'].every((action) => donationAudit.text.includes(action)), donationAudit.text.slice(0, 200))
+  const citizenAudit = await api('GET', '/api/donations/audit', { token: tokens.citizen })
+  check('citizens cannot read the donation audit', citizenAudit.status === 403, citizenAudit.status)
+
+  // Emergency announcements.
+  const citizenAnnounce = await api('POST', '/api/announcements', { token: tokens.citizen, body: { title: 'Fake alert', message: 'Should be refused', severity: 'Emergency', language: 'en' } })
+  check('citizens cannot publish emergency announcements', citizenAnnounce.status === 403, citizenAnnounce.status)
+  const announce = await api('POST', '/api/announcements', { token: tokens.casemanager, body: { title: 'E2E flood warning', message: 'Move to higher ground near the Kelani river.', severity: 'Warning', language: 'en', districtId: colomboDistrict?.id, expiresInHours: 12 } })
+  const listed = await api('GET', `/api/announcements?districtId=${colomboDistrict?.id}`, { token: tokens.citizen })
+  check('case manager publishes a district announcement that citizens see', announce.status === 201 && listed.json?.some((row) => row.id === announce.json?.id), `${announce.status} ${listed.text}`)
+  await api('PUT', `/api/announcements/${announce.json?.id}/withdraw`, { token: tokens.casemanager })
+  const afterWithdraw = await api('GET', '/api/announcements', { token: tokens.citizen })
+  check('a withdrawn announcement is no longer listed', !afterWithdraw.json?.some((row) => row.id === announce.json?.id), afterWithdraw.text)
+
+  // Map privacy: private stock sites and citizen coordinates are not exposed to citizens.
+  const citizenResources = await api('GET', '/api/map/resources', { token: tokens.citizen })
+  const staffResources = await api('GET', '/api/map/resources', { token: tokens.logistics })
+  check('private stock sites are hidden from citizens but visible with quantities to logistics',
+    citizenResources.status === 200 && !citizenResources.json?.some((row) => row.id === inventory.json?.id)
+      && staffResources.json?.some((row) => row.id === inventory.json?.id && row.quantityAvailable !== null), `${citizenResources.text} | ${staffResources.status}`)
+  const incidents = await api('GET', '/api/map/incidents', { token: tokens.citizen, raw: true })
+  check('map incidents are district summaries without coordinates or descriptions', incidents.status === 200 && !/latitude|longitude|description|Wellawatte/i.test(incidents.text), incidents.text.slice(0, 200))
+
+  // Profile validation and account recovery without account enumeration.
+  const badProfile = await api('PUT', '/api/account/profile', { token: tokens.citizen, body: { fullName: '', preferredLanguage: 'fr', householdSize: -1, emailNotifications: true, smsNotifications: false } })
+  check('invalid profile values are rejected', badProfile.status === 400, badProfile.status)
+  const forgotKnown = await api('POST', '/api/auth/forgot-password', { base: HOSTS[1], body: { email: accounts.citizen.email } })
+  const forgotUnknown = await api('POST', '/api/auth/forgot-password', { base: HOSTS[1], body: { email: 'nobody-here@example.test' } })
+  check('forgot-password answers the same for known and unknown e-mail (no enumeration)', forgotKnown.status === forgotUnknown.status && forgotKnown.text === forgotUnknown.text, `${forgotKnown.status}/${forgotUnknown.status}`)
+  const badReset = await api('POST', '/api/auth/reset-password', { base: HOSTS[1], body: { email: accounts.citizen.email, token: 'not-a-real-token', newPassword: 'Another-password-1!' } })
+  check('an invalid password reset token is refused', badReset.status === 400, badReset.status)
+
+  // Account deactivation and reactivation by an administrator, with audit history.
+  const selfDeactivate = await api('POST', '/api/staff-roles/deactivate', { token: tokens.admin, body: { email: accounts.admin.email, reason: 'self' } })
+  check('an administrator cannot deactivate their own account', selfDeactivate.status === 409, selfDeactivate.status)
+  const nonAdminDeactivate = await api('POST', '/api/staff-roles/deactivate', { token: tokens.coordinator, body: { email: accounts.volunteer.email, reason: 'not allowed' } })
+  check('non-administrators cannot deactivate accounts', nonAdminDeactivate.status === 403, nonAdminDeactivate.status)
+  const deactivate = await api('POST', '/api/staff-roles/deactivate', { token: tokens.admin, body: { email: accounts.volunteer.email, reason: 'E2E suspension test' } })
+  const oldSession = await api('GET', '/api/volunteers/me', { token: tokens.volunteer })
+  const suspendedLogin = await loginV6('volunteer')
+  check('deactivation ends the session and blocks sign-in', deactivate.status === 204 && oldSession.status === 401 && suspendedLogin.status !== 200, `${deactivate.status} ${oldSession.status} ${suspendedLogin.status}`)
+  const reactivate = await api('POST', '/api/staff-roles/reactivate', { token: tokens.admin, body: { email: accounts.volunteer.email, reason: 'E2E suspension test finished' } })
+  const restoredLogin = await loginV6('volunteer')
+  check('reactivation restores sign-in with the existing password', reactivate.status === 204 && restoredLogin.status === 200, `${reactivate.status} ${restoredLogin.status}`)
+  const adminAudit = await api('GET', '/api/staff-roles/audit', { token: tokens.admin, raw: true })
+  check('administrative audit records role grants, deactivation and reactivation',
+    adminAudit.status === 200 && ['AccountDeactivated', 'AccountReactivated', 'RoleGranted'].every((action) => adminAudit.text.includes(action)), adminAudit.text.slice(0, 300))
+  // Leave an ended availability window for the browser check of the Volunteers page label.
+  await api('PUT', '/api/volunteers/me', { token: tokens.volunteer, body: { skills: 'Boat handling', district: 'Colombo', available: true,
+    availableFrom: new Date(Date.now() - 2 * 864e5).toISOString(), availableUntil: new Date(Date.now() - 864e5).toISOString() } })
+
   // ---------------------------------------------------------------- security probes
   const injection = await api('GET', `/api/locations/gn-divisions?search=${encodeURIComponent("' OR 1=1; DROP TABLE GNDivisions; --")}`, { token: tokens.admin })
   check('SQL-injection text in search is treated as data', injection.status === 200 || injection.status === 400, injection.status)
@@ -412,7 +641,8 @@ try {
   startServer()
   await waitReady()
   mkdirSync(join(outDir, 'screens'), { recursive: true })
-  await runBrowserChecks({ base: BASE, accounts, roles: ROLES, check, outDir, userData: ['Family of four trapped', 'House flooded, elderly parent', 'Near Wellawatte railway station', 'Same household asking again'] })
+  await runBrowserChecks({ base: BASE, accounts, roles: ROLES, check, outDir, userData: ['Family of four trapped', 'House flooded, elderly parent', 'Near Wellawatte railway station', 'Same household asking again',
+    'Drinking water needed after the landslide', 'Insulin needed for a diabetic grandparent', 'Neighbouring family of three', 'Fuel for the relief truck'] })
   let limited = 0
   for (let attempt = 0; attempt < 12; attempt++) {
     const response = await api('POST', '/api/auth/login', { base: HOSTS[1], body: { email: 'nobody@example.test', password: 'Wrong-password-1!' } })

@@ -12,7 +12,7 @@ import {
 import { useOperationsData } from './useOperationsData.js'
 import { authenticatedFetch } from './authApi.js'
 import './LocationPage.css'
-import { t } from './i18n.js'
+import { placeLabel, placeLabelByCode, t } from './i18n.js'
 
 const censusUrl = 'https://www.statistics.gov.lk/Resource/en/Population/CPH_2024/CPH2024_Final_Eng.pdf'
 const boundarySourceUrl = 'https://github.com/wmgeolab/geoBoundaries/tree/9469f09/releaseData/gbOpen/LKA/ADM2'
@@ -37,7 +37,7 @@ function LocationFilters({ search, province, onSearch, onProvince, resultCount }
           <label htmlFor={`${baseId}-province`}>{t('Province')}</label>
           <select id={`${baseId}-province`} value={province} onChange={(event) => onProvince(event.target.value)}>
             <option value="">{t('All provinces')}</option>
-            {provinces.map(({ name }) => <option key={name} value={name}>{name}</option>)}
+            {provinces.map(({ name }) => <option key={name} value={name}>{placeLabel(name)}</option>)}
           </select>
         </div>
       </div>
@@ -60,7 +60,7 @@ function DistrictDirectory({ matches }) {
             <ul>
               {provinceDistricts.map((district) => (
                 <li key={district.code}>
-                  <span>{district.name}</span>
+                  <span>{placeLabelByCode(district.code, district.name)}</span>
                   <span className="location-code">{district.code}</span>
                 </li>
               ))}
@@ -246,7 +246,7 @@ export default function LocationPage({ mapOnly = false, role }) {
               <select id={`${headingId}-district`} value={selectedCode}
                 onChange={(event) => selectDistrict(event.target.value)} disabled={matches.length === 0}>
                 <option value="">{t('All matching districts')}</option>
-                {matches.map(({ code, name }) => <option key={code} value={code}>{name}</option>)}
+                {matches.map(({ code, name }) => <option key={code} value={code}>{placeLabelByCode(code, name)}</option>)}
               </select>
             </div>
             <div className="location-field">
@@ -277,8 +277,8 @@ export default function LocationPage({ mapOnly = false, role }) {
           {selected && districtShapes.get(selected.code)?.streetMapUrl && (
             <p className="location-map-link-row">
               <a className="location-map-link" href={districtShapes.get(selected.code).streetMapUrl}
-                target="_blank" rel="noreferrer" aria-label={t('Open {district} in OpenStreetMap (new tab)', { district: selected.name })}>
-                {t('Open {district} in OpenStreetMap', { district: selected.name })} <span aria-hidden="true">↗</span>
+                target="_blank" rel="noreferrer" aria-label={t('Open {district} in OpenStreetMap (new tab)', { district: placeLabelByCode(selected.code, selected.name) })}>
+                {t('Open {district} in OpenStreetMap', { district: placeLabelByCode(selected.code, selected.name) })} <span aria-hidden="true">↗</span>
               </a>
             </p>
           )}

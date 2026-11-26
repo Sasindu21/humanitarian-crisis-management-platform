@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import SupportPage from './SupportPage.jsx'
-import { colomboDateTime, t } from './i18n.js'
+import { colomboDateTime, placeLabel, t } from './i18n.js'
+import { availabilityLabel, availabilityState } from './volunteerAvailability.js'
 
 const eligible = (row) => ['Approved', 'InProgress'].includes(row.status)
 
@@ -145,6 +146,10 @@ export default function VolunteersPage({ canCoordinate }) {
               </div>
               {own.data.profile && <p className="operations-detail">
                 {t(own.data.profile.verified ? 'Verified by a coordinator' : 'Awaiting verification')}
+                {' · '}{t(availabilityLabel[availabilityState(own.data.profile)])}
+              </p>}
+              {own.data.profile && availabilityState(own.data.profile) === 'expired' && <p className="operations-detail" role="status">
+                {t('Your availability window has ended. Update it to receive new assignments.')}
               </p>}
               <button className="primary-button" disabled={mutation.busy}>{t('Save profile')}</button>
             </form>
@@ -165,10 +170,10 @@ export default function VolunteersPage({ canCoordinate }) {
             <ul className="operations-list">
               {profiles.data.map((row) => (
                 <li className="operations-row" key={row.id}>
-                  <strong>{row.fullName}</strong><p>{row.district} · {row.skills}</p>
+                  <strong>{row.fullName}</strong><p>{placeLabel(row.district)} · {row.skills}</p>
                   {row.locationNotes && <p>{row.locationNotes}</p>}
                   <p className="operations-detail">
-                    {t(row.verified ? 'Verified' : 'Awaiting verification')} · {t(row.available ? 'Available' : 'Unavailable')}
+                    {t(row.verified ? 'Verified' : 'Awaiting verification')} · {t(availabilityLabel[availabilityState(row)])}
                     {row.availableFrom && ` · ${displayTime(row.availableFrom)} – ${displayTime(row.availableUntil)}`}
                   </p>
                   <div className="operations-actions">
@@ -216,7 +221,7 @@ export default function VolunteersPage({ canCoordinate }) {
                       {matches.data.suggestions.map((row) => (
                         <li className="operations-row" key={row.id}>
                           <strong>{row.fullName} · {t('Match score {score}', { score: row.score })}</strong>
-                          <p>{row.district} · {row.skills}</p>
+                          <p>{placeLabel(row.district)} · {row.skills}</p>
                           <ul className="operations-reasons">
                             {row.reasons.map((reason) => <li key={reason}>{reason}</li>)}
                           </ul>
@@ -231,7 +236,12 @@ export default function VolunteersPage({ canCoordinate }) {
                   </p>}
                 </>
               )}
-              {selectedId && requestId && selected?.verified && selected.available && (
+              {selectedId && requestId && selected && availabilityState(selected) === 'expired' && (
+                <p className="operations-detail" role="status">
+                  {t("This volunteer's availability window has ended, so no new task can be assigned. The volunteer must update their availability first.")}
+                </p>
+              )}
+              {selectedId && requestId && selected?.verified && selected.available && availabilityState(selected) !== 'expired' && (
                 <form className="operations-form" key={`${selected.id}-${requestId}`} onSubmit={assign}>
                   <h3>{t('Assign a task to {name}', { name: selected.fullName })}</h3>
                   <p className="operations-detail">

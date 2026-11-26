@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { MutationFeedback, RecordsPanel } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
-import { t } from './i18n.js'
+import { placeName, t } from './i18n.js'
 
 const queryPath = (path, values) => {
   const query = new URLSearchParams(Object.entries(values).filter(([, value]) => value))
@@ -15,7 +15,7 @@ function DivisionFields({ row, parentName, parentId, parentLabel, tamilOptional 
         <select name={parentName} required defaultValue={row?.[parentId] ?? ''}>
           <option value="">{t('Choose {parent}', { parent: t(parentLabel).toLowerCase() })}</option>
           {row?.parentOptions?.map((option) => (
-            <option key={option.id} value={option.id}>{option.nameEnglish}</option>
+            <option key={option.id} value={option.id}>{placeName(option)}</option>
           ))}
         </select>
       </label>
@@ -121,13 +121,13 @@ export default function AdministrativeDivisionDirectory({ role }) {
         <label>{t('Province')}
           <select value={provinceId} onChange={(event) => chooseProvince(event.target.value)}>
             <option value="">{t('Choose a province')}</option>
-            {provinces.data?.map((row) => <option key={row.id} value={row.id}>{row.nameEnglish}</option>)}
+            {provinces.data?.map((row) => <option key={row.id} value={row.id}>{placeName(row)}</option>)}
           </select>
         </label>
         <label>{t('District')}
           <select value={districtId} onChange={(event) => chooseDistrict(event.target.value)} disabled={!provinceId}>
             <option value="">{t('Choose a district')}</option>
-            {districts.data?.map((row) => <option key={row.id} value={row.id}>{row.nameEnglish}</option>)}
+            {districts.data?.map((row) => <option key={row.id} value={row.id}>{placeName(row)}</option>)}
           </select>
         </label>
         <label>{t('Search DS/GN divisions')}
@@ -138,7 +138,7 @@ export default function AdministrativeDivisionDirectory({ role }) {
           <select value={dsDivisionId} onChange={(event) => { setDsDivisionId(event.target.value); setEditingGn(null) }}
             disabled={!districtId}>
             <option value="">{t('Choose a DS division')}</option>
-            {dsDivisions.data?.map((row) => <option key={row.id} value={row.id}>{row.nameEnglish} ({row.code})</option>)}
+            {dsDivisions.data?.map((row) => <option key={row.id} value={row.id}>{placeName(row)} ({row.code})</option>)}
           </select>
         </label>
       </div>
