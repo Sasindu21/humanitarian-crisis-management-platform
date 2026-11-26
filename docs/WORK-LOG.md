@@ -3,6 +3,49 @@
 The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
 coding agent can continue without repeating work.
 
+## 26 November 2026: final completion pass (Claude Code, branch `feature/final-system-completion-20261126`)
+
+PR #12 was merged into `main` (`2c76847`). This branch starts from that commit.
+
+**Added:**
+- Migration `20261126055913_AddAccountStatusAuditCrisisAreasAndOfflineRequests` (additive). It adds:
+  - the `AdministrativeAuditEvents` table;
+  - the `AspNetUsers.DeactivatedAt` column;
+  - the `CrisisReports.ProvinceId` and `DistrictId` foreign keys;
+  - the `EmergencyRequests.ClientRequestId` column with a unique filtered index on (RequesterUserId, ClientRequestId). The existing requester index is kept.
+- Account deactivation and reactivation. The audit trail records role changes and account status changes.
+- Crisis operational area, crisis lifecycle status and extra crisis types.
+- Authorised case reopening.
+- Offline-first request drafts and queue with idempotent resubmission.
+- Shortage scenario simulation (read-only).
+- The UI for all of the above, with Sinhala and Tamil strings (machine-assisted; they need native-speaker review).
+
+**Database procedure:**
+1. Backup `D:\HUMANAID-Backups\SQL\HumanitarianCrisisDB-before-account-audit-20261126.bak`. Checksum and VERIFYONLY passed; SHA-256 is stored beside it.
+2. Restored into `HUMANAID_MigTest_20261126_01`, then migrated. The migration was also reverted and reapplied there.
+3. Counts were identical before and after, apart from the migration count. Applied to `HumanitarianCrisisDB`.
+4. After migration:
+   - migrations 12, users 7, admins 3, roles 10, user-role links 12;
+   - provinces 9, districts 25, DS 339, GN 13,978;
+   - the password-hash checksum is unchanged;
+   - DBCC CHECKCONSTRAINTS is clean.
+
+**Results:**
+- xUnit 195/195.
+- Frontend 42/42, lint and build clean.
+- E2E 170/170 on `HUMANAID_E2E_20261126_08`, axe 0 violations.
+- npm and NuGet audits: 0 vulnerabilities.
+- No EF model drift.
+- The live site was restarted on the new build and is healthy.
+
+**Still open:**
+- SMTP and Twilio credentials.
+- Native-speaker review.
+- Usability study and formal WCAG audit.
+- Docker build.
+- Distance-weighted stock suggestions (location-aware matching is still partial for stock).
+- Dropping old `HUMANAID_E2E_*` and `HUMANAID_MigTest_*` databases needs approval.
+
 ## 26 November 2026: GitHub submission (Claude Code, authorised by the owner)
 
 - 7 commits pushed on `feature/web-push-production-readiness-20261125`:
