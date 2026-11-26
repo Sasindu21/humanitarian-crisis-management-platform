@@ -107,6 +107,60 @@ public sealed class AdvancedVolunteerDonationTests
     }
 
     [Fact]
+    public async Task Volunteer_with_an_expired_availability_window_is_not_suggested_or_assignable()
+    {
+        using var app = new RecoveryApplication();
+        using var client = app.Client();
+        await app.RegisterAsync(client);
+        var (requestId, userId) = await SeedRequestAsync(app, "Approved", "Rescue", "Water rescue support is needed.");
+        await AddRoleAsync(app, RecoveryApplication.ExistingEmail, "Coordinator");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer",
+            await LoginTokenAsync(client));
+
+        // The Available flag stays on, but the recorded window ended yesterday.
+        using var profileSave = await client.PutAsJsonAsync("/api/volunteers/me", new
+        {
+            skills = "Water rescue, first aid",
+            district = "North District",
+            available = true,
+            availableFrom = DateTimeOffset.UtcNow.AddDays(-2),
+            availableUntil = DateTimeOffset.UtcNow.AddDays(-1)
+        });
+        Assert.Equal(HttpStatusCode.NoContent, profileSave.StatusCode);
+        int profileId;
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            profileId = await db.VolunteerProfiles.Where(row => row.UserId == userId).Select(row => row.Id).SingleAsync();
+        }
+        using var verify = await client.PutAsync($"/api/volunteers/{profileId}/verification", null);
+        Assert.Equal(HttpStatusCode.NoContent, verify.StatusCode);
+
+        var startsAt = DateTimeOffset.UtcNow.AddHours(2);
+        var endsAt = startsAt.AddHours(2);
+        using var matches = await client.GetAsync($"/api/volunteers/requests/{requestId}/matches?scheduledStart={Uri.EscapeDataString(startsAt.ToString("O"))}&scheduledEnd={Uri.EscapeDataString(endsAt.ToString("O"))}");
+        Assert.Equal(HttpStatusCode.OK, matches.StatusCode);
+        using var matchJson = JsonDocument.Parse(await matches.Content.ReadAsStringAsync());
+        Assert.Empty(matchJson.RootElement.GetProperty("suggestions").EnumerateArray());
+
+        using var assign = await client.PostAsJsonAsync($"/api/volunteers/{profileId}/assignments", new
+        {
+            emergencyRequestId = requestId,
+            task = "Support a synthetic rescue exercise",
+            scheduledStart = startsAt,
+            scheduledEnd = endsAt,
+            note = "Synthetic task"
+        });
+        Assert.Equal(HttpStatusCode.Conflict, assign.StatusCode);
+        Assert.Contains("not available for the full selected schedule", await assign.Content.ReadAsStringAsync());
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.False(await db.VolunteerAssignments.AnyAsync(row => row.VolunteerProfileId == profileId));
+        }
+    }
+
+    [Fact]
     public async Task Donations_campaigns_material_movements_expenditure_and_audit_require_human_review()
     {
         using var app = new RecoveryApplication();

@@ -155,6 +155,14 @@ export async function runBrowserChecks({ base, accounts, roles, check, outDir, u
       const expected = [...ALWAYS, ...Object.entries(PAGE_REQUIRES).filter(([, group]) => access[group]).map(([label]) => label)].sort()
       const actual = (await navLabels(rolePage)).sort()
       check(`browser: ${role} menu shows exactly the permitted pages`, JSON.stringify(actual) === JSON.stringify(expected), `got ${actual.join(' | ')}`)
+      if (key === 'volcoord') {
+        // The API run leaves the volunteer with an availability window that has already ended.
+        await rolePage.eval(`[...document.querySelectorAll('#workspace-navigation .nav-link')].find((b) => /Volunteers/.test(b.textContent)).click()`)
+        const labelled = await rolePage.waitFor(`/Availability expired/.test(document.body.innerText)`)
+        await rolePage.screenshot(join(shots, 'volunteers-expired-availability.png')).catch(() => {})
+        const detail = await rolePage.eval(`[...document.querySelectorAll('.operations-detail')].map((p) => p.textContent).find((text) => /E2E volunteer|Availability|Available/.test(text)) ?? ''`)
+        check('browser: an ended availability window is labelled "Availability expired", not "Available"', labelled && !/·\s*Available\s*·/.test(detail), detail)
+      }
       if (key === 'admin' || key === 'citizen') {
         await rolePage.eval(axeSource + ';true')
         const pageLabels = await navLabels(rolePage)

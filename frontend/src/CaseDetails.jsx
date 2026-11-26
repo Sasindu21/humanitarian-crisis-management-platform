@@ -12,6 +12,7 @@ const ACTIONS = {
   Merged: 'Combined into another request',
   MergedFrom: 'Duplicate request combined into this one',
   Reopened: 'Request reopened',
+  Cancelled: 'Request cancelled',
   EvidenceAdded: 'Evidence added',
   AiReviewApprove: 'AI recommendation approved',
   AiReviewOverride: 'AI recommendation overridden',
@@ -104,6 +105,12 @@ export default function CaseDetails({ request, canManage = false, canUpload = fa
     run(() => post('reopen', { reason }), t('The request was reopened.'))
   }
 
+  function cancel(event) {
+    event.preventDefault()
+    const reason = new FormData(event.currentTarget).get('reason')
+    run(() => post('cancel', { reason }), t('The request was cancelled.'))
+  }
+
   function merge(event) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
@@ -165,6 +172,10 @@ export default function CaseDetails({ request, canManage = false, canUpload = fa
             <label>{t('Combine this duplicate into request number')}<input name="intoRequestId" type="number" min="1" required /></label>
             <label>{t('Note (optional)')}<input name="note" maxLength={500} /></label>
             <button className="outline-button" disabled={status.busy}>{t('Combine duplicate')}</button>
+          </form>
+          <form className="operations-form compact" onSubmit={cancel}>
+            <label>{t('Reason for cancelling')}<input name="reason" required minLength={5} maxLength={500} /></label>
+            <button className="outline-button" disabled={status.busy}>{t('Cancel request')}</button>
           </form>
         </div>
       )}
