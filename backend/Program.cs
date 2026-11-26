@@ -312,6 +312,7 @@ builder.Services.AddSingleton<ITriageStrategy, RuleBasedTriageStrategy>();
 builder.Services.AddSingleton<ITriageStrategy, CategoryBaselineTriageStrategy>();
 builder.Services.AddSingleton<ITriageStrategyFactory, TriageStrategyFactory>();
 builder.Services.AddScoped<ITriageRepository, EfTriageRepository>();
+builder.Services.AddScoped<HumanitarianCrisis.Api.Operations.ResourceRecommendationService>();
 
 // =====================================================
 // 4. ASP.NET Core Identity

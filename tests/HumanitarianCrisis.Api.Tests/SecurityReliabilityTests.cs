@@ -170,6 +170,32 @@ public sealed class SecurityReliabilityTests
         Assert.DoesNotContain("must-not-be-reflected", content, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Requests_abandoned_by_the_client_are_not_reported_as_server_errors()
+    {
+        var handler = new ApiExceptionHandler(NullLogger<ApiExceptionHandler>.Instance);
+        using var aborted = new CancellationTokenSource();
+        aborted.Cancel();
+        var context = new DefaultHttpContext { RequestAborted = aborted.Token };
+        context.Response.Body = new MemoryStream();
+
+        // SqlClient reports its own cancellation as a SqlException, not OperationCanceledException.
+        var handled = await handler.TryHandleAsync(context, new InvalidOperationException("Operation cancelled by user."), CancellationToken.None);
+
+        Assert.True(handled);
+        Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
+        Assert.Equal(0, context.Response.Body.Length);
+    }
+
+    [Fact]
+    public void Sql_error_lookup_ignores_exception_chains_without_a_sql_error()
+    {
+        // SqlException cannot be constructed in a unit test; the wrapped-deadlock case is verified on
+        // SQL Server by the concurrent-allocation check in tests/e2e/e2e-api.mjs.
+        Assert.Null(HumanitarianCrisis.Api.Data.SqlErrors.Number(new InvalidOperationException("no sql here")));
+        Assert.False(HumanitarianCrisis.Api.Data.SqlErrors.IsConcurrencyConflict(new InvalidOperationException("x", new TimeoutException())));
+    }
+
     private static async Task<HttpResponseMessage> RequestFromIpAsync(
         HttpClient client,
         Func<Task<HttpResponseMessage>> send)
