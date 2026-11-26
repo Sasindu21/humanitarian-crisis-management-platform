@@ -162,6 +162,46 @@ public sealed class CaseCoordinationTests
             Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
     }
 
+    [Fact]
+    public async Task Open_requests_are_cancelled_with_a_reason_instead_of_deleted_so_the_crisis_can_close()
+    {
+        using var s = new Scenario();
+        await s.SetUpAsync();
+        var id = await s.RequestAsync("citizen");
+        await s.JsonAsync(HttpMethod.Put, $"/api/crisis-reports/{s.CrisisId}/status", "case", new { status = "Active" });
+
+        // An open request blocks closure; deleting it is refused because its case history is kept.
+        await s.JsonAsync(HttpMethod.Put, $"/api/crisis-reports/{s.CrisisId}/status", "case", new { status = "Closed" }, HttpStatusCode.Conflict);
+        var deletion = await s.JsonAsync(HttpMethod.Delete, $"/api/emergency-requests/{id}", "case", expected: HttpStatusCode.Conflict);
+        Assert.Contains("Cancel it with a reason", deletion.GetProperty("message").GetString());
+
+        using (var citizenTry = await s.SendAsync(HttpMethod.Post, $"/api/emergency-requests/{id}/cancel", "citizen", new { reason = "Changed my mind" }))
+            Assert.Equal(HttpStatusCode.Forbidden, citizenTry.StatusCode);
+        using (var noReason = await s.SendAsync(HttpMethod.Post, $"/api/emergency-requests/{id}/cancel", "case", new { reason = "" }))
+            Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode);
+        var cancelled = await s.JsonAsync(HttpMethod.Post, $"/api/emergency-requests/{id}/cancel", "case", new { reason = "Requester confirmed help is no longer needed" });
+        Assert.Equal("Cancelled", cancelled.GetProperty("status").GetString());
+        await s.JsonAsync(HttpMethod.Post, $"/api/emergency-requests/{id}/cancel", "case", new { reason = "Second attempt" }, HttpStatusCode.Conflict);
+
+        var history = (await s.JsonAsync(HttpMethod.Get, $"/api/emergency-requests/{id}/history", "case")).EnumerateArray().ToList();
+        var entry = Assert.Single(history, row => row.GetProperty("action").GetString() == "Cancelled");
+        Assert.Equal("Requester confirmed help is no longer needed", entry.GetProperty("note").GetString());
+        Assert.Contains(history, row => row.GetProperty("action").GetString() == "Submitted");
+        Assert.Equal("Cancelled", (await s.JsonAsync(HttpMethod.Get, $"/api/emergency-requests/{id}", "citizen")).GetProperty("status").GetString());
+
+        var closed = await s.JsonAsync(HttpMethod.Put, $"/api/crisis-reports/{s.CrisisId}/status", "case", new { status = "Closed" });
+        Assert.Equal("Closed", closed.GetProperty("status").GetString());
+        await s.JsonAsync(HttpMethod.Post, "/api/emergency-requests", "citizen", new
+        {
+            crisisReportId = s.CrisisId, requestType = "Food", description = "A request after the crisis closed",
+            quantityRequested = 1, unitOfMeasure = "packs", priority = "Low",
+        }, HttpStatusCode.BadRequest);
+
+        await using var scope = s.App.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.Contains(await db.OutboxEvents.Select(row => row.PayloadJson).ToListAsync(), payload => payload.Contains("closed your assistance request without further action"));
+    }
+
     private static MultipartFormDataContent File(byte[] bytes, string name, string contentType = "image/png")
     {
         var content = new ByteArrayContent(bytes);

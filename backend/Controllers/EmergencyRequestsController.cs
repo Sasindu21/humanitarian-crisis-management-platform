@@ -390,6 +390,15 @@ public class EmergencyRequestsController : ControllerBase
             });
         }
 
+        // Every request created through the application has at least its "Submitted" timeline entry, and
+        // case history is never deleted, so such requests are cancelled instead of being removed.
+        if (await _context.RequestHistory.AnyAsync(row => row.EmergencyRequestId == id)
+            || await _context.RequestEvidence.AnyAsync(row => row.EmergencyRequestId == id)
+            || await _context.CaseNotifications.AnyAsync(row => row.EmergencyRequestId == id))
+        {
+            return Conflict(new { message = "This request has a recorded case history, so it is kept. Cancel it with a reason instead." });
+        }
+
         _context.EmergencyRequests.Remove(existing);
 
         try
@@ -400,6 +409,11 @@ public class EmergencyRequestsController : ControllerBase
         catch (DbUpdateConcurrencyException)
         {
             return Conflict(new { message = "This request changed. Refresh before deleting it." });
+        }
+        catch (DbUpdateException ex) when (SqlErrors.Number(ex) == 547)
+        {
+            // The case timeline (and any notices or evidence) reference the request; audit history is never deleted.
+            return Conflict(new { message = "This request has a recorded case history, so it is kept. Cancel it with a reason instead." });
         }
     }
 
