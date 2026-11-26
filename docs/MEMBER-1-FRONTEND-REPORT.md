@@ -61,7 +61,7 @@ Before FE-001:
 After FE-001:
 
 - Focused FE-001 regression test: 1 passed, 0 failed.
-- Existing and new full frontend suite: 45 passed, 0 failed.
+- Existing and new full frontend suite: 46 passed, 0 failed.
 - Localization key checks passed in the full suite.
 - VS Code diagnostics reported no errors in the touched React, CSS, locale, helper, or test files.
 - Final ESLint check: passed.
@@ -109,7 +109,7 @@ No database reset, data deletion, migration change, backend logic change, AI alg
 - The report-count English word was found and fixed so it uses translated interpolation keys.
 - A mobile axe-core WCAG A/AA scan found one serious primary-button contrast violation. The workspace primary-button background was changed to `#963127`, and the repeat scan returned 0 violations.
 - Overflow checks passed at 320, 360, 390, 430, 768, 1024, 1366, 1440, and 1920 pixels: document and body scroll widths did not exceed viewport widths.
-- Genuine Playwright screenshots were stored in `frontend/test/evidence/`.
+- Genuine Playwright screenshots were stored in `frontend/test/evidence/`, including `landing-320-final.png`, `landing-390-final.png`, `ai-triage-390-final.png`, and `admin-ai-390-after-responsive-fix.png`.
 - The automated role matrix test covers all ten roles and their capability/dashboard mappings, but privileged role browser sessions were not available to this session.
 - The existing AI and triage interfaces were inspected. Automated tests cover deterministic scenario reviews and human-review safeguards; browser approval testing requires an authorized staff account.
 
@@ -119,7 +119,21 @@ The backend contains `app.UseHttpsRedirection()` and Kestrel startup over the de
 
 The local readiness endpoint returned HTTP 200 and the actual browser successfully registered, signed in, created a crisis report, and submitted an assistance request over the existing Vite proxy. The Kestrel heartbeat message, if emitted under host memory or starvation conditions, is a runtime-host diagnostic rather than an application request failure. It did not block frontend testing and was not suppressed or changed in backend business logic.
 
-## 10. Remaining Manual Actions
+## 10. Final Responsive and Staff Verification Results
+
+- CDP page-scale reset confirmed the 390px preview is normally rendered at `innerWidth=390`, `clientWidth=375`, and `scrollWidth=375` with no document overflow.
+- The 320px breakpoint exposed a real fixed minimum-width defect in `body { min-width: 320px }`. It was removed and narrow header spacing was corrected; the post-fix 320px check returned `innerWidth=320`, `clientWidth=305`, `scrollWidth=305`, and no overflow.
+- Landing and authentication pages passed overflow checks at 320, 360, 390, 430, 768, 1024, 1440, and 1920 pixels.
+- Workspace/AI triage views passed the same width matrix.
+- The synthetic Admin account was granted by the documented one-time Development bootstrap, used for staff-role assignment and AI browser testing, and then the backend was restarted normally without the bootstrap variable.
+- Five synthetic staff accounts were registered and assigned through the Admin UI/API: Coordinator, CaseManager, LogisticsManager, ShelterAdministrator, and VolunteerCoordinator.
+- Remaining FundingOfficer, PartnerOfficer, Volunteer, and Citizen account creation was blocked by the API's 5-per-hour registration limiter. No real account was changed or deactivated.
+- Individual staff-role browser logins remain blocked because random passwords were generated only for the accounts and could not be recovered safely after the browser process discarded them.
+- AI triage generated a Low / 15/100 / Limited-signals rule-based recommendation, displayed rationale, passed override required-field validation, recorded a Deferral, preserved the original recommendation, and wrote an audit entry.
+- Duplicate checks and anomaly checks returned no matches. Resource and volunteer suggestions returned empty data without reserving or dispatching anything.
+- Landing axe scans initially found 7 contrast violations; confirmed fixes were applied to the primary CTA, success number, eyebrow text, and step numbers. The repeat Tamil 390px scan returned 0 violations.
+
+## 11. Remaining Manual Actions
 
 1. Sign in with an authorized synthetic citizen account.
 2. Open Assistance Requests and confirm loading, empty, error, and ready states.
@@ -143,4 +157,4 @@ Completes the Member 1 FE-001 assistance-request empty-state experience with loa
 
 ## Sinhala Summary
 
-Member 1 scope එකේ ප්‍රධාන පුරෝකථනය වූ FE-001 සහාය ඉල්ලීම් පිටුව සඳහා තවමත් අර්බුද වාර්තා නොමැති අවස්ථාවේ clear guidance එකක් එකතු කරන ලදී. වාර්තා පූරණය වෙමින් තිබීම, API දෝෂයක්, හෝ වාර්තා නොමැති වීම වෙන් වෙන්ව පෙන්වනු ලබන අතර වාර්තා සෑදීමට ඊළඟ ක්‍රියාව සිදු කිරීමට බොත්තමක් ඇත. Backend validation, authorization, database records, AI logic හෝ secrets කිසිවක් වෙනස් කර නැත. Post-change tests 45ම pass වී ඇත. Browser role testing, synthetic database workflow, responsive testing සහ native language review තවම manual සත්‍යාපනය අවශ්‍ය වේ.
+Member 1 scope එකේ ප්‍රධාන පුරෝකථනය වූ FE-001 සහාය ඉල්ලීම් පිටුව සඳහා තවමත් අර්බුද වාර්තා නොමැති අවස්ථාවේ clear guidance එකක් එකතු කරන ලදී. වාර්තා පූරණය වෙමින් තිබීම, API දෝෂයක්, හෝ වාර්තා නොමැති වීම වෙන් වෙන්ව පෙන්වනු ලබන අතර වාර්තා සෑදීමට ඊළඟ ක්‍රියාව සිදු කිරීමට බොත්තමක් ඇත. Backend validation, authorization, database records, AI logic හෝ secrets කිසිවක් වෙනස් කර නැත. Post-change tests 46ම pass වී ඇත. Browser role testing, synthetic database workflow, responsive testing සහ native language review තවම manual සත්‍යාපනය අවශ්‍ය වේ.

@@ -239,12 +239,12 @@
 }
 
 .landing-button.primary {
-  background: #0a8a7c;
+  background: #08786c;
   color: white;
 }
 
 .landing-button.primary:hover {
-  background: var(--l-accent);
+  background: #963127;
 }
 
 .landing-button.secondary {
@@ -336,7 +336,7 @@
 .landing-hotline.critical strong { background: #fdecec; color: var(--l-critical); }
 .landing-hotline.warning strong { background: #fef3e2; color: #b45309; }
 .landing-hotline.info strong { background: #e8f0fd; color: #1d5fd1; }
-.landing-hotline.success strong { background: #e7f6ec; color: #15803d; }
+.landing-hotline.success strong { background: #e7f6ec; color: #116b34; }
 
 .landing-hotline span {
   font-size: 14px;
@@ -384,7 +384,7 @@
 
 .landing-eyebrow {
   margin-bottom: 12px;
-  color: var(--l-accent);
+  color: #963127;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -434,7 +434,7 @@
   margin-bottom: 16px;
   border-radius: 12px;
   background: var(--l-accent-soft);
-  color: var(--l-accent);
+  color: #963127;
   font-weight: 700;
 }
 

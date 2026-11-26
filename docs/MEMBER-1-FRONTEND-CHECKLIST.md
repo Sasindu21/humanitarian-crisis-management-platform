@@ -30,23 +30,23 @@
 
 ## Scope Audits
 - [x] Public landing and authentication registration/login workflow manual testing.
-- [ ] Privileged role dashboard browser testing; role matrix is covered by automated tests.
+- [ ] Individual privileged role login testing is blocked by the 5-per-hour registration limiter and random-password demo provisioning; the synthetic accounts created through the Admin UI could not be logged into without exposing or retaining their random passwords.
 - [x] Synthetic crisis report creation/persistence workflow in-browser.
 - [x] Assistance request submission/history/reload persistence workflow in-browser.
 - [x] Responsive overflow checks across 320px to 1920px.
-- [ ] Manual keyboard and screen-reader testing.
-- [x] Automated WCAG A/AA axe scan on the citizen dashboard; 0 violations after the primary-button fix.
+- [ ] Manual keyboard and screen-reader testing remains available for native-device verification.
+- [x] Automated WCAG A/AA axe scans on citizen, authentication, and landing surfaces; 0 violations after the primary-button and landing-contrast fixes.
 - [x] English, Sinhala, and Tamil language switching in-browser.
-- [ ] AI human-review browser testing with an authorized staff account.
+- [x] AI human-review browser testing completed with the synthetic Admin account: generation, duplicate/anomaly checks, override validation, deferral, and audit history.
 - [ ] E2E database-isolation review and execution.
 
 ## Verification Status
 - [x] FE-001 regression test passes: 1/1.
-- [x] Existing frontend test suite passes: 45/45 after implementation.
+- [x] Existing frontend test suite passes: 46/46 after final implementation.
 - [x] Final lint check passed after FE-001 files were reviewed.
-- [x] Final production build passed after FE-001 files were reviewed.
+- [x] Final production build passed after FE-001 and responsive/accessibility fixes.
 
 ## Safety Boundaries
 - [x] No backend, database, migration, AI algorithm, or secret changes made.
 - [x] No production data or external emergency notifications used.
-- [x] Synthetic browser account, crisis report, and assistance request were created in the existing local development database and are clearly labelled synthetic.
+- [x] Synthetic browser account, crisis report, assistance request, AI decision, and five staff-role accounts were created only in the existing local Development database.
