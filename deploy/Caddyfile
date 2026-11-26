@@ -1,0 +1,19 @@
+# Caddy obtains and renews a Let's Encrypt certificate for PUBLIC_HOST automatically (ports 80/443 must
+# reach this server and DNS must point PUBLIC_HOST at it). HTTP is redirected to HTTPS.
+{$PUBLIC_HOST} {
+	encode zstd gzip
+
+	# Evidence uploads are limited to 5 MB by the API; allow a little multipart overhead.
+	request_body {
+		max_size 6MB
+	}
+
+	reverse_proxy api:8080 {
+		health_uri /health/ready
+		health_interval 30s
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	# The API sends its own security headers (CSP, X-Frame-Options, nosniff, HSTS in Production).
+	header -Server
+}

@@ -1,0 +1,83 @@
+# HUMANAID single-host deployment: Caddy (automatic HTTPS) -> API container -> SQL Server container.
+# Usage (on the server, from this folder):
+#   cp .env.example .env   # then fill in every value; never commit .env
+#   docker compose up -d --build
+# Only Caddy publishes ports. The API and SQL Server are reachable on the private compose network only.
+name: humanaid
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?set SQL_SA_PASSWORD in .env}
+      # Cap SQL Server memory so it cannot starve the API on a small host.
+      MSSQL_MEMORY_LIMIT_MB: ${SQL_MEMORY_LIMIT_MB:-2048}
+    volumes:
+      - sqldata:/var/opt/mssql
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    depends_on:
+      - db
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=HumanitarianCrisisDB;User ID=sa;Password=${SQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+      # The SQL container's certificate is self-signed and reachable only on this private network.
+      Production__AllowUntrustedSqlCertificate: "true"
+      AllowedHosts: ${PUBLIC_HOST:?set PUBLIC_HOST in .env}
+      PasswordReset__FrontendOrigin: https://${PUBLIC_HOST}
+      ForwardedHeaders__KnownProxies__0: ${PROXY_IP:-172.30.0.10}
+      Jwt__Key: ${JWT_KEY:?set JWT_KEY in .env}
+      Jwt__Issuer: ${JWT_ISSUER:-HUMANAID}
+      Jwt__Audience: ${JWT_AUDIENCE:-HUMANAID}
+      Operations__MigrateOnStartup: ${MIGRATE_ON_STARTUP:-false}
+      Push__Subject: ${PUSH_SUBJECT:-}
+      Push__PublicKey: ${PUSH_PUBLIC_KEY:-}
+      Push__PrivateKey: ${PUSH_PRIVATE_KEY:-}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__Username: ${SMTP_USERNAME:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__Sender: ${SMTP_SENDER:-}
+      Sms__Provider: ${SMS_PROVIDER:-Disabled}
+      Sms__Twilio__AccountSid: ${TWILIO_ACCOUNT_SID:-}
+      Sms__Twilio__AuthToken: ${TWILIO_AUTH_TOKEN:-}
+      Sms__Twilio__FromNumber: ${TWILIO_FROM_NUMBER:-}
+    volumes:
+      - dpkeys:/var/lib/humanaid/keys
+    networks:
+      default:
+      edge:
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    networks:
+      edge:
+        ipv4_address: ${PROXY_IP:-172.30.0.10}
+    restart: unless-stopped
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  sqldata:
+  dpkeys:
+  caddydata:
