@@ -3,6 +3,23 @@
 The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
 coding agent can continue without repeating work.
 
+## 26 November 2026: final repository and database cleanup (Claude Code, PR #15)
+
+- **Branches.** Every temporary branch was confirmed merged (`git cherry` shows no unique patches) before it was deleted. `feature/humanaid-ui-ux-redesign` was deleted locally and on GitHub after PR #14 merged. Permanent branches: `main`, `feature/frontend`, `feature/backend`, `feature/database`, `feature/ai-testing`.
+- **`feature/ai-testing` (commit `ba683f0`, kesarindu).** Preserved unchanged and not merged, by the owner's decision.
+  - It is based on the PR #11 main.
+  - Its `RequestEvidence` model and its `AddCaseWorkflow`/`AddRequestEvidence` migrations collide with main's existing `RequestEvidence` table (from `AddCaseCoordinationEvidenceAndSupplyRequests`).
+  - Main already has escalation, request history/timeline, evidence upload and an email-enabled launcher (`-EnableMessaging`).
+  - Its failed Frontend CI check is real: new `t()` keys lack Sinhala translations.
+  - The triage-queue search/priority/verify filters (`frontend/src/triageQueue.js`) are the only part with no equivalent on main. They could be ported later with co-author credit.
+- **Repository.** The cleanup removed:
+  - 81 superseded Vite chunks;
+  - the unreferenced `dashboard.js`/`dashboard.css`;
+  - a redundant `database/.gitkeep`.
+
+  The launcher now prunes all superseded hashed chunks. The E2E browser checks click through the landing page. Low-contrast accent and label colours were raised to WCAG AA.
+- **SQL Server.** 24 temporary databases were dropped with the owner's approval: `HUMANAID_E2E_20261125_01`–`09`, `HUMANAID_E2E_20261126_01`–`08` and `10`–`15`, and `HUMANAID_MigTest_20261126_01`. Each one first got a CHECKSUM backup that passed `RESTORE VERIFYONLY`, in `D:\HUMANAID-Backups\SQL\Final-Cleanup-20261126\Temporary-Databases`. `HumanitarianCrisisDB` was not modified.
+
 ## 26 November 2026: distance-aware allocation and pre-merge fixes (PR #13, same branch)
 
 **Added:**
