@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { CaseSelect, MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { operationRequest, useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import { t } from './i18n.js'
+import ResourceRecommendations from './ResourceRecommendations.jsx'
 
 const reviewed = (row) => ['Approved', 'InProgress', 'Fulfilled'].includes(row.status)
 const nextActions = { Approved: ['Dispatched', 'Cancelled'], Dispatched: ['Delivered'] }
@@ -143,7 +144,10 @@ export default function AllocationsPage() {
   const cases = useOperationsData('/api/emergency-requests')
   const stock = useOperationsData('/api/resource-inventories')
   const [selectedId, setSelectedId] = useState(0)
+  const [prefill, setPrefill] = useState(null)
   const selected = cases.data?.find((row) => row.id === selectedId)
+  const recommendations = useOperationsData(selected && selected.status !== 'Fulfilled'
+    ? `/api/resource-allocations/recommendations/${selectedId}` : null)
   const allocations = useOperationsData(selectedId ? `/api/resource-allocations?emergencyRequestId=${selectedId}` : null)
   const mutation = useOperationsMutation(() => {
     allocations.reload()
@@ -156,6 +160,7 @@ export default function AllocationsPage() {
   function selectCase(event) {
     event.preventDefault()
     setSelectedId(Number(new FormData(event.currentTarget).get('emergencyRequestId')))
+    setPrefill(null)
   }
 
   async function allocate(event) {
@@ -166,7 +171,11 @@ export default function AllocationsPage() {
       emergencyRequestId: selectedId, resourceInventoryId: Number(fields.get('resourceInventoryId')),
       quantity: fields.get('quantity'), note: fields.get('note'),
     }, 'Stock reserved for the request.')
-    if (saved) form.reset()
+    if (saved) {
+      form.reset()
+      setPrefill(null)
+      recommendations.reload()
+    }
   }
 
   return (
@@ -207,19 +216,30 @@ export default function AllocationsPage() {
             </ul>
           )}
           {selected.status !== 'Fulfilled' && (
-            <form className="operations-form" onSubmit={allocate}>
+            <section aria-labelledby="stock-recommendations">
+              <h3 id="stock-recommendations">{t('Recommended stock (nearest suitable first)')}</h3>
+              <RequestFeedback data={recommendations} />
+              {recommendations.data && (
+                <ResourceRecommendations resources={recommendations.data.resources} plan={recommendations.data.plan}
+                  routing={recommendations.data.routing}
+                  onUse={(item) => setPrefill({ id: item.id, quantity: item.suggestedQuantity, at: Date.now() })} />
+              )}
+            </section>
+          )}
+          {selected.status !== 'Fulfilled' && (
+            <form className="operations-form" onSubmit={allocate} key={prefill?.at ?? 'blank'}>
               <h3>{t('Reserve stock')}</h3>
               <div className="operations-fields">
                 <div className="operations-field">
                   <label htmlFor="stock-entry">{t('Stock location')}</label>
-                  <select id="stock-entry" name="resourceInventoryId" defaultValue="" required>
+                  <select id="stock-entry" name="resourceInventoryId" defaultValue={prefill ? String(prefill.id) : ''} required>
                     <option value="" disabled>{t(matching.length ? 'Choose stock' : 'No stock with this unit')}</option>
                     {matching.map((row) => <option key={row.id} value={row.id}>
                       {row.resourceName} · {row.storageLocation} · {row.quantityAvailable} {row.unitOfMeasure}
                     </option>)}
                   </select>
                 </div>
-                <label>{t('Quantity')}<input name="quantity" inputMode="decimal" required pattern="[0-9]{1,16}(\.[0-9]{1,2})?" /></label>
+                <label>{t('Quantity')}<input name="quantity" inputMode="decimal" required pattern="[0-9]{1,16}(\.[0-9]{1,2})?" defaultValue={prefill ? String(prefill.quantity) : ''} /></label>
                 <label>{t('Note')}<input name="note" maxLength={1000} /></label>
               </div>
               <button className="primary-button" disabled={mutation.busy || !matching.length}>{t('Reserve supplies')}</button>
