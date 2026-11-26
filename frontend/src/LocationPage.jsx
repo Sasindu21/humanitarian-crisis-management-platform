@@ -10,6 +10,7 @@ import {
   buildDistrictShapes,
 } from './locationDirectory.js'
 import { useOperationsData } from './useOperationsData.js'
+import { authenticatedFetch } from './authApi.js'
 import './LocationPage.css'
 import { t } from './i18n.js'
 
@@ -82,17 +83,42 @@ function directionsUrl(row, currentLocation) {
   return `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${encodeURIComponent(route)}`
 }
 
+/** Road distance and driving time from the routing API, which falls back to a labelled straight-line estimate. */
+function RoadDistance({ row, currentLocation }) {
+  const [state, setState] = useState({ busy: false, text: '' })
+  async function measure() {
+    setState({ busy: true, text: '' })
+    const query = new URLSearchParams({ fromLat: currentLocation.latitude, fromLon: currentLocation.longitude, toLat: row.latitude, toLon: row.longitude })
+    try {
+      const response = await authenticatedFetch(`/api/routing/route?${query}`)
+      if (!response.ok) throw new Error(t('Request failed (HTTP {status}).', { status: response.status }))
+      const route = await response.json()
+      setState({ busy: false, text: route.source === 'OSRM'
+        ? t('Road distance {distance} km, about {minutes} min by car', { distance: route.distanceKm, minutes: route.durationMinutes })
+        : t('Routing service unavailable; {distance} km straight-line estimate', { distance: route.distanceKm }) })
+    } catch (error) {
+      setState({ busy: false, text: error.message })
+    }
+  }
+  return (
+    <span className="road-distance">
+      {' · '}<button type="button" className="small-button" disabled={state.busy} onClick={measure}>{t('Road distance')}</button>
+      {state.text && <span role="status"> {state.text}</span>}
+    </span>
+  )
+}
+
 function DistanceList({ title, rows, currentLocation, kind }) {
   return (
     <section className="location-recommendation">
       <h4>{title}</h4>
       {!currentLocation && <p>{t('Select “Use my location” to see nearby recommendations.')}</p>}
-      {currentLocation && rows.length === 0 && <p>No mapped {kind} match this filter.</p>}
+      {currentLocation && rows.length === 0 && <p>{t(kind === 'shelters' ? 'No mapped shelters match this filter.' : 'No mapped resources match this filter.')}</p>}
       {currentLocation && rows.length > 0 && (
         <ol>
           {rows.map(({ row, distance }) => (
             <li key={row.id}>
-              <strong>{row.name}</strong> · {distance.toFixed(1)} km straight-line estimate
+              <strong>{row.name}</strong> · {t('{distance} km straight-line estimate', { distance: distance.toFixed(1) })}
               {kind === 'shelters' && (
                 <span> · {t('{count} places recorded available', { count: row.availableCapacity })} · {row.suitability}</span>
               )}
@@ -100,6 +126,7 @@ function DistanceList({ title, rows, currentLocation, kind }) {
                 <span> · {row.resourceName}: {row.quantityAvailable} {row.unitOfMeasure}</span>
               )}
               <br />
+              <RoadDistance row={row} currentLocation={currentLocation} />{' · '}
               <a href={directionsUrl(row, currentLocation)} target="_blank" rel="noreferrer">
                 {t('Open directions in OpenStreetMap')}
               </a>
@@ -205,8 +232,8 @@ export default function LocationPage({ mapOnly = false, role }) {
         <h2 id={headingId}>{t(mapOnly ? 'Sri Lanka interactive map' : 'Sri Lanka location directory')}</h2>
         <p>
           {mapOnly
-            ? 'Explore district-level active incident summaries, mapped shelters and public collection points.'
-            : 'Search Sri Lanka’s nine provinces and 25 districts, then browse source-verified local divisions.'}
+            ? t('Explore district-level active incident summaries, mapped shelters and public collection points.')
+            : t('Search Sri Lanka’s nine provinces and 25 districts, then browse source-verified local divisions.')}
         </p>
       </header>
 

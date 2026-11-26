@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { CaseSelect, MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
-import { t } from './i18n.js'
+import { colomboDateTime, t } from './i18n.js'
 
-const dateFormat = new Intl.DateTimeFormat('en-LK', {
-  timeZone: 'Asia/Colombo', dateStyle: 'medium', timeStyle: 'short',
-})
+const dateFormat = colomboDateTime()
 
 function ReviewForm({ row, mutation }) {
   const [action, setAction] = useState('Approve')

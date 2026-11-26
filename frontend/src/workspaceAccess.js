@@ -13,6 +13,8 @@ const GROUPS = {
   fundingAudit: ['Admin', 'FundingOfficer'],
   partners: ['Admin', 'Coordinator', 'PartnerOfficer'],
   partnerContributions: ['Admin', 'Coordinator', 'PartnerOfficer', 'FundingOfficer'],
+  supplies: ['Admin', 'Coordinator', 'LogisticsManager', 'ShelterAdministrator', 'PartnerOfficer'],
+  supplyRequests: ['Admin', 'Coordinator', 'LogisticsManager', 'ShelterAdministrator'],
   admin: ['Admin'],
 }
 

@@ -36,6 +36,16 @@ export function currentLocale() {
   return LOCALES[currentLanguage]
 }
 
+/**
+ * Sri Lanka date/time display in the active language. The Intl formatter is built on each call
+ * so dates follow a language change instead of staying in the language active at module load.
+ */
+export function colomboDateTime(options = { dateStyle: 'medium', timeStyle: 'short' }) {
+  return {
+    format: (value) => new Intl.DateTimeFormat(currentLocale(), { timeZone: 'Asia/Colombo', ...options }).format(value),
+  }
+}
+
 function getStorage() {
   try { return window.localStorage } catch { return null }
 }

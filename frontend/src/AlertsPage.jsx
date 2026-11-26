@@ -1,12 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getAdvisories, WEATHER_LANGUAGES, WEATHER_SOURCE } from './weatherAdvisories.js'
-import { t } from './i18n.js'
+import { colomboDateTime, t } from './i18n.js'
 
-const formatter = new Intl.DateTimeFormat('en-LK', {
-  timeZone: 'Asia/Colombo',
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
+const formatter = colomboDateTime()
 
 function advisoryDate(value) {
   const time = Date.parse(value)
@@ -69,7 +65,7 @@ export default function AlertsPage() {
                   <li key={advisory.url}>
                     <a href={advisory.url}>
                       <strong>{advisory.title}</strong>
-                      {published && <span lang="en">Published {published} Sri Lanka time</span>}
+                      {published && <span>{t('Published {time} Sri Lanka time', { time: published })}</span>}
                     </a>
                   </li>
                 )

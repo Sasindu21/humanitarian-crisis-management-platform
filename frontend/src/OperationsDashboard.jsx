@@ -4,6 +4,7 @@ import { downloadReport } from './reportsApi.js'
 import { useOperationsData } from './useOperationsData.js'
 import OperationsAnalyticsDashboard from './OperationsAnalyticsDashboard.jsx'
 import { t } from './i18n.js'
+import { CrisisBriefingPanel, SupportAssistantPanel } from './CoordinationPanels.jsx'
 
 function OperationsSummary() {
   const summary = useOperationsData('/api/operations-summary')
@@ -16,6 +17,7 @@ function OperationsSummary() {
             ['Open assistance requests', summary.data.openRequests],
             ['Critical open requests', summary.data.criticalOpenRequests],
             ['Overdue requests', summary.data.overdueRequests ?? 0],
+            ['Escalated requests', summary.data.escalatedRequests ?? 0],
             ['Occupied shelter places', summary.data.occupiedShelterPlaces],
             ['Available shelter places', summary.data.availableShelterPlaces],
           ].map(([label, value]) => (
@@ -194,10 +196,12 @@ export default function OperationsDashboard({ role, access, pages, onNavigate, o
       </section>
 
       {isStaff && <OperationsSummary />}
+      {isStaff && <CrisisBriefingPanel />}
       {isStaff && <DemandForecast />}
       {isStaff && <ReportDownloads access={access} />}
       {isStaff && <OperationsAnalyticsDashboard />}
       {canReport && children}
+      <SupportAssistantPanel onNavigate={onNavigate} />
     </div>
   )
 }
