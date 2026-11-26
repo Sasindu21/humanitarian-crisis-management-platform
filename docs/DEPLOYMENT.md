@@ -170,7 +170,7 @@ Secure setup without typing secrets on the command line (secrets go through hidd
 powershell -ExecutionPolicy Bypass -File scripts\Configure-Smtp.ps1 -Persist
 # Twilio SMS: Account SID, E.164 sender number, Auth Token (hidden)
 powershell -ExecutionPolicy Bypass -File scripts\Configure-Twilio.ps1 -Persist
-# The local launcher blanks SMTP unless messaging is explicitly enabled
+# The local launcher disables SMTP and SMS unless messaging is explicitly enabled
 powershell -ExecutionPolicy Bypass -File scripts\Start-Website.ps1 -EnableMessaging
 ```
 
@@ -186,5 +186,5 @@ Twilio trial accounts can only text verified numbers.
 Notes:
 
 - **Command history.** Typed values end up in shell history. Prefer pasting them from a password manager, then clearing the history.
-- **Launcher overrides.** By default, `scripts/Start-Website.ps1` blanks the SMTP settings so a local run never sends email by accident. Pass `-EnableMessaging` to keep them.
+- **Launcher overrides.** By default, `scripts/Start-Website.ps1` blanks the SMTP settings and sets `Sms:Provider` to `Disabled`, so a local run never sends email or SMS by accident, even when Twilio settings are saved in User Secrets. Pass `-EnableMessaging` to keep them.
 - **Restart and check.** Restart, open **User roles → Communications** as Admin, and confirm each channel shows *configured*. Then trigger a notice for a test account that opted in, using a phone or mailbox you own. Twilio trial accounts can only text verified numbers.
