@@ -3,6 +3,13 @@
 The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
 coding agent can continue without repeating work.
 
+## 26 November 2026: GitHub submission (Claude Code, authorised by the owner)
+
+- 7 commits pushed on `feature/web-push-production-readiness-20261125`:
+  `0585d03`, `7f2b341`, `9b6893d`, `cc11fbd`, `8512f84`, `176bc69`, `60c55e0`.
+- Pull request: https://github.com/Sasindu21/humanitarian-crisis-management-platform/pull/12 (not merged).
+- **First CI run.** The frontend passed. The backend failed 2 of 189 tests on the Linux runner: the password-reset concurrency test and the analytics-cache concurrency test. These tests had never run in CI before. The cause was test-host only: one shared in-memory SQLite connection is not thread-safe. `RecoveryApplication` now opens a connection per DbContext to a temporary SQLite file, so SQLite locking serialises concurrent requests. Locally: 189/189, and 10 repeated runs of both tests had 0 failures. Fixed in a corrective commit.
+
 ## 26 November 2026: completion and verification pass (Claude Code)
 
 **State:**
