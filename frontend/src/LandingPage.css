@@ -14,6 +14,11 @@
   background: var(--l-bg);
 }
 
+/* Shared HUMANAID coral palette */
+.landing{--l-navy:#352b29;--l-ink:#332d2b;--l-subtle:#716866;--l-muted:#d8c8c4;--l-accent:#e85d4a;--l-accent-soft:#fff0ed;--l-mint:#ffd4cb;--l-bg:#faf7f5;--l-border:#eadfdc}
+.landing-hero{background:radial-gradient(ellipse at 88% 10%,rgba(232,93,74,.34),transparent 48%),linear-gradient(150deg,#3b302e 0%,#241e1d 100%)}
+.landing-mark{background:#ffd4cb}.landing-band{background:linear-gradient(110deg,#e85d4a,#b83f34)}
+
 .landing a {
   text-decoration: none;
 }

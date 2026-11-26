@@ -1306,4 +1306,12 @@ export default {
   "Overview": "மேலோட்டம்",
   "Operations": "செயல்பாடுகள்",
   "Intelligence": "நுண்ணறிவு",
+  "Human decisions first": "மனித முடிவுகளுக்கு முன்னுரிமை",
+  "AI recommendations always require authorised review.": "AI பரிந்துரைகளுக்கு எப்போதும் அங்கீகரிக்கப்பட்ட மதிப்பாய்வு தேவை.",
+  "Open AI triage review": "AI முன்னுரிமை மதிப்பாய்வைத் திறக்கவும்",
+  "Humanitarian operations centre": "மனிதாபிமான செயல்பாட்டு மையம்",
+  "Operational overview": "செயல்பாட்டு மேலோட்டம்",
+  "Open incidents": "திறந்த சம்பவங்கள்",
+  "People affected": "பாதிக்கப்பட்ட மக்கள்",
+  "Live information from authorised records": "அங்கீகரிக்கப்பட்ட பதிவுகளிலிருந்து நேரடி தகவல்",
 }

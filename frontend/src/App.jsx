@@ -11,6 +11,7 @@ import NotificationsPanel from './NotificationsPanel.jsx'
 import { colomboDateTime, LANGUAGES, t, useI18n } from './i18n.js'
 import { BRAND } from './brand.js'
 import BrandMark from './BrandMark.jsx'
+import NavIcon from './NavIcon.jsx'
 
 const API_URL = '/api/crisis-reports'
 // Each workspace page loads on first use so the initial download stays small.
@@ -460,7 +461,7 @@ function App({ user, onLogout }) {
                   return (
                     <button key={id} type="button" className={`nav-link ${active ? 'active' : ''}`}
                       aria-current={active ? 'page' : undefined} onClick={() => navigate(id)}>
-                      <span aria-hidden="true">{item.icon}</span> {t(item.title)}
+                      <NavIcon name={id} /> <span className="nav-text">{t(item.title)}</span>
                     </button>
                   )
                 })}
@@ -468,6 +469,15 @@ function App({ user, onLogout }) {
             )
           })}
         </nav>
+
+        {access.cases && (
+          <div className="sidebar-governance">
+            <span className="sidebar-governance-icon"><NavIcon name="shield" size={18} /></span>
+            <strong>{t('Human decisions first')}</strong>
+            <p>{t('AI recommendations always require authorised review.')}</p>
+            <button type="button" className="text-button" onClick={() => navigate('triage')}>{t('Open AI triage review')}</button>
+          </div>
+        )}
 
         <div className="sidebar-bottom signed-in-user" aria-label={t('Signed in user')}>
           <div className="account-mark" aria-hidden="true">
@@ -485,6 +495,9 @@ function App({ user, onLogout }) {
           </div>
 
           <div className="header-actions">
+            <span className={`connection-pill ${apiError ? 'offline' : 'online'}`} role="status">
+              <span aria-hidden="true" /> {t(apiError ? 'Service unavailable' : 'Operations live')}
+            </span>
             {page === 'reports' && <button type="button" className="outline-button"
               onClick={refreshReports} disabled={loading}>{t('Refresh reports')}</button>}
             {(page === 'reports' || (page === 'dashboard' && !canCoordinate)) &&

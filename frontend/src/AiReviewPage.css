@@ -3,8 +3,8 @@
   padding: 14px 16px;
   margin: 0 0 18px;
   border-radius: 12px;
-  border: 1px solid rgb(20 184 166 / 42%);
-  background: rgb(20 184 166 / 9%);
+  border: 1px solid #f1c8c0;
+  background: #fff4f1;
   line-height: 1.55;
 }
 
@@ -34,9 +34,10 @@
 .triage-card {
   min-width: 0;
   padding: 18px;
-  border: 1px solid rgb(123 144 167 / 45%);
-  border-radius: 14px;
-  background: rgb(123 144 167 / 7%);
+  border: 1px solid var(--surface-edge, #eadfdc);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 9px 26px rgba(77,49,43,.06);
 }
 
 .triage-card h3 {
@@ -75,7 +76,7 @@
 .triage-card select {
   color: #19283d;
   background: #f8fbfd;
-  border: 1px solid #8297a8;
+  border: 1px solid #cdbbb7;
   border-radius: 8px;
   min-height: 40px;
   min-width: 0;
@@ -83,6 +84,11 @@
   padding: 8px;
   font-size: .88rem;
 }
+
+.triage-recommendation{border-top:4px solid var(--accent,#e85d4a)}
+.triage-decision{background:#fff9f7;border-color:#f2d3cd}
+.ai-review-panel>.panel-header{background:linear-gradient(110deg,#fff9f7,#fff0ec)}
+.ai-review-panel>.panel-header h2::before{content:'';display:inline-block;width:9px;height:9px;margin-right:9px;border-radius:50%;background:var(--accent,#e85d4a);box-shadow:0 0 0 5px rgba(232,93,74,.12)}
 
 .triage-card .primary-button {
   margin-top: 12px;
