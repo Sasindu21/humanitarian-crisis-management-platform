@@ -3,7 +3,7 @@ import { CaseSelect, MutationFeedback, RecordsPanel, RequestFeedback } from './O
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import { SupplyRequestsPanel } from './CoordinationPanels.jsx'
 import SupportPage from './SupportPage.jsx'
-import { t } from './i18n.js'
+import { placeLabel, t } from './i18n.js'
 
 const eligible = (row) => row.requestType === 'Shelter' && ['Approved', 'InProgress'].includes(row.status)
 
@@ -50,7 +50,7 @@ export default function SheltersPage({ canCoordinate, canSeeSupplies = false, ca
             {shelters.data.map((row) => (
               <li className="operations-row" key={row.id}>
                 <strong>{row.name}</strong>
-                <p>{row.district} · {row.address}</p>
+                <p>{placeLabel(row.district)} · {row.address}</p>
                 <p className="operations-detail">{row.accessibility}</p>
                 <p>{t('{occupied} occupied · {available} available · {capacity} capacity', { occupied: row.occupied, available: row.capacity - row.occupied, capacity: row.capacity })}</p>
                 {canCoordinate && <button className="small-button" type="button" aria-pressed={selectedId === row.id}

@@ -1222,6 +1222,7 @@ export default {
   "Administrator accounts cannot be deactivated here.": "நிர்வாகிக் கணக்குகளை இங்கே செயலிழக்கச் செய்ய முடியாது.",
   "The account changed. Refresh before retrying.": "கணக்கு மாறியது. மீண்டும் முயற்சிக்கும் முன் புதுப்பிக்கவும்.",
   "A case manager reopened your assistance request. You will receive further updates.": "உங்கள் உதவிக் கோரிக்கையை வழக்கு முகாமையாளர் ஒருவர் மீண்டும் திறந்துள்ளார். மேலும் புதுப்பிப்புகளைப் பெறுவீர்கள்.",
+  "until {date}": "{date} வரை",
   "Request cancelled": "கோரிக்கை ரத்து செய்யப்பட்டது",
   "Reason for cancelling": "ரத்து செய்வதற்கான காரணம்",
   "Cancel request": "கோரிக்கையை ரத்து செய்",

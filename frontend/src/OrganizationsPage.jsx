@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CaseSelect, MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import SupportPage from './SupportPage.jsx'
-import { colomboDateTime, t } from './i18n.js'
+import { colomboDateTime, placeLabel, t } from './i18n.js'
 
 const reviewed = (row) => ['Approved', 'InProgress', 'Fulfilled'].includes(row.status)
 const distributable = (row) => ['Approved', 'PartiallyCollected', 'Collected', 'PartiallyDistributed'].includes(row.status)
@@ -173,7 +173,7 @@ export default function OrganizationsPage({ access }) {
             {organizations.data.map((organization) => (
               <li className="operations-row" key={organization.id}>
                 <strong>{organization.name}</strong>
-                <p>{organization.district}</p>
+                <p>{placeLabel(organization.district)}</p>
                 {organization.publicWebsite?.startsWith('https://') && <p><a href={organization.publicWebsite}>{t('Organization website')}</a></p>}
                 <button className="small-button" type="button" aria-pressed={selected?.id === organization.id}
                   onClick={() => setSelected(organization)}>{t('View records for {name}', { name: organization.name })}</button>
@@ -293,7 +293,7 @@ export default function OrganizationsPage({ access }) {
               <label htmlFor="donation-organization">{t('Relief organization')}</label>
               <select id="donation-organization" name="reliefOrganizationId" defaultValue="" required disabled={!organizations.data?.length}>
                 <option value="" disabled>{t('Choose an organization')}</option>
-                {organizations.data?.map((row) => <option key={row.id} value={row.id}>{row.name} · {row.district}</option>)}
+                {organizations.data?.map((row) => <option key={row.id} value={row.id}>{row.name} · {placeLabel(row.district)}</option>)}
               </select>
             </div>
             <label>{t('Donor name')}<input name="donorName" required maxLength={150} /></label>

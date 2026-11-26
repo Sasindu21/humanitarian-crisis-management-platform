@@ -3,7 +3,7 @@ import ResourceRecommendations from './ResourceRecommendations.jsx'
 import { travelText } from './recommendationText.js'
 import { CaseSelect, MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
-import { colomboDateTime, t } from './i18n.js'
+import { colomboDateTime, placeLabel, t } from './i18n.js'
 
 const dateFormat = colomboDateTime()
 
@@ -116,7 +116,7 @@ function OperationalRecommendations({ request }) {
             {data.data.shelters.length === 0 ? <p>{t('No shelter with available places was found.')}</p> : (
               <ul className="operations-reasons">{data.data.shelters.map((item) => (
                 <li key={item.id}>
-                  <strong>{item.name}</strong> · {item.district} · {t('{count} places available', { count: item.availablePlaces })} · {travelText(item)} · {t('score {score}/100', { score: item.score })}
+                  <strong>{item.name}</strong> · {placeLabel(item.district)} · {t('{count} places available', { count: item.availablePlaces })} · {travelText(item)} · {t('score {score}/100', { score: item.score })}
                   <br />{item.address}
                   <ul>{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
                 </li>
@@ -127,7 +127,7 @@ function OperationalRecommendations({ request }) {
           {data.data.volunteers.length === 0 ? <p>{t('No verified, available volunteer with a matching skill was found.')}</p> : (
             <ul className="operations-reasons">{data.data.volunteers.map((item) => (
               <li key={item.id}>
-                <strong>{item.fullName}</strong> · {item.district} · {item.skills} · {t('score {score}/100', { score: item.score })}
+                <strong>{item.fullName}</strong> · {placeLabel(item.district)} · {item.skills} · {t('score {score}/100', { score: item.score })}
                 <ul>{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
               </li>
             ))}</ul>

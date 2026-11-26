@@ -5,6 +5,7 @@ import { createContext, createElement, useContext, useMemo, useState } from 'rea
 import { normalizeLanguage, readStoredLanguage, storeLanguage } from './authTranslations.js'
 import si from './locales/si.js'
 import ta from './locales/ta.js'
+import { OFFICIAL_PLACE_NAMES, OFFICIAL_PLACE_NAMES_BY_CODE } from './officialPlaceNames.js'
 
 export const LANGUAGES = { en: 'English', si: 'සිංහල', ta: 'தமிழ்' }
 const DICTIONARIES = { en: {}, si, ta }
@@ -31,6 +32,38 @@ export function translate(text, values, language = currentLanguage) {
 }
 
 export const t = (text, values) => translate(text, values)
+
+const OFFICIAL_BY_NAME = new Map(Object.entries(OFFICIAL_PLACE_NAMES).map(([english, names]) => [english.toLowerCase(), names]))
+
+/**
+ * Province or district name shown as text (for example "Colombo" in a report or a shelter's district) in the
+ * active language. Only exact official English names are translated; any other text is shown unchanged.
+ */
+export function placeLabel(name, language = currentLanguage) {
+  if (typeof name !== 'string' || name.trim() === '') return name
+  const lang = normalizeLanguage(language)
+  if (lang === 'en') return name
+  return OFFICIAL_BY_NAME.get(name.trim().toLowerCase())?.[lang] || name
+}
+
+/** Province or district name for an application location code (for example LK-82), falling back to the given text. */
+export function placeLabelByCode(code, fallback, language = currentLanguage) {
+  const lang = normalizeLanguage(language)
+  const names = OFFICIAL_PLACE_NAMES_BY_CODE[code]
+  if (lang === 'en' || !names) return fallback ?? names?.english ?? code
+  return names[lang] || fallback
+}
+
+/**
+ * Name of a location record (province, district, DS or GN division) in the active language, using its stored
+ * Sinhala/Tamil name and falling back to the official list, then English, when a translation is not recorded.
+ */
+export function placeName(row, language = currentLanguage) {
+  if (!row) return ''
+  const lang = normalizeLanguage(language)
+  const stored = lang === 'si' ? row.nameSinhala : lang === 'ta' ? row.nameTamil : null
+  return (typeof stored === 'string' && stored.trim()) ? stored : placeLabel(row.nameEnglish, lang)
+}
 
 export function currentLocale() {
   return LOCALES[currentLanguage]

@@ -1,6 +1,6 @@
 import { MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
-import { colomboDateTime, t } from './i18n.js'
+import { colomboDateTime, placeLabel, placeName, t } from './i18n.js'
 
 const SEVERITIES = ['Information', 'Advisory', 'Warning', 'Emergency']
 const LANGUAGES = { en: 'English', si: 'සිංහල', ta: 'தமிழ்' }
@@ -32,9 +32,9 @@ export default function AnnouncementsPanel({ canPublish = false }) {
             <li className={`operations-row announcement-${row.severity.toLowerCase()}`} key={row.id} lang={row.language}>
               <strong><span className="status-pill" lang="en">{t(row.severity)}</span> {row.title}</strong>
               <p>{row.message}</p>
-              <p className="operations-detail" lang="en">
-                {row.district ?? 'Nationwide'} · {dateFormat.format(new Date(row.publishedAt))}
-                {row.expiresAt && ` · until ${dateFormat.format(new Date(row.expiresAt))}`}
+              <p className="operations-detail">
+                {row.district ? placeLabel(row.district) : t('Nationwide')} · {dateFormat.format(new Date(row.publishedAt))}
+                {row.expiresAt && ` · ${t('until {date}', { date: dateFormat.format(new Date(row.expiresAt)) })}`}
               </p>
               {canPublish && (
                 <div className="operations-actions">
@@ -71,7 +71,7 @@ export default function AnnouncementsPanel({ canPublish = false }) {
               <label htmlFor="announcement-district">{t('Area')}</label>
               <select id="announcement-district" name="districtId" defaultValue="">
                 <option value="">{t('Nationwide')}</option>
-                {districts.data?.map((row) => <option key={row.id} value={row.id}>{row.nameEnglish}</option>)}
+                {districts.data?.map((row) => <option key={row.id} value={row.id}>{placeName(row)}</option>)}
               </select>
             </div>
             <label>{t('Expires after (hours)')}<input name="expiresInHours" type="number" min="1" max="720" /></label>
