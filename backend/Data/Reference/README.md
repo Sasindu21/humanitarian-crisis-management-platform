@@ -57,3 +57,5 @@ An update requires a newly reviewed official dataset, a versioned import and an 
 - `lka-gn-tamil-names-no-official-record.csv` lists GN codes that have no official row.
 
 See `docs/LOCATION-AND-MAPPING.md` for the matching rules.
+
+**Terms:** neither MOHA nor DCS publishes a reuse licence; the DCS website states only "@ All Rights Reserved". The names are factual identifiers of public administrative units and are redistributed here as reference data with source attribution. Obtain formal clearance from the publishers if it is required before public hosting.

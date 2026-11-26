@@ -11,7 +11,7 @@ coding agent can continue without repeating work.
 - **Migration:** `20261126194437_AddMohaGnTamilNames`. Backup before applying it: `HumanitarianCrisisDB-before-gn-tamil-names-20261127.bak`.
 - **Spelling concerns:**
   - Kegalle: confirmed by MOHA.
-  - Mannar: MOHA and the DCS DS row print මන්නාරම. Changing the stored value is an owner decision.
+  - Mannar: MOHA and the DCS DS row print මන්නාරම. Corrected at the owner's request (migration `CorrectMannarSinhalaName`).
   - Kurunegala: the official sources disagree (DCS குருனாகல், MOHA குருணாகலை). Left unchanged.
 
 ## 27 November 2026: official multilingual location names (Claude Code)

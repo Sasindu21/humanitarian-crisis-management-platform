@@ -4,7 +4,7 @@
 
 | Check | Result |
 |---|---|
-| Source verification | The 25 official MOHA district GN lists were retrieved directly (14,019 rows, SHA-256 archived). The supplementary GitHub copy agrees on 12,332 rows and was used only as a cross-check |
+| Source verification | The 25 official MOHA district GN lists were retrieved directly (14,020 rows, SHA-256 archived; 11,917 imported + 2,103 excluded = 14,020). The supplementary GitHub copy agrees on 12,332 rows and was used only as a cross-check |
 | Matching | 11,917 accepted (tier A English 11,179; tier B Sinhala 738). 2,103 excluded with reasons. 596 of our GN codes have no official row |
 | Migration rehearsal (`HUMANAID_MigTest_20261127_02`) | Up, then Down, then Up again: 11,917 Tamil names, byte-identical to the reference. A recorded different Tamil value was preserved. IDs, English/Sinhala names, DS, provinces, districts and password hashes unchanged |
 | Backend xUnit | **209/209 passed** (1 new reference-integrity test; the import test now asserts the 11,917 Tamil names) |
