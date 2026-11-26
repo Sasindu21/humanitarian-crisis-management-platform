@@ -24,7 +24,7 @@ export const OFFICIAL_PLACE_NAMES = {
   'Hambantota': { code: 'LK-33', si: 'හම්බන්තොට', ta: 'அம்பாந்தோட்டை' },
   'Jaffna': { code: 'LK-41', si: 'යාපනය', ta: 'யாழ்ப்பாணம்' },
   'Kilinochchi': { code: 'LK-42', si: 'කිලිනොච්චි', ta: 'கிளிநொச்சி' },
-  'Mannar': { code: 'LK-43', si: 'මන්නාරම්', ta: 'மன்னார்' },
+  'Mannar': { code: 'LK-43', si: 'මන්නාරම', ta: 'மன்னார்' },
   'Vavuniya': { code: 'LK-44', si: 'වවුනියා', ta: 'வவுனியா' },
   'Mullaitivu': { code: 'LK-45', si: 'මුලතිව්', ta: 'முல்லைத்தீவு' },
   'Batticaloa': { code: 'LK-51', si: 'මඩකලපුව', ta: 'மட்டக்களப்பு' },
