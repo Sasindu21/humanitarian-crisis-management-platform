@@ -12,6 +12,11 @@ namespace HumanitarianCrisis.Api.Controllers;
 [Route("api/locations")]
 public sealed class AdministrativeLocationsController(ApplicationDbContext db) : ControllerBase
 {
+    // The database default collation (SQL_Latin1_General_CP1_CI_AS) ignores Sinhala vowel signs and the hal kirima,
+    // so a Sinhala search for වැල්ලවත්ත also matched වලව්වත්ත. Sinhala/Tamil name searches use a Unicode-aware
+    // collation on SQL Server instead.
+    private const string UnicodeAwareCollation = "Latin1_General_100_CI_AS";
+
     private static readonly (string Code, string Name)[] OfficialProvinces =
     [
         ("LK-1", "Western"), ("LK-2", "Central"), ("LK-3", "Southern"),
@@ -64,8 +69,12 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            query = query.Where(row => row.Code.Contains(term) || row.NameEnglish.Contains(term)
-                || row.NameSinhala.Contains(term) || row.NameTamil.Contains(term));
+            query = db.Database.IsSqlServer()
+                ? query.Where(row => row.Code.Contains(term) || row.NameEnglish.Contains(term)
+                    || EF.Functions.Collate(row.NameSinhala, UnicodeAwareCollation).Contains(term)
+                    || EF.Functions.Collate(row.NameTamil, UnicodeAwareCollation).Contains(term))
+                : query.Where(row => row.Code.Contains(term) || row.NameEnglish.Contains(term)
+                    || row.NameSinhala.Contains(term) || row.NameTamil.Contains(term));
         }
 
         return Ok(await query.OrderBy(row => row.NameEnglish)
@@ -99,9 +108,13 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            query = query.Where(row => row.Code.Contains(term) || row.NameEnglish.Contains(term)
-                || (row.NameSinhala != null && row.NameSinhala.Contains(term))
-                || (row.NameTamil != null && row.NameTamil.Contains(term)));
+            query = db.Database.IsSqlServer()
+                ? query.Where(row => row.Code.Contains(term) || row.NameEnglish.Contains(term)
+                    || (row.NameSinhala != null && EF.Functions.Collate(row.NameSinhala, UnicodeAwareCollation).Contains(term))
+                    || (row.NameTamil != null && EF.Functions.Collate(row.NameTamil, UnicodeAwareCollation).Contains(term)))
+                : query.Where(row => row.Code.Contains(term) || row.NameEnglish.Contains(term)
+                    || (row.NameSinhala != null && row.NameSinhala.Contains(term))
+                    || (row.NameTamil != null && row.NameTamil.Contains(term)));
         }
 
         return Ok(await query.OrderBy(row => row.NameEnglish)
@@ -128,7 +141,7 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
 
     [HttpPost("import-official-baseline")]
     [Authorize(Roles = "Admin")]
-    [EndpointSummary("Import missing official province and district names without overwriting existing records")]
+    [EndpointSummary("Import missing official provinces and districts and fill missing Sinhala/Tamil names (DCS Statistical Abstract 2023, Table 1.2) without overwriting recorded names")]
     public async Task<ActionResult<ImportBaselineResponse>> ImportOfficialBaseline(CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -141,18 +154,29 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
                 db.Provinces.Add(province);
                 provinces.Add(code, province);
             }
+            // Fill only missing Sinhala/Tamil names from the cited official source; never overwrite a recorded name.
+            var (provinceSinhala, provinceTamil) = OfficialAdministrativeNames.ByCode[code];
+            if (string.IsNullOrWhiteSpace(provinces[code].NameSinhala)) provinces[code].NameSinhala = provinceSinhala;
+            if (string.IsNullOrWhiteSpace(provinces[code].NameTamil)) provinces[code].NameTamil = provinceTamil;
         }
 
         await db.SaveChangesAsync(ct);
-        var existingDistrictCodes = await db.Districts.Select(row => row.Code).ToListAsync(ct);
-        var existingCodes = existingDistrictCodes.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var existingDistricts = await db.Districts.ToDictionaryAsync(row => row.Code, StringComparer.OrdinalIgnoreCase, ct);
         foreach (var (code, name, provinceCode) in OfficialDistricts)
         {
-            if (existingCodes.Contains(code)) continue;
+            var (sinhala, tamil) = OfficialAdministrativeNames.ByCode[code];
+            if (existingDistricts.TryGetValue(code, out var existing))
+            {
+                if (string.IsNullOrWhiteSpace(existing.NameSinhala)) existing.NameSinhala = sinhala;
+                if (string.IsNullOrWhiteSpace(existing.NameTamil)) existing.NameTamil = tamil;
+                continue;
+            }
             db.Districts.Add(new District
             {
                 Code = code,
                 NameEnglish = name,
+                NameSinhala = sinhala,
+                NameTamil = tamil,
                 ProvinceId = provinces[provinceCode].Id
             });
         }

@@ -417,6 +417,14 @@ try {
   const districts = await api('GET', '/api/locations/districts', { token: tokens.citizen })
   check('location directory lists 9 provinces and 25 districts', provinces.json?.length === 9 && districts.json?.length === 25,
     `${provinces.json?.length}/${districts.json?.length}`)
+  check('every province and district carries its official DCS Sinhala and Tamil name',
+    [...(provinces.json ?? []), ...(districts.json ?? [])].every((row) => /[඀-෿]/.test(row.nameSinhala ?? '') && /[஀-௿]/.test(row.nameTamil ?? ''))
+      && districts.json?.find((row) => row.code === 'LK-11')?.nameSinhala === 'කොළඹ' && districts.json?.find((row) => row.code === 'LK-41')?.nameTamil === 'யாழ்ப்பாணம்',
+    JSON.stringify(districts.json?.slice(0, 2)))
+  const sinhalaSearch = await api('GET', `/api/locations/gn-divisions?search=${encodeURIComponent('වැල්ලවත්ත')}`, { token: tokens.admin })
+  check('Sinhala GN search matches only names containing the term (Unicode-aware on SQL Server)',
+    sinhalaSearch.status === 200 && sinhalaSearch.json?.length === 3 && sinhalaSearch.json.every((row) => row.nameSinhala.includes('වැල්ලවත්ත')),
+    `${sinhalaSearch.status} ${sinhalaSearch.json?.map((row) => row.nameEnglish).join(', ')}`)
   const western = provinces.json?.find((row) => row.nameEnglish === 'Western')
   const westernDistricts = await api('GET', `/api/locations/districts?provinceId=${western?.id}`, { token: tokens.citizen })
   check('districts filtered by province belong to that province (Western: Colombo, Gampaha, Kalutara)',

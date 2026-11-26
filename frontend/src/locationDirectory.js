@@ -1,3 +1,5 @@
+import { OFFICIAL_PLACE_NAMES_BY_CODE } from './officialPlaceNames.js'
+
 export const provinces = [
   {
     code: 'LK-1',
@@ -60,7 +62,8 @@ export const districts = provinces.flatMap(({ name: province, districts }) =>
 )
 
 function normalizeSearch(term) {
-  return term.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  // Keep Sinhala/Tamil letters and vowel signs; drop the zero-width joiner so conjuncts match either way.
+  return term.toLowerCase().replace(/‍/g, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()
 }
 
 export function filterDistricts(search, province) {
@@ -68,7 +71,11 @@ export function filterDistricts(search, province) {
   return districts.filter((district) => {
     if (province && district.province !== province) return false
 
-    const label = [district.name, 'District', district.province, 'Province', district.code, district.alternateName]
+    const official = OFFICIAL_PLACE_NAMES_BY_CODE[district.code]
+    const provinceNames = OFFICIAL_PLACE_NAMES_BY_CODE[district.provinceCode]
+    // Sinhala and Tamil official names are searchable too, so a search typed in any language finds the district.
+    const label = [district.name, 'District', district.province, 'Province', district.code, district.alternateName,
+      official?.si, official?.ta, provinceNames?.si, provinceNames?.ta]
       .filter(Boolean)
       .join(' ')
 

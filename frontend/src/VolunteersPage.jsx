@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import SupportPage from './SupportPage.jsx'
-import { colomboDateTime, t } from './i18n.js'
+import { colomboDateTime, placeLabel, t } from './i18n.js'
 import { availabilityLabel, availabilityState } from './volunteerAvailability.js'
 
 const eligible = (row) => ['Approved', 'InProgress'].includes(row.status)
@@ -170,7 +170,7 @@ export default function VolunteersPage({ canCoordinate }) {
             <ul className="operations-list">
               {profiles.data.map((row) => (
                 <li className="operations-row" key={row.id}>
-                  <strong>{row.fullName}</strong><p>{row.district} · {row.skills}</p>
+                  <strong>{row.fullName}</strong><p>{placeLabel(row.district)} · {row.skills}</p>
                   {row.locationNotes && <p>{row.locationNotes}</p>}
                   <p className="operations-detail">
                     {t(row.verified ? 'Verified' : 'Awaiting verification')} · {t(availabilityLabel[availabilityState(row)])}
@@ -221,7 +221,7 @@ export default function VolunteersPage({ canCoordinate }) {
                       {matches.data.suggestions.map((row) => (
                         <li className="operations-row" key={row.id}>
                           <strong>{row.fullName} · {t('Match score {score}', { score: row.score })}</strong>
-                          <p>{row.district} · {row.skills}</p>
+                          <p>{placeLabel(row.district)} · {row.skills}</p>
                           <ul className="operations-reasons">
                             {row.reasons.map((reason) => <li key={reason}>{reason}</li>)}
                           </ul>

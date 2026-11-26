@@ -3,6 +3,25 @@
 The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
 coding agent can continue without repeating work.
 
+## 27 November 2026: official multilingual location names (Claude Code)
+
+- **Git:** PR #16 merged; main fast-forwarded to `c8324e3` (102 commits). The PR #16 branch was deleted after a bundle backup (`D:\HUMANAID-Backups\Final-Verification-20261126\Git\HUMANAID-after-pr16-c8324e3.bundle`).
+- **Temporary databases dropped:** `HUMANAID_E2E_20261126_17`–`_20`, then this run's `HUMANAID_E2E_20261127_01` and `HUMANAID_MigTest_20261127_01`. Each was verified (no sessions, synthetic users or a restored copy) and backed up with CHECKSUM, VERIFYONLY and SHA-256 to `D:\HUMANAID-Backups\SQL\Final-Verification-20261126\Temporary-Databases\`.
+- **Main database backup before the change:** `D:\HUMANAID-Backups\SQL\Final-Verification-20261126\HumanitarianCrisisDB-before-location-names-20261127.bak`.
+- **Change:**
+  - Official Sinhala and Tamil names for the 9 provinces and 25 districts, from DCS Statistical Abstract 2023, Table 1.2.
+  - Data-only migration `20261126190729_AddOfficialProvinceDistrictNames`, now applied to `HumanitarianCrisisDB`.
+  - Importer fill-in for new databases.
+  - Language-aware place names across the website.
+  - Collation-safe Sinhala/Tamil search.
+
+  See `LOCATION-AND-MAPPING.md`.
+- **Results:** xUnit 208/208; frontend 51/51; E2E 238/238.
+- **Still open:**
+  - Native-speaker review: Kurunegala is printed குருனாகல் in the source, and the other Sinhala/Tamil UI text also needs review.
+  - Tamil GN names: there is no official source.
+  - SMTP/Twilio credentials.
+
 ## 26 November 2026: final functional verification (Claude Code)
 
 - **Base:** PR #15 merged (main `c1e43ae`, 96 commits).

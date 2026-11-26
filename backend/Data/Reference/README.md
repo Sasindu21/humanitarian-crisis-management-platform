@@ -45,3 +45,7 @@ the older source vintage.
 
 Do not mark the missing or conflicting records verified, invent names, or generate Tamil translations.
 An update requires a newly reviewed official dataset, a versioned import and an administrator review.
+
+## Province and district names
+
+`lka-province-district-names-dcs-2023.json` holds the official English, Sinhala and Tamil names of the 9 provinces and 25 districts. Source: Department of Census and Statistics, Statistical Abstract 2023, Table 1.2 (https://www.statistics.gov.lk/abstract2023/CHAP1/1.2.pdf). The file includes the transcription method and the notes on Mannar, Kurunegala and Kegalle. See `docs/LOCATION-AND-MAPPING.md`.

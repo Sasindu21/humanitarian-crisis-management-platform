@@ -193,6 +193,8 @@ export async function runBrowserChecks({ base, accounts, roles, check, outDir, u
       await sleep(900)
     }
     const englishLeftovers = []
+    const directoryIndex = (await navLabels(citizen)).indexOf('Location directory')
+    const officialDistricts = { si: ['\u0D9A\u0DDC\u0DC5\u0DB9', '\u0DBA\u0DCF\u0DB4\u0DB1\u0DBA', '\u0DB8\u0DDC\u0DAB\u0DBB\u0DCF\u0D9C\u0DBD'], ta: ['\u0B95\u0BCA\u0BB4\u0BC1\u0BAE\u0BCD\u0BAA\u0BC1', '\u0BAF\u0BBE\u0BB4\u0BCD\u0BAA\u0BCD\u0BAA\u0BBE\u0BA3\u0BAE\u0BCD', '\u0BAE\u0BCA\u0BA9\u0BB1\u0BBE\u0B95\u0BB2\u0BC8'] }
     for (const [code, script] of [['si', /[\u0D80-\u0DFF]/], ['ta', /[\u0B80-\u0BFF]/]]) {
       await citizen.eval(`(() => { const b = [...document.querySelectorAll('.language-switcher button')].find((x) => x.lang === '${code}'); b.click(); return true })()`)
       await sleep(500)
@@ -206,6 +208,12 @@ export async function runBrowserChecks({ base, accounts, roles, check, outDir, u
         for (const text of leftovers.filter((line) => !userData.some((data) => line.includes(data)))) englishLeftovers.push(`${code} ${labels[index]}: ${text}`)
       }
       await citizen.screenshot(join(shots, `citizen-profile-${code}.png`))
+      // Official DCS district names replace the English names when the language changes.
+      await citizen.eval(`document.querySelectorAll('#workspace-navigation .nav-link')[${directoryIndex}].click()`)
+      const named = await citizen.waitFor(`${JSON.stringify(officialDistricts[code])}.every((name) => document.body.innerText.includes(name))`)
+      await citizen.screenshot(join(shots, `location-directory-${code}.png`))
+      check(`browser: location directory shows official ${code} district names`, directoryIndex >= 0 && named,
+        await citizen.eval(`document.querySelector('.location-directory')?.innerText.slice(0, 160) ?? ''`))
     }
     writeFileSync(join(outDir, 'untranslated-visible-text.txt'), englishLeftovers.join('\n'))
     check('browser: citizen pages show no untranslated English UI sentences in si/ta (data excluded)', englishLeftovers.length === 0, `${englishLeftovers.length} lines; see untranslated-visible-text.txt`)

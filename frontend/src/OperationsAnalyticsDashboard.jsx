@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { buildAnalyticsPath, operationsAnalyticsToCsv } from './operationsAnalytics.js'
 import { useOperationsData } from './useOperationsData.js'
 import './OperationsAnalyticsDashboard.css'
-import { t } from './i18n.js'
+import { placeLabel, placeName, t } from './i18n.js'
 
 const numberFormat = new Intl.NumberFormat('en-LK', { maximumFractionDigits: 2 })
 
@@ -183,8 +183,8 @@ export default function OperationsAnalyticsDashboard() {
     'Pending', 'Active', 'Resolved', 'Closed',
     ...reportStatusRows.map((row) => row.label),
   ])]
-  const provinceName = provinces.data?.find((row) => row.id === data?.filters.provinceId)?.nameEnglish
-  const districtName = districts.data?.find((row) => row.id === data?.filters.districtId)?.nameEnglish
+  const provinceName = placeName(provinces.data?.find((row) => row.id === data?.filters.provinceId))
+  const districtName = placeName(districts.data?.find((row) => row.id === data?.filters.districtId))
 
   return (
     <section className="analytics-dashboard" aria-labelledby="analytics-heading">
@@ -214,13 +214,13 @@ export default function OperationsAnalyticsDashboard() {
         <label>{t('Province')}
           <select value={draft.provinceId} onChange={(event) => setDraft((current) => ({ ...current, provinceId: event.target.value, districtId: '' }))} disabled={provinces.loading}>
             <option value="">{t('All provinces')}</option>
-            {provinces.data?.map((row) => <option key={row.id} value={row.id}>{row.nameEnglish}</option>)}
+            {provinces.data?.map((row) => <option key={row.id} value={row.id}>{placeName(row)}</option>)}
           </select>
         </label>
         <label>{t('District')}
           <select value={draft.districtId} onChange={(event) => setDraft((current) => ({ ...current, districtId: event.target.value }))} disabled={!draft.provinceId || districts.loading}>
             <option value="">{t('All districts')}</option>
-            {districts.data?.map((row) => <option key={row.id} value={row.id}>{row.nameEnglish}</option>)}
+            {districts.data?.map((row) => <option key={row.id} value={row.id}>{placeName(row)}</option>)}
           </select>
         </label>
         <label>{t('Crisis report status')}
@@ -261,7 +261,7 @@ export default function OperationsAnalyticsDashboard() {
             <MetricBars title={t('Human recommendation reviews')} rows={data.recommendationReviewsByAction} label={(row) => row.label} value="count" />
             <MetricTable title={t('Requests by province and district')} rows={data.requestsByDistrict} columns={[
               { title: 'Province', render: (row) => row.province },
-              { title: 'District', render: (row) => row.district },
+              { title: 'District', render: (row) => placeLabel(row.district) },
               { title: 'Requests', render: (row) => formatNumber(row.requests) },
               { title: 'Crisis reports', render: (row) => formatNumber(row.crisisReports) },
             ]} />
@@ -279,7 +279,7 @@ export default function OperationsAnalyticsDashboard() {
               { title: 'Quantity', render: (row) => `${formatNumber(row.quantity)} ${row.unit}` },
             ]} />
             <MetricTable title={t('Shelter capacity by district')} rows={data.sheltersByDistrict} columns={[
-              { title: 'District', render: (row) => row.district },
+              { title: 'District', render: (row) => placeLabel(row.district) },
               { title: 'Shelters', render: (row) => formatNumber(row.shelters) },
               { title: 'Capacity', render: (row) => formatNumber(row.capacity) },
               { title: 'Occupied', render: (row) => formatNumber(row.occupied) },

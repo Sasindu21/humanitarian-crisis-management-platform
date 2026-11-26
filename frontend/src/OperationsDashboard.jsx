@@ -3,7 +3,7 @@ import { RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { downloadReport } from './reportsApi.js'
 import { useOperationsData } from './useOperationsData.js'
 import OperationsAnalyticsDashboard from './OperationsAnalyticsDashboard.jsx'
-import { t } from './i18n.js'
+import { placeLabel, t } from './i18n.js'
 import { BRAND } from './brand.js'
 import LiveNetworkBackground from './LiveNetworkBackground.jsx'
 import { CrisisBriefingPanel, SupportAssistantPanel } from './CoordinationPanels.jsx'
@@ -177,7 +177,7 @@ function PriorityIncidents({ reports, onNavigate }) {
                 <strong>{report.title}</strong>
                 <span className={`pill ${String(report.severity).toLowerCase()}`}>{t(report.severity)}</span>
               </div>
-              <p>{[report.districtName || report.location,
+              <p>{[placeLabel(report.districtName) || report.location,
                 t('{count} affected', { count: Number(report.affectedPeople || 0).toLocaleString('en-LK') }),
                 t(report.status)].filter(Boolean).join(' · ')}</p>
             </li>
