@@ -96,8 +96,16 @@ class Cdp {
 
 const SET_VALUE = `(el, value) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })) }`
 
-async function signIn(page, base, account) {
+// The public landing page is shown first; its "Sign in" button reveals the sign-in form.
+async function openSignIn(page, base) {
   await page.goto(base + '/')
+  await page.waitFor(`!!(document.querySelector('form.auth-form') || document.querySelector('button.landing-signin'))`)
+  await page.eval(`(() => { const b = document.querySelector('button.landing-signin'); b && b.click(); return true })()`)
+  return page.waitFor(`!!document.querySelector('form.auth-form')`)
+}
+
+async function signIn(page, base, account) {
+  await openSignIn(page, base)
   await page.waitFor(`!!document.querySelector('input[type=email]')`)
   // JSON.stringify escapes the values; the expression is sent over the local CDP socket only.
   await page.eval(`(() => { const set = ${SET_VALUE};
@@ -116,8 +124,7 @@ export async function runBrowserChecks({ base, accounts, roles, check, outDir, u
   try {
     // ------------------------------------------------ sign-in page, languages, password toggle
     const page = await cdp.newPage()
-    await page.goto(base + '/')
-    check('browser: sign-in page renders', await page.waitFor(`!!document.querySelector('form.auth-form')`))
+    check('browser: sign-in page renders', await openSignIn(page, base))
     for (const [code, script] of [['si', /[\u0D80-\u0DFF]/], ['ta', /[\u0B80-\u0BFF]/]]) {
       await page.eval(`(() => { const b = [...document.querySelectorAll('button[lang]')].find((x) => x.lang === '${code}'); b && b.click(); return !!b })()`)
       await sleep(300)
@@ -137,7 +144,12 @@ export async function runBrowserChecks({ base, accounts, roles, check, outDir, u
       if (key === 'partner') continue // role was revoked by the API run (session-revocation check)
       const rolePage = await cdp.newPage()
       const signedIn = await signIn(rolePage, base, accounts[key])
-      check(`browser: ${role} signs in through the form`, signedIn)
+      let signInDetail = ''
+      if (!signedIn) {
+        await rolePage.screenshot(join(shots, `sign-in-failed-${key}.png`)).catch(() => {})
+        signInDetail = await rolePage.eval(`document.body.innerText.replace(/\\s+/g, ' ').slice(0, 300)`).catch((error) => error.message)
+      }
+      check(`browser: ${role} signs in through the form`, signedIn, signInDetail)
       if (!signedIn) { await rolePage.close(); continue }
       const access = getWorkspaceAccess([role]).access
       const expected = [...ALWAYS, ...Object.entries(PAGE_REQUIRES).filter(([, group]) => access[group]).map(([label]) => label)].sort()
