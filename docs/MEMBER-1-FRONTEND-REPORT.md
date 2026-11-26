@@ -125,31 +125,41 @@ The local readiness endpoint returned HTTP 200 and the actual browser successful
 - The 320px breakpoint exposed a real fixed minimum-width defect in `body { min-width: 320px }`. It was removed and narrow header spacing was corrected; the post-fix 320px check returned `innerWidth=320`, `clientWidth=305`, `scrollWidth=305`, and no overflow.
 - Landing and authentication pages passed overflow checks at 320, 360, 390, 430, 768, 1024, 1440, and 1920 pixels.
 - Workspace/AI triage views passed the same width matrix.
-- The synthetic Admin account was granted by the documented one-time Development bootstrap, used for staff-role assignment and AI browser testing, and then the backend was restarted normally without the bootstrap variable.
+- The synthetic Admin account was granted by the documented one-time Development bootstrap, used for staff-role assignment and AI testing, then the backend was restarted normally without the bootstrap variable.
 - Five synthetic staff accounts were registered and assigned through the Admin UI/API: Coordinator, CaseManager, LogisticsManager, ShelterAdministrator, and VolunteerCoordinator.
 - Remaining FundingOfficer, PartnerOfficer, Volunteer, and Citizen account creation was blocked by the API's 5-per-hour registration limiter. No real account was changed or deactivated.
-- Individual staff-role browser logins remain blocked because random passwords were generated only for the accounts and could not be recovered safely after the browser process discarded them.
-- AI triage generated a Low / 15/100 / Limited-signals rule-based recommendation, displayed rationale, passed override required-field validation, recorded a Deferral, preserved the original recommendation, and wrote an audit entry.
+- Six synthetic accounts, including synthetic Admin and five staff roles, passed API login and JWT role checks after protected ASP.NET Identity password rotation. The five staff accounts were then deactivated through the existing Admin API. Individual staff browser dashboard sessions remain unavailable without a secret-safe browser automation bridge.
+- AI triage generated a Low / 15/100 / Limited-signals rule-based recommendation, displayed rationale, passed override required-field validation, recorded a Defer, and preserved audit history.
+- Separate synthetic assessments verified Approve, Reject, and Override to Medium. The original recommendations remained visible and audit review actions were recorded.
 - Duplicate checks and anomaly checks returned no matches. Resource and volunteer suggestions returned empty data without reserving or dispatching anything.
 - Landing axe scans initially found 7 contrast violations; confirmed fixes were applied to the primary CTA, success number, eyebrow text, and step numbers. The repeat Tamil 390px scan returned 0 violations.
 
-## 11. Remaining Manual Actions
+## 11. Credential and Security Findings
 
-1. Sign in with an authorized synthetic citizen account.
-2. Open Assistance Requests and confirm loading, empty, error, and ready states.
-3. Confirm the `Create crisis report` action opens the existing report form.
-4. Complete isolated crisis report and assistance request testing.
-5. Verify responsive layouts and keyboard focus at representative widths.
-6. Review Sinhala and Tamil text with native speakers.
+- The protected demo-account file was absent at the start of this audit and now exists at `%LOCALAPPDATA%\HUMANAID\demo-accounts.txt` with the current Windows account granted read/write access and inheritance removed.
+- The passwords previously exposed in chat for synthetic Admin/citizen and staff accounts were retired by regenerating them through ASP.NET Identity.
+- Five staff synthetic accounts were deactivated through the existing authorized Admin API. No real account was modified or deactivated.
+- Tracked repository source/docs contain neither the previously exposed synthetic password nor synthetic account emails identified by this audit.
+- Temporary credential-rotation and AI acceptance scripts were kept outside the repository and removed after use.
+- Remaining role provisioning is limited only by the normal API registration rate limit. No limiter bypass was attempted.
+
+## 12. Remaining Manual Actions
+
+1. Provision FundingOfficer, PartnerOfficer, Volunteer, and Citizen synthetic accounts after the normal registration limiter permits it.
+2. Complete native-device keyboard, visible-focus, modal, and screen-reader testing.
+3. Complete individual staff browser dashboards after the remaining accounts exist and a secret-safe browser automation bridge is available.
+4. Review Sinhala and Tamil text with native speakers.
 
 ## Local Commits
 
 - `88dcc68 fix(frontend): improve crisis selection empty state`
 - `143b76a fix(frontend): improve localization and button contrast`
+- `713cf62 docs(frontend): record browser evidence and final PR`
+- `497c97a fix(frontend): resolve narrow layouts and landing contrast`
 
 ## Prepared Pull Request
 
-**Title:** `feat(frontend): complete Member 1 FE-001 workflow and accessibility improvements`
+**Title:** `feat(frontend): complete Member 1 responsive, accessibility, and verification improvements`
 
 **Description:**
 

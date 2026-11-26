@@ -30,15 +30,16 @@
 
 ## Scope Audits
 - [x] Public landing and authentication registration/login workflow manual testing.
-- [ ] Individual privileged role login testing is blocked by the 5-per-hour registration limiter and random-password demo provisioning; the synthetic accounts created through the Admin UI could not be logged into without exposing or retaining their random passwords.
+- [x] Six synthetic accounts (Admin and five assigned staff roles) logged in successfully through the API; all staff synthetic accounts were then safely deactivated. Individual staff dashboard browser sessions remain blocked because the browser automation runtime cannot read the protected credential file without a secret-exposing bridge.
 - [x] Synthetic crisis report creation/persistence workflow in-browser.
 - [x] Assistance request submission/history/reload persistence workflow in-browser.
 - [x] Responsive overflow checks across 320px to 1920px.
-- [ ] Manual keyboard and screen-reader testing remains available for native-device verification.
+- [ ] Native-device keyboard, screen-reader, and modal focus testing remains for final manual QA.
 - [x] Automated WCAG A/AA axe scans on citizen, authentication, and landing surfaces; 0 violations after the primary-button and landing-contrast fixes.
 - [x] English, Sinhala, and Tamil language switching in-browser.
-- [x] AI human-review browser testing completed with the synthetic Admin account: generation, duplicate/anomaly checks, override validation, deferral, and audit history.
+- [x] AI human-review testing completed: browser deferral and audit history, plus API approve, reject, valid override, original-recommendation, and audit-history verification.
 - [ ] E2E database-isolation review and execution.
+- [ ] Remaining FundingOfficer, PartnerOfficer, Volunteer, and Citizen synthetic accounts await normal registration-rate-limit availability.
 
 ## Verification Status
 - [x] FE-001 regression test passes: 1/1.
@@ -49,4 +50,6 @@
 ## Safety Boundaries
 - [x] No backend, database, migration, AI algorithm, or secret changes made.
 - [x] No production data or external emergency notifications used.
-- [x] Synthetic browser account, crisis report, assistance request, AI decision, and five staff-role accounts were created only in the existing local Development database.
+- [x] Synthetic browser account, crisis report, assistance request, AI decisions, and staff-role accounts were created only in the existing local Development database. Staff synthetic accounts were deactivated and known exposed credentials were rotated through ASP.NET Identity.
+- [x] Protected demo credential file exists at `%LOCALAPPDATA%\HUMANAID\demo-accounts.txt` with current-user-only ACL.
+- [x] Tracked source and documentation contain no known previously exposed synthetic password or synthetic account email.
