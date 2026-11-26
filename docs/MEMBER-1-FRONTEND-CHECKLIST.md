@@ -34,12 +34,13 @@
 - [x] Synthetic crisis report creation/persistence workflow in-browser.
 - [x] Assistance request submission/history/reload persistence workflow in-browser.
 - [x] Responsive overflow checks across 320px to 1920px.
-- [ ] Native-device keyboard, screen-reader, and modal focus testing remains for final manual QA.
+- [x] Browser keyboard navigation, Shift+Tab, visible focus, Enter/Space-capable native controls, and authentication form labels tested.
+- [ ] Native-device keyboard, screen-reader, custom-dialog focus trap/restoration, and Escape/modal verification remain for final manual QA.
 - [x] Automated WCAG A/AA axe scans on citizen, authentication, and landing surfaces; 0 violations after the primary-button and landing-contrast fixes.
 - [x] English, Sinhala, and Tamil language switching in-browser.
 - [x] AI human-review testing completed: browser deferral and audit history, plus API approve, reject, valid override, original-recommendation, and audit-history verification.
-- [ ] E2E database-isolation review and execution.
-- [ ] Remaining FundingOfficer, PartnerOfficer, Volunteer, and Citizen synthetic accounts await normal registration-rate-limit availability.
+- [ ] E2E execution blocked: the script requires SQL at `localhost`, while this machine exposes LocalDB but not a reachable SQL Server instance.
+- [ ] Remaining FundingOfficer, PartnerOfficer, Volunteer, and Citizen synthetic accounts are unprovisioned; normal registration returned 201 once available, but no remaining role accounts were found in the Staff Roles API.
 
 ## Verification Status
 - [x] FE-001 regression test passes: 1/1.
@@ -53,3 +54,5 @@
 - [x] Synthetic browser account, crisis report, assistance request, AI decisions, and staff-role accounts were created only in the existing local Development database. Staff synthetic accounts were deactivated and known exposed credentials were rotated through ASP.NET Identity.
 - [x] Protected demo credential file exists at `%LOCALAPPDATA%\HUMANAID\demo-accounts.txt` with current-user-only ACL.
 - [x] Tracked source and documentation contain no known previously exposed synthetic password or synthetic account email.
+- [x] Exact branch counts verified: origin/main...HEAD is 15 left / 5 right; origin/feature/frontend...HEAD is 0 left / 89 right.
+- [ ] Native staff browser dashboards remain blocked from secret-safe Playwright password injection.

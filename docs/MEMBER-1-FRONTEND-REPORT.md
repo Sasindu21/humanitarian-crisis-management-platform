@@ -133,6 +133,10 @@ The local readiness endpoint returned HTTP 200 and the actual browser successful
 - Separate synthetic assessments verified Approve, Reject, and Override to Medium. The original recommendations remained visible and audit review actions were recorded.
 - Duplicate checks and anomaly checks returned no matches. Resource and volunteer suggestions returned empty data without reserving or dispatching anything.
 - Landing axe scans initially found 7 contrast violations; confirmed fixes were applied to the primary CTA, success number, eyebrow text, and step numbers. The repeat Tamil 390px scan returned 0 violations.
+- Keyboard verification at 390px confirmed Tab and Shift+Tab traversal and visible button/link focus. Public and authentication axe scans returned 0 violations. No custom modal component was present in the sampled public/authentication flow, so native dialog focus trapping/restoration remains manual-only.
+- English, Sinhala, and Tamil public/authentication text and layouts were checked. Sinhala/Tamil labels and landmarks rendered without document overflow; native-speaker linguistic review remains pending.
+- Normal registration availability was checked with a HTTP 201 probe. The five staff accounts and the synthetic limit-check Viewer were the only synthetic role accounts found; FundingOfficer, PartnerOfficer, Volunteer, and Citizen remained unprovisioned.
+- Individual staff browser dashboard sessions were not completed because the browser automation runtime cannot safely consume the protected credential file. API login and JWT role claims passed for all six recovered synthetic accounts.
 
 ## 11. Credential and Security Findings
 
@@ -143,7 +147,20 @@ The local readiness endpoint returned HTTP 200 and the actual browser successful
 - Temporary credential-rotation and AI acceptance scripts were kept outside the repository and removed after use.
 - Remaining role provisioning is limited only by the normal API registration rate limit. No limiter bypass was attempted.
 
-## 12. Remaining Manual Actions
+## 12. Final Continuation Audit Results
+
+- `git rev-list --left-right --count origin/main...HEAD` returned `15 5`: origin/main had 15 commits not at HEAD, while HEAD had 5 additional Member 1 commits when this audit began.
+- `git rev-list --left-right --count origin/feature/frontend...HEAD` returned `0 89`: HEAD is 88 commits ahead of the remote frontend branch, including 83 synchronized repository-history commits plus five original Member 1 commits from the prior audit.
+- Normal registration availability was tested once and returned HTTP 201. No registration limiter was disabled or evaded.
+- The remaining FundingOfficer, PartnerOfficer, Volunteer, and Citizen accounts were not found in the authorized Staff Roles roster. They remain unprovisioned.
+- Six synthetic accounts were verified through API login and JWT role claims. They were reactivated only for verification and then safely deactivated.
+- Individual staff browser dashboards could not be driven without exposing protected passwords to browser automation code. API authentication and role permissions were verified, but UI dashboard sessions remain human/secret-safe automation blocked.
+- Keyboard Tab/Shift+Tab and visible focus were tested on landing/authentication pages. Axe scans returned 0 violations in sampled scopes. Native screen-reader, physical-device, and dialog focus-restoration tests remain pending.
+- English, Sinhala, and Tamil public/authentication text switched successfully and showed no document overflow at the sampled widths. Native-speaker review remains pending.
+- E2E artifacts were published successfully, but execution was blocked because the E2E script requires SQL Server at `localhost` and this machine exposes only LocalDB/MSSQLLocalDB. The script will not be modified to weaken its isolated-database guard.
+- Final automated results: 46 tests passed, lint passed, and production build passed.
+
+## 13. Remaining Manual Actions
 
 1. Provision FundingOfficer, PartnerOfficer, Volunteer, and Citizen synthetic accounts after the normal registration limiter permits it.
 2. Complete native-device keyboard, visible-focus, modal, and screen-reader testing.
@@ -156,6 +173,7 @@ The local readiness endpoint returned HTTP 200 and the actual browser successful
 - `143b76a fix(frontend): improve localization and button contrast`
 - `713cf62 docs(frontend): record browser evidence and final PR`
 - `497c97a fix(frontend): resolve narrow layouts and landing contrast`
+- `5ae07b1 docs(frontend): complete final acceptance audit`
 
 ## Prepared Pull Request
 
