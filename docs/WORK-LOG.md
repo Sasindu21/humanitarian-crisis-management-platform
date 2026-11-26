@@ -3,6 +3,33 @@
 The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
 coding agent can continue without repeating work.
 
+## 26 November 2026: distance-aware allocation and pre-merge fixes (PR #13, same branch)
+
+**Added:**
+- `ResourceRecommendationService`, shared by triage and the new `GET /api/resource-allocations/recommendations/{id}` (Logistics only). It ranks stock and shelters by:
+  - OSRM road distance and driving time;
+  - quantity coverage;
+  - suitability;
+  - urgency weights.
+- Ranked Recommended and Alternative suggestions, plus an advisory split plan. Human approval is unchanged: nothing is reserved automatically.
+- Routing: batched OSRM table requests with a per-pair cache, rate gate and timeout. A 60 s circuit breaker after a failure falls back to labelled straight-line estimates. The origin is coarsened to about 110 m before it is sent.
+- UI: shared `ResourceRecommendations` component on Triage and Allocations. "Use this suggestion" pre-fills the reservation form only.
+- `scripts/Configure-Twilio.ps1` (hidden prompt) and `Start-Website.ps1 -EnableMessaging`.
+
+**Defects found and fixed:**
+- Concurrent allocation of the same stock returned 500 for the deadlock victim, because EF's retrying strategy wraps SqlException 1205. Now 409 (`SqlErrors` searches the exception chain). Stock integrity was never affected.
+- The exception handler logged browser-abandoned requests (SqlClient cancellation, SqlException 0) as unhandled 500s. They are now treated as client aborts. Logs now include the route template and the SQL error number.
+
+**Checks:**
+- No schema change. `HumanitarianCrisisDB` counts and the password-hash checksum are unchanged.
+- No SMTP or Twilio credentials are configured.
+- Docker engine not running.
+
+**Results:**
+- xUnit 204/204.
+- Frontend 43/43, lint and build clean.
+- E2E 173/173 on `HUMANAID_E2E_20261126_12`, with 0 unhandled server errors and axe 0 violations.
+
 ## 26 November 2026: final completion pass (Claude Code, branch `feature/final-system-completion-20261126`)
 
 PR #12 was merged into `main` (`2c76847`). This branch starts from that commit.

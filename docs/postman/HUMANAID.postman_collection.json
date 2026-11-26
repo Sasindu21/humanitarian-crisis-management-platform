@@ -4104,6 +4104,44 @@
           ]
         },
         {
+          "name": "GET /api/resource-allocations/recommendations/{emergencyRequestId} · Distance-aware stock recommendations with alternatives and an advisory split plan (nothing is reserved)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/resource-allocations/recommendations/:emergencyRequestId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "resource-allocations",
+                "recommendations",
+                ":emergencyRequestId"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "emergencyRequestId",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Distance-aware stock recommendations with alternatives and an advisory split plan (nothing is reserved)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('no server error', () => pm.expect(pm.response.code).to.be.below(500));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "POST /api/resource-allocations · POST /api/resource-allocations",
           "request": {
             "method": "POST",

@@ -9,9 +9,9 @@ The 24 November evidence further below is kept for traceability and is supersede
 
 | Check | Result |
 |---|---|
-| Backend automated tests (xUnit, real HTTP pipeline on SQLite) | **195/195 passed** (26 November 2026 completion pass; 189 earlier plus 6 in `FinalCompletionTests`) |
-| Frontend lint, tests, production build | lint clean; **42/42 passed**; build succeeded; initial chunk 285 kB (86 kB gzip), no chunk above 500 kB |
-| SQL Server + browser end-to-end UAT (`tests/e2e`, isolated `HUMANAID_E2E_20261126_08`, rerun on the completion build) | **170/170 checks passed**; axe WCAG A/AA: 0 violations |
+| Backend automated tests (xUnit, real HTTP pipeline on SQLite) | **204/204 passed**: 189 earlier, 6 in `FinalCompletionTests`, 7 in `DistanceAwareRecommendationTests`, 2 exception-handling tests |
+| Frontend lint, tests, production build | lint clean; **43/43 passed**; build succeeded; initial chunk 285 kB (86 kB gzip), no chunk above 500 kB |
+| SQL Server + browser end-to-end UAT (`tests/e2e`, isolated `HUMANAID_E2E_20261126_12`, final build) | **173/173 checks passed**, including distance-aware recommendations via the real OSRM table service, Logistics-only access and a concurrent-allocation race (one 201, one 409, stock 10); axe WCAG A/AA: 0 violations; 0 unhandled server errors in the server log |
 | Automated accessibility (axe-core 4.10, WCAG 2.0/2.1 A + AA, every page for Admin and citizen) | **0 violations** after fixing colour contrast (pills, count chip, active language button) |
 | CI configuration rehearsal (published app, `Production`, CI environment values) | starts; `/health/ready` 200; anonymous 401; foreign `Host` 400; CSP sent |
 | Paging (5,360 requests) | unpaged list 97 ms / 2.2 MB → paged 9 ms / 10 kB |
