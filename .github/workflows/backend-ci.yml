@@ -4,12 +4,12 @@ on:
   push:
     paths:
       - 'backend/**'
-      - 'tests/operations-api.test.mjs'
+      - 'tests/**'
       - '.github/workflows/backend-ci.yml'
   pull_request:
     paths:
       - 'backend/**'
-      - 'tests/operations-api.test.mjs'
+      - 'tests/**'
       - '.github/workflows/backend-ci.yml'
 
 permissions:
@@ -33,6 +33,8 @@ jobs:
           node-version: '24'
       - name: Build backend
         run: dotnet build backend/HumanitarianCrisis.Api.csproj --configuration Release
+      - name: Unit and API tests (xUnit, isolated SQLite)
+        run: dotnet test tests/HumanitarianCrisis.Api.Tests/HumanitarianCrisis.Api.Tests.csproj --configuration Release
       - name: Migrate SQL Server and exercise the API
         shell: bash
         run: |
@@ -49,7 +51,14 @@ jobs:
           export Jwt__Audience='HUMANAID-CI'
           export Operations__MigrateOnStartup=true
           export ASPNETCORE_ENVIRONMENT=Production
-          export Logging__LogLevel__Microsoft_EntityFrameworkCore_Database_Command=Warning
+          # Production start-up checks (ProductionReadiness) need explicit, CI-only values.
+          export AllowedHosts='127.0.0.1;localhost'
+          export PasswordReset__FrontendOrigin='https://humanaid-ci.example.invalid'
+          export DataProtection__KeysPath="$RUNNER_TEMP/humanaid-keys"
+          # The throwaway SQL container uses a self-signed certificate on the runner's loopback only.
+          export Production__AllowUntrustedSqlCertificate=true
+          # EF command logging is set to Warning in appsettings.json. Bash cannot export the dotted
+          # category name, and the old underscore form never matched the category.
 
           sql_container='humanaid-integration-sql'
           docker run --detach --rm --name "$sql_container" -e ACCEPT_EULA=Y \
