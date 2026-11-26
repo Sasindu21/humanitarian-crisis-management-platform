@@ -541,11 +541,11 @@
 .app-shell{--surface:#fff;--surface-edge:#eadfdc;--ink:#2d2928;--subtle:#716866;--accent:#e85d4a;--accent-dark:#bd4033;--accent-soft:#fff0ed;--shadow:0 12px 32px rgba(77,49,43,.07);color:var(--ink);background:#f8f5f3}
 .sidebar{width:268px;padding:24px 16px 18px;background:#fff;color:var(--ink);border-right:1px solid var(--surface-edge)}
 .brand-mark{background:#ffd9d2;color:var(--accent-dark)}
-.brand small,.signed-in-user small{color:#8d7f7c}
+.brand small,.signed-in-user small{color:var(--subtle)}
 .nav-link{color:#746967}.nav-link:hover{background:#fff6f4;color:var(--accent-dark)}
 .nav-link.active{color:var(--accent-dark);border-color:#ffd8d1;background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
 .nav-icon{flex:0 0 auto}.nav-link .nav-icon{width:20px;height:20px}.nav-link .nav-text{width:auto;font-size:inherit;text-align:left}
-.nav-group-label{color:#a0918e}.signed-in-user{border-color:var(--surface-edge)}
+.nav-group-label{color:var(--subtle)}.signed-in-user{border-color:var(--surface-edge)}
 .account-mark{background:var(--accent-soft);color:var(--accent-dark)}
 .sidebar-governance{margin:auto 2px 14px;padding:16px;border:1px solid #f2d5cf;border-radius:15px;background:#fff7f5}
 .sidebar-governance-icon{display:grid;place-items:center;width:34px;height:34px;margin-bottom:10px;border-radius:10px;background:#ffe2dc;color:var(--accent-dark)}
