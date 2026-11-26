@@ -10,7 +10,7 @@ The SE205.3 implementation uses a React workspace and an authenticated ASP.NET C
 
 ## Start the API
 
-Install the .NET 10 SDK, SQL Server with `sqlcmd`, and Node.js 24 or newer. The checked-in SQL connection default and website launcher use the verified isolated database `HUMANAID_FinalIntegration_20261124`; neither targets `HumanitarianCrisisDB`.
+Install the .NET 10 SDK, SQL Server with `sqlcmd`, and Node.js 24 or newer. The checked-in SQL connection default and website launcher use the verified local database `HumanitarianCrisisDB`.
 
 For the complete production frontend + API on one local origin, double-click `START-WEBSITE.cmd` or run `.\START-WEBSITE.cmd` from the repository root. The script verifies that the isolated database already exists, builds the frontend, synchronizes its referenced hashed assets into `backend/wwwroot`, applies any pending EF migrations to that database, then starts the API and static site at **http://localhost:5110**. Keep the console open. If using SQL Express, pass its instance name through, for example `.\START-WEBSITE.cmd -SqlServer '.\SQLEXPRESS'`; the database name is deliberately fixed to the verified isolated target.
 
@@ -20,7 +20,7 @@ For frontend development with Vite, start the API separately at its launch-profi
 
 ```powershell
 cd backend
-$env:ConnectionStrings__DefaultConnection = 'Server=localhost;Database=HUMANAID_FinalIntegration_20261124;Integrated Security=True;Encrypt=True;TrustServerCertificate=True'
+$env:ConnectionStrings__DefaultConnection = 'Server=localhost;Database=HumanitarianCrisisDB;Integrated Security=True;Encrypt=True;TrustServerCertificate=True'
 $env:Jwt__Key = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
 $env:Jwt__Issuer = 'HUMANAID-Local'
 $env:Jwt__Audience = 'HUMANAID-Local'
@@ -38,14 +38,14 @@ Reuse the signing key for local restarts. The API applies pending EF Core migrat
 
 Open `http://127.0.0.1:5110/swagger` in Development for the API contract. Registration creates a Viewer. To provision a local test administrator, register a synthetic account, stop the API, set `Operations__GrantAdminEmail` to the account's email in that terminal, and start the API once. Remove that variable before subsequent starts. Use **Assign roles** to grant Coordinator or Volunteer to another registered account. Sign in again after receiving a role so the JWT carries it.
 
-## Isolated SQL Server integration database
+## SQL Server integration database
 
-Final integration verification used the isolated SQL Server database `HUMANAID_FinalIntegration_20261124`, after checking that the name was absent before its creation. It now contains synthetic smoke-test records and is not an empty baseline. Do not point these commands at `HumanitarianCrisisDB` or another database containing existing records.
+The verified SQL Server database is `HumanitarianCrisisDB`. It contains preserved accounts, roles, administrative records, migration history, and synthetic smoke-test records and is not an empty baseline. The launcher checks that it exists and never creates, replaces, or resets it.
 
-The single-command launcher is deliberately restricted to that exact verified database. For a fresh local setup, choose a new unique name, keep the existence guard below, and use the manual EF migration procedure. The launcher will reject a custom database name; start the API directly with the new connection string instead. Never reuse an existing target without confirming that it is the intended disposable HUMANAID database.
+The single-command launcher is deliberately restricted to that exact verified database. For a separate fresh local setup, choose a new unique name, keep the existence guard below, and use the manual EF migration procedure. The launcher will reject a custom database name; start the API directly with the new connection string instead. Never reuse an existing target without confirming that it is an intended disposable database.
 
 ```powershell
-$DatabaseName = 'HUMANAID_FinalIntegration_20261124'
+$DatabaseName = 'HUMANAID_FinalIntegration_Development'
 if ($DatabaseName -notmatch '^HUMANAID_FinalIntegration_[A-Za-z0-9_]+$') { throw 'Use an isolated HUMANAID_FinalIntegration_* database name.' }
 $check = sqlcmd -S localhost -E -d master -h -1 -W -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID(N'$DatabaseName') IS NULL THEN 'ABSENT' ELSE 'EXISTS' END"
 if ($check.Trim() -ne 'ABSENT') { throw 'Choose a new isolated database name; existing databases are never reused.' }
@@ -133,6 +133,6 @@ Run `npm ci`, `npm run lint`, `npm test` and `npm run build` in the frontend che
 
 - English rules yield a heuristic priority score and qualitative confidence. Accuracy measurement, multilingual triage and case reopening after a final rejection remain open.
 - The map covers 25 districts and recorded public shelter points. OpenStreetMap opens directions externally. Live vehicles, in-app route distances, and comprehensive DS/GN data remain open. SQL retains the DS/GN relationships.
-- Official weather advisories are cached at the API for two minutes. Other hazards link to the Disaster Management Centre. Case notifications are in-app. Password recovery supports SMTP after [private configuration](PASSWORD-RECOVERY.md). SMS and push delivery are outside the current prototype. [Official CAP and RSS documentation](https://was.meteo.gov.lk/api-docs)
+- Official weather advisories are cached at the API for two minutes. Other hazards link to the Disaster Management Centre. Case notifications are delivered in-app and can also use configured SMTP, Twilio SMS and Web Push channels. Password recovery supports SMTP after [private configuration](PASSWORD-RECOVERY.md). Real-provider delivery remains unverified without operator-owned credentials. [Official CAP and RSS documentation](https://was.meteo.gov.lk/api-docs)
 - Donations record contributions received externally. Payment processing and finance reconciliation remain open. The aggregate view exposes counts without donor data.
 - CORS origins, trusted reverse-proxy IPs, HTTPS termination, and multi-instance rate limiting must be configured and verified for each deployment. Formal UAT, production security review, accessibility audit and load testing remain open.

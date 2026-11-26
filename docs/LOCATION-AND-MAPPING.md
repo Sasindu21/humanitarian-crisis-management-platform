@@ -8,6 +8,12 @@ An Admin can import missing province and district rows from the bundled referenc
 
 DS and GN divisions are not seeded because the repository contains no verified national data set for those levels. Admins can add records only with all three supplied-language names, a code, and an HTTPS URL on a `.gov.lk` host. New records remain hidden from non-admin directory searches until an Admin checks the cited source and explicitly verifies the record. Editing a verified record clears its verified state. The domain check validates the URL host; it does not automatically verify the page contents.
 
+The optional COD-AB v03 import is a reviewed 2022 baseline rather than a current national register.
+It supplies 339 DS and 13,978 usable GN rows, while the Department of Census and Statistics' 2024
+administrative-structure report records 340 DS and 14,008 GN divisions. The application therefore
+does not claim complete current coverage. All imported GN Tamil names remain null because the source
+contains none, and 530 Sinhala-conflict rows remain unverified for administrator review.
+
 The cascading directory selects province, district, DS division, and GN division from parent IDs. Search covers names and codes at each level. Existing divisions predating the verification fields are treated as unverified until reviewed.
 
 ## OpenStreetMap
@@ -24,6 +30,6 @@ Browser location is requested only after the user activates **Use my location**.
 
 Migration `AddAdvancedLocationAndMapping` makes existing province/district translation columns nullable, adds official-source and verification metadata for DS/GN entries, and adds optional validated coordinates plus a public-location flag to resource inventory. Existing location rows receive the safe unverified/default-private state; no administrative division records are fabricated or backfilled.
 
-The migration `20261124095010_AddAdvancedLocationAndMapping` was applied after the volunteer/donation migration as part of the seven-migration chain to the isolated database `HUMANAID_FinalIntegration_20261124` and verified there. It has not been applied to `HumanitarianCrisisDB` or other existing databases. For any other environment, review and apply the migration through the approved EF Core deployment process before enabling schema-dependent API routes. EF Core migrations remain authoritative.
+The migration `20261124095010_AddAdvancedLocationAndMapping` was applied after the volunteer/donation migration and remains recorded in the preserved `HumanitarianCrisisDB` migration history. For any other environment, review and apply the migration through the approved EF Core deployment process before enabling schema-dependent API routes. EF Core migrations remain authoritative.
 
 See [`backend/LocationManagement.http`](../backend/LocationManagement.http) for API examples.

@@ -8,6 +8,7 @@ CREATE TABLE [__EFMigrationsHistory] (
 );
 GO
 
+
 CREATE TABLE [AspNetRoles] (
     [Id] nvarchar(450) NOT NULL,
     [Name] nvarchar(256) NULL,
@@ -22,6 +23,11 @@ CREATE TABLE [AspNetUsers] (
     [Id] nvarchar(450) NOT NULL,
     [FullName] nvarchar(150) NOT NULL,
     [CreatedAt] datetime2 NOT NULL,
+    [PreferredLanguage] nvarchar(2) NOT NULL DEFAULT N'en',
+    [EmailNotifications] bit NOT NULL,
+    [SmsNotifications] bit NOT NULL,
+    [HouseholdSize] int NULL,
+    [AccessibilityNeeds] nvarchar(300) NULL,
     [UserName] nvarchar(256) NULL,
     [NormalizedUserName] nvarchar(256) NULL,
     [Email] nvarchar(256) NULL,
@@ -46,9 +52,29 @@ CREATE TABLE [CaseNotifications] (
     [UserId] nvarchar(450) NOT NULL,
     [EmergencyRequestId] int NOT NULL,
     [Message] nvarchar(220) NOT NULL,
+    [EventKey] nvarchar(120) NULL,
     [CreatedAt] datetimeoffset NOT NULL,
     [ReadAt] datetimeoffset NULL,
     CONSTRAINT [PK_CaseNotifications] PRIMARY KEY ([Id])
+);
+GO
+
+
+CREATE TABLE [CommunicationDeliveries] (
+    [Id] int NOT NULL IDENTITY,
+    [EventKey] nvarchar(120) NOT NULL,
+    [Channel] nvarchar(10) NOT NULL,
+    [RecipientUserId] nvarchar(450) NOT NULL,
+    [EmergencyRequestId] int NULL,
+    [Status] nvarchar(10) NOT NULL,
+    [Reason] nvarchar(60) NULL,
+    [Provider] nvarchar(30) NULL,
+    [Language] nvarchar(2) NOT NULL,
+    [Attempts] int NOT NULL,
+    [LastError] nvarchar(120) NULL,
+    [CreatedAt] datetimeoffset NOT NULL,
+    [SentAt] datetimeoffset NULL,
+    CONSTRAINT [PK_CommunicationDeliveries] PRIMARY KEY ([Id])
 );
 GO
 
@@ -98,6 +124,22 @@ CREATE TABLE [DonationCampaigns] (
     [ReviewNote] nvarchar(500) NULL,
     CONSTRAINT [PK_DonationCampaigns] PRIMARY KEY ([Id]),
     CONSTRAINT [CK_DonationCampaigns_TargetAndDates] CHECK ([TargetAmount] > 0 AND [EndsAt] > [StartsAt])
+);
+GO
+
+
+CREATE TABLE [OutboxEvents] (
+    [Id] int NOT NULL IDENTITY,
+    [EventKey] nvarchar(120) NOT NULL,
+    [EventType] nvarchar(60) NOT NULL,
+    [EmergencyRequestId] int NULL,
+    [PayloadJson] nvarchar(max) NOT NULL,
+    [OccurredAt] datetimeoffset NOT NULL,
+    [ProcessedAt] datetimeoffset NULL,
+    [Attempts] int NOT NULL,
+    [NextAttemptAt] datetimeoffset NULL,
+    [LastError] nvarchar(200) NULL,
+    CONSTRAINT [PK_OutboxEvents] PRIMARY KEY ([Id])
 );
 GO
 
@@ -225,6 +267,22 @@ CREATE TABLE [VolunteerProfiles] (
 GO
 
 
+CREATE TABLE [WebPushSubscriptions] (
+    [Id] int NOT NULL IDENTITY,
+    [UserId] nvarchar(450) NOT NULL,
+    [Endpoint] nvarchar(2048) NOT NULL,
+    [EndpointHash] nvarchar(64) NOT NULL,
+    [P256dh] nvarchar(100) NOT NULL,
+    [Auth] nvarchar(50) NOT NULL,
+    [CreatedAt] datetimeoffset NOT NULL,
+    [LastSuccessAt] datetimeoffset NULL,
+    [ConsecutiveFailures] int NOT NULL,
+    CONSTRAINT [PK_WebPushSubscriptions] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_WebPushSubscriptions_AspNetUsers_UserId] FOREIGN KEY ([UserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE CASCADE
+);
+GO
+
+
 CREATE TABLE [Districts] (
     [Id] int NOT NULL IDENTITY,
     [Code] nvarchar(10) NOT NULL,
@@ -246,7 +304,7 @@ CREATE TABLE [DSDivisions] (
     [NameTamil] nvarchar(150) NOT NULL,
     [DistrictId] int NOT NULL,
     [OfficialSourceUrl] nvarchar(500) NULL,
-    [IsOfficiallyVerified] bit NOT NULL DEFAULT (0),
+    [IsOfficiallyVerified] bit NOT NULL,
     [VerifiedBy] nvarchar(450) NULL,
     [VerifiedAt] datetimeoffset NULL,
     CONSTRAINT [PK_DSDivisions] PRIMARY KEY ([Id]),
@@ -255,15 +313,32 @@ CREATE TABLE [DSDivisions] (
 GO
 
 
+CREATE TABLE [EmergencyAnnouncements] (
+    [Id] int NOT NULL IDENTITY,
+    [Title] nvarchar(150) NOT NULL,
+    [Message] nvarchar(1000) NOT NULL,
+    [Severity] nvarchar(20) NOT NULL,
+    [Language] nvarchar(2) NOT NULL,
+    [DistrictId] int NULL,
+    [CreatedByUserId] nvarchar(450) NOT NULL,
+    [PublishedAt] datetimeoffset NOT NULL,
+    [ExpiresAt] datetimeoffset NULL,
+    [WithdrawnAt] datetimeoffset NULL,
+    CONSTRAINT [PK_EmergencyAnnouncements] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_EmergencyAnnouncements_Districts_DistrictId] FOREIGN KEY ([DistrictId]) REFERENCES [Districts] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+
 CREATE TABLE [GNDivisions] (
     [Id] int NOT NULL IDENTITY,
     [Code] nvarchar(20) NOT NULL,
     [NameEnglish] nvarchar(150) NOT NULL,
-    [NameSinhala] nvarchar(150) NOT NULL,
-    [NameTamil] nvarchar(150) NOT NULL,
+    [NameSinhala] nvarchar(150) NULL,
+    [NameTamil] nvarchar(150) NULL,
     [DSDivisionId] int NOT NULL,
     [OfficialSourceUrl] nvarchar(500) NULL,
-    [IsOfficiallyVerified] bit NOT NULL DEFAULT (0),
+    [IsOfficiallyVerified] bit NOT NULL,
     [VerifiedBy] nvarchar(450) NULL,
     [VerifiedAt] datetimeoffset NULL,
     CONSTRAINT [PK_GNDivisions] PRIMARY KEY ([Id]),
@@ -285,9 +360,17 @@ CREATE TABLE [EmergencyRequests] (
     [Priority] nvarchar(max) NOT NULL,
     [Status] nvarchar(max) NOT NULL,
     [RequestedAt] datetime2 NOT NULL,
+    [LocationDescription] nvarchar(300) NULL,
+    [Latitude] float NULL,
+    [Longitude] float NULL,
+    [IsEscalated] bit NOT NULL,
+    [EscalatedAt] datetimeoffset NULL,
+    [EscalationReason] nvarchar(500) NULL,
+    [MergedIntoRequestId] int NULL,
     CONSTRAINT [PK_EmergencyRequests] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_EmergencyRequests_AspNetUsers_RequesterUserId] FOREIGN KEY ([RequesterUserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE NO ACTION,
     CONSTRAINT [FK_EmergencyRequests_CrisisReports_CrisisReportId] FOREIGN KEY ([CrisisReportId]) REFERENCES [CrisisReports] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_EmergencyRequests_EmergencyRequests_MergedIntoRequestId] FOREIGN KEY ([MergedIntoRequestId]) REFERENCES [EmergencyRequests] ([Id]) ON DELETE NO ACTION,
     CONSTRAINT [FK_EmergencyRequests_GNDivisions_GNDivisionId] FOREIGN KEY ([GNDivisionId]) REFERENCES [GNDivisions] ([Id]) ON DELETE NO ACTION
 );
 GO
@@ -300,13 +383,26 @@ CREATE TABLE [ResourceInventories] (
     [StorageLocation] nvarchar(200) NOT NULL,
     [Latitude] float NULL,
     [Longitude] float NULL,
-    [IsPublicLocation] bit NOT NULL DEFAULT (0),
+    [IsPublicLocation] bit NOT NULL,
     [GNDivisionId] int NULL,
     [LastUpdatedAt] datetime2 NOT NULL,
     CONSTRAINT [PK_ResourceInventories] PRIMARY KEY ([Id]),
     CONSTRAINT [CK_ResourceInventories_Coordinates] CHECK ((([Latitude] IS NULL AND [Longitude] IS NULL) OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL AND [Latitude] BETWEEN 5.8 AND 10.1 AND [Longitude] BETWEEN 79.4 AND 82)) AND ([IsPublicLocation] = 0 OR ([Latitude] IS NOT NULL AND [Longitude] IS NOT NULL))),
     CONSTRAINT [FK_ResourceInventories_GNDivisions_GNDivisionId] FOREIGN KEY ([GNDivisionId]) REFERENCES [GNDivisions] ([Id]) ON DELETE NO ACTION,
     CONSTRAINT [FK_ResourceInventories_ResourceTypes_ResourceTypeId] FOREIGN KEY ([ResourceTypeId]) REFERENCES [ResourceTypes] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+
+CREATE TABLE [AssistanceFeedback] (
+    [Id] int NOT NULL IDENTITY,
+    [EmergencyRequestId] int NOT NULL,
+    [UserId] nvarchar(450) NOT NULL,
+    [Rating] int NOT NULL,
+    [Comment] nvarchar(500) NULL,
+    [SubmittedAt] datetimeoffset NOT NULL,
+    CONSTRAINT [PK_AssistanceFeedback] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_AssistanceFeedback_EmergencyRequests_EmergencyRequestId] FOREIGN KEY ([EmergencyRequestId]) REFERENCES [EmergencyRequests] ([Id]) ON DELETE NO ACTION
 );
 GO
 
@@ -357,6 +453,64 @@ CREATE TABLE [DonationRecords] (
     CONSTRAINT [FK_DonationRecords_DonationCampaigns_CampaignId] FOREIGN KEY ([CampaignId]) REFERENCES [DonationCampaigns] ([Id]) ON DELETE NO ACTION,
     CONSTRAINT [FK_DonationRecords_EmergencyRequests_EmergencyRequestId] FOREIGN KEY ([EmergencyRequestId]) REFERENCES [EmergencyRequests] ([Id]) ON DELETE NO ACTION,
     CONSTRAINT [FK_DonationRecords_ReliefOrganizations_ReliefOrganizationId] FOREIGN KEY ([ReliefOrganizationId]) REFERENCES [ReliefOrganizations] ([Id]) ON DELETE CASCADE
+);
+GO
+
+
+CREATE TABLE [RequestEvidence] (
+    [Id] int NOT NULL IDENTITY,
+    [EmergencyRequestId] int NOT NULL,
+    [UploadedByUserId] nvarchar(450) NOT NULL,
+    [FileName] nvarchar(120) NOT NULL,
+    [ContentType] nvarchar(40) NOT NULL,
+    [SizeBytes] bigint NOT NULL,
+    [Sha256] nvarchar(64) NOT NULL,
+    [Content] varbinary(max) NOT NULL,
+    [UploadedAt] datetimeoffset NOT NULL,
+    CONSTRAINT [PK_RequestEvidence] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_RequestEvidence_EmergencyRequests_EmergencyRequestId] FOREIGN KEY ([EmergencyRequestId]) REFERENCES [EmergencyRequests] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+
+CREATE TABLE [RequestHistory] (
+    [Id] bigint NOT NULL IDENTITY,
+    [EmergencyRequestId] int NOT NULL,
+    [Action] nvarchar(40) NOT NULL,
+    [FromValue] nvarchar(30) NULL,
+    [ToValue] nvarchar(30) NULL,
+    [Note] nvarchar(500) NULL,
+    [ActorUserId] nvarchar(450) NULL,
+    [OccurredAt] datetimeoffset NOT NULL,
+    CONSTRAINT [PK_RequestHistory] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_RequestHistory_EmergencyRequests_EmergencyRequestId] FOREIGN KEY ([EmergencyRequestId]) REFERENCES [EmergencyRequests] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+
+CREATE TABLE [ResourceRequests] (
+    [Id] int NOT NULL IDENTITY,
+    [Version] rowversion NOT NULL,
+    [ItemDescription] nvarchar(200) NOT NULL,
+    [ResourceTypeId] int NULL,
+    [Quantity] decimal(18,2) NOT NULL,
+    [Unit] nvarchar(30) NOT NULL,
+    [Reason] nvarchar(500) NOT NULL,
+    [Urgency] nvarchar(10) NOT NULL,
+    [ShelterId] int NULL,
+    [EmergencyRequestId] int NULL,
+    [ReliefOrganizationId] int NULL,
+    [Status] nvarchar(10) NOT NULL,
+    [RequestedByUserId] nvarchar(450) NOT NULL,
+    [RespondedByUserId] nvarchar(450) NULL,
+    [ResponseNote] nvarchar(500) NULL,
+    [CreatedAt] datetimeoffset NOT NULL,
+    [UpdatedAt] datetimeoffset NULL,
+    CONSTRAINT [PK_ResourceRequests] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_ResourceRequests_EmergencyRequests_EmergencyRequestId] FOREIGN KEY ([EmergencyRequestId]) REFERENCES [EmergencyRequests] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_ResourceRequests_ReliefOrganizations_ReliefOrganizationId] FOREIGN KEY ([ReliefOrganizationId]) REFERENCES [ReliefOrganizations] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_ResourceRequests_ResourceTypes_ResourceTypeId] FOREIGN KEY ([ResourceTypeId]) REFERENCES [ResourceTypes] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_ResourceRequests_Shelters_ShelterId] FOREIGN KEY ([ShelterId]) REFERENCES [Shelters] ([Id]) ON DELETE NO ACTION
 );
 GO
 
@@ -505,7 +659,23 @@ CREATE UNIQUE INDEX [UserNameIndex] ON [AspNetUsers] ([NormalizedUserName]) WHER
 GO
 
 
+CREATE UNIQUE INDEX [IX_AssistanceFeedback_EmergencyRequestId] ON [AssistanceFeedback] ([EmergencyRequestId]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_CaseNotifications_EventKey] ON [CaseNotifications] ([EventKey]) WHERE [EventKey] IS NOT NULL;
+GO
+
+
 CREATE INDEX [IX_CaseNotifications_UserId_CreatedAt] ON [CaseNotifications] ([UserId], [CreatedAt]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_CommunicationDeliveries_EventKey_Channel] ON [CommunicationDeliveries] ([EventKey], [Channel]);
+GO
+
+
+CREATE INDEX [IX_CommunicationDeliveries_RecipientUserId_CreatedAt] ON [CommunicationDeliveries] ([RecipientUserId], [CreatedAt]);
 GO
 
 
@@ -561,11 +731,23 @@ CREATE UNIQUE INDEX [IX_DSDivisions_DistrictId_Code] ON [DSDivisions] ([District
 GO
 
 
+CREATE INDEX [IX_EmergencyAnnouncements_DistrictId] ON [EmergencyAnnouncements] ([DistrictId]);
+GO
+
+
+CREATE INDEX [IX_EmergencyAnnouncements_WithdrawnAt_PublishedAt] ON [EmergencyAnnouncements] ([WithdrawnAt], [PublishedAt]);
+GO
+
+
 CREATE INDEX [IX_EmergencyRequests_CrisisReportId] ON [EmergencyRequests] ([CrisisReportId]);
 GO
 
 
 CREATE INDEX [IX_EmergencyRequests_GNDivisionId] ON [EmergencyRequests] ([GNDivisionId]);
+GO
+
+
+CREATE INDEX [IX_EmergencyRequests_MergedIntoRequestId] ON [EmergencyRequests] ([MergedIntoRequestId]);
 GO
 
 
@@ -577,7 +759,23 @@ CREATE UNIQUE INDEX [IX_GNDivisions_DSDivisionId_Code] ON [GNDivisions] ([DSDivi
 GO
 
 
+CREATE INDEX [IX_OutboxEvents_EventKey] ON [OutboxEvents] ([EventKey]);
+GO
+
+
+CREATE INDEX [IX_OutboxEvents_ProcessedAt_Id] ON [OutboxEvents] ([ProcessedAt], [Id]);
+GO
+
+
 CREATE UNIQUE INDEX [IX_Provinces_Code] ON [Provinces] ([Code]);
+GO
+
+
+CREATE INDEX [IX_RequestEvidence_EmergencyRequestId] ON [RequestEvidence] ([EmergencyRequestId]);
+GO
+
+
+CREATE INDEX [IX_RequestHistory_EmergencyRequestId_Id] ON [RequestHistory] ([EmergencyRequestId], [Id]);
 GO
 
 
@@ -594,6 +792,26 @@ GO
 
 
 CREATE INDEX [IX_ResourceInventories_ResourceTypeId] ON [ResourceInventories] ([ResourceTypeId]);
+GO
+
+
+CREATE INDEX [IX_ResourceRequests_EmergencyRequestId] ON [ResourceRequests] ([EmergencyRequestId]);
+GO
+
+
+CREATE INDEX [IX_ResourceRequests_ReliefOrganizationId] ON [ResourceRequests] ([ReliefOrganizationId]);
+GO
+
+
+CREATE INDEX [IX_ResourceRequests_ResourceTypeId] ON [ResourceRequests] ([ResourceTypeId]);
+GO
+
+
+CREATE INDEX [IX_ResourceRequests_ShelterId] ON [ResourceRequests] ([ShelterId]);
+GO
+
+
+CREATE INDEX [IX_ResourceRequests_Status_CreatedAt] ON [ResourceRequests] ([Status], [CreatedAt]);
 GO
 
 
@@ -630,4 +848,12 @@ GO
 
 
 CREATE UNIQUE INDEX [IX_VolunteerProfiles_UserId] ON [VolunteerProfiles] ([UserId]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_WebPushSubscriptions_EndpointHash] ON [WebPushSubscriptions] ([EndpointHash]);
+GO
+
+
+CREATE INDEX [IX_WebPushSubscriptions_UserId] ON [WebPushSubscriptions] ([UserId]);
 GO

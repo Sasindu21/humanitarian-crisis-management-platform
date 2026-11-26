@@ -29,3 +29,19 @@ Grama Niladhari (GN, admin level 4) divisions. It was derived without manual edi
   Northern Province follow a different order from the dataset's P-codes.
 
 `PCode` values are the dataset's P-codes and are stored as the division `Code`.
+
+## Currency review
+
+This file is a reproducible 2022 COD-AB baseline, not a claim that the hierarchy is current in 2026.
+The Department of Census and Statistics' 2024 administrative-structure report records **340 DS
+divisions and 14,008 GN divisions**, whereas this reviewed file contains 339 DS rows and 14,043 GN
+source features (13,978 imported after excluding 65 features without an English name). The official
+Survey Department GIS page also describes GN boundary mapping for 339 DS divisions, consistent with
+the older source vintage.
+
+- DCS 2024 report: https://www.statistics.gov.lk/Resource/en/Population/CPH_2024/CPH2024_Final_Eng.pdf
+- DCS GN statistics portal: https://www.statistics.gov.lk/Population/StaticalInformation/GNDReports
+- Survey Department geographical names service: https://app.survey.gov.lk/geoname/
+
+Do not mark the missing or conflicting records verified, invent names, or generate Tamil translations.
+An update requires a newly reviewed official dataset, a versioned import and an administrator review.

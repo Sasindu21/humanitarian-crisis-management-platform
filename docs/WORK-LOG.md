@@ -1,0 +1,72 @@
+# Work log (for resuming)
+
+The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
+coding agent can continue without repeating work.
+
+## 26 November 2026: completion and verification pass (Claude Code)
+
+**State:**
+
+| Item | Value |
+|---|---|
+| Branch | `feature/web-push-production-readiness-20261125` (base `2e02ec8`) |
+| Commits | none: all work is uncommitted, about 100+ changes |
+| Database | `HumanitarianCrisisDB`, 11 migrations, live at http://localhost:5110 via `START-WEBSITE.cmd` |
+| Plan | commit and PR plan in `PR-READINESS.md` |
+
+**Done and verified in this pass:**
+
+- **Server-side paging:** `GET /api/emergency-requests/search` with page, size, status, type, priority, escalated, search and sort. The staff screen uses it. Measured 97 ms / 2.2 MB down to 9 ms / 10 kB at 5,360 requests.
+- **Lazy loading:** every workspace page is lazy-loaded; the initial JS fell from 694 kB to 281 kB.
+- **Accessibility:** axe-core WCAG A/AA scan added to the E2E suite (Admin and citizen, every page). Fixed colour contrast; 0 violations.
+- **Tests added:** account lockout; paging.
+- **CI fixed:** Production mode needs explicit settings (proved by a local rehearsal); the logging variable was wrong; CI now runs xUnit.
+- **Demo accounts:** `scripts/New-DemoAccounts.ps1`, local Development only, passwords saved to the user profile with an owner-only ACL. Tested: create, idempotent rerun, remote refusal, sign-in works.
+- **Deployment files:** `Dockerfile`, `.dockerignore`, `deploy/docker-compose.yml`, `deploy/Caddyfile`, `deploy/.env.example`. `docker compose config` is valid; the image was **not built** because the Docker engine is off.
+- **Docs:** `ARCHITECTURE.md`, `SECURITY.md`, `AI.md`, `TESTING.md`, `TROUBLESHOOTING.md`, `USABILITY-TESTING-CHECKLIST.md`, `DEPLOYMENT.md` (containers, hosting, backups, providers); README corrected; reference schema regenerated (39 tables).
+- **Secret scan:** clean (only synthetic test passwords).
+- **Static files:** `frontend/public` kept LF so launcher copies are identical.
+- **Backups:**
+  - `D:\HUMANAID-Backups\SQL\HumanitarianCrisisDB-final-verified-20261126.bak` (checksum verified).
+  - Working tree: `D:\HUMANAID-Backups\Working-Tree-20261126`.
+  - Evidence (screenshots, E2E, accessibility and stability results): `D:\HUMANAID-Backups\Evidence-20261126`.
+
+**Results:**
+
+| Check | Result |
+|---|---|
+| xUnit | 189/189 |
+| Frontend | 36/36, lint clean, build clean |
+| E2E | 170/170 (`HUMANAID_E2E_20261126_03`) |
+| Audits | 0 vulnerabilities |
+| EF model drift | none |
+| Live site | healthy; 3 administrator accounts and all data intact |
+
+**Remaining (external or authorisation):**
+
+- SMTP and Twilio credentials.
+- Native-speaker review.
+- Usability study and formal WCAG audit.
+- Docker trial build on a host with the engine.
+- Hosting choice.
+- SQL Server `max server memory` (instance-wide, needs administrator approval; see `TROUBLESHOOTING.md`).
+- Dropping the 16 `HUMANAID_E2E_*` databases (script in `TESTING.md`, needs approval).
+- Committing, pushing and opening the PR (needs authorisation).
+- The academic report and presentation.
+
+## 25–26 November 2026: earlier passes (Claude Code and Codex)
+
+- **Codex:**
+  - renamed the database to `HumanitarianCrisisDB` with a verified backup;
+  - added the launcher memory preflight;
+  - found the EF logging category bug;
+  - analysed the memory-exhaustion incident;
+  - reviewed the currency of the geographic data.
+- **Claude Code:**
+  - Web Push with real browser verification;
+  - production fail-fast checks and the release script;
+  - OpenAPI collisions fixed;
+  - the brief re-traced, and escalation, merge, timeline, evidence, supply requests, briefings, assistant, routing, classification, Transport and Accessibility types, and volunteer notices added;
+  - analytics cache (`RESOURCE_SEMAPHORE` stalls);
+  - E2E, browser and stability suites in `tests/e2e`;
+  - 133,820-request load test with 0 errors.
