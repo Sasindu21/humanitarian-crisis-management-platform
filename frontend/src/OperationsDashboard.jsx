@@ -148,10 +148,51 @@ const roleContent = {
   },
 }
 
-export default function OperationsDashboard({ role, access, pages, onNavigate, onCreate, stats, reportStatus, children }) {
+const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3 }
+const OPEN_STATUSES = new Set(['Pending', 'Active'])
+
+function PriorityIncidents({ reports, onNavigate }) {
+  const ranked = [...reports]
+    .sort((a, b) => (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9) ||
+      new Date(b.reportedAt) - new Date(a.reportedAt))
+    .slice(0, 5)
+
+  return (
+    <section className="panel priority-panel" aria-labelledby="priority-heading">
+      <div className="panel-header">
+        <div>
+          <h2 id="priority-heading">{t('Priority incidents')}</h2>
+          <p>{t('Open reports, most severe first')}</p>
+        </div>
+        <button type="button" className="text-button" onClick={() => onNavigate('reports')}>{t('View all')}</button>
+      </div>
+      {ranked.length === 0 ? <p className="state-message">{t('No open incidents.')}</p> : (
+        <ol className="priority-list">
+          {ranked.map((report) => (
+            <li key={report.id}>
+              <div className="priority-title">
+                <strong>{report.title}</strong>
+                <span className={`pill ${String(report.severity).toLowerCase()}`}>{t(report.severity)}</span>
+              </div>
+              <p>{[report.districtName || report.location,
+                t('{count} affected', { count: Number(report.affectedPeople || 0).toLocaleString('en-LK') }),
+                t(report.status)].filter(Boolean).join(' · ')}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+export default function OperationsDashboard({ role, access, pages, onNavigate, onCreate, stats, reports = [], reportStatus, children }) {
   const content = roleContent[role] ?? roleContent.Viewer
   const isStaff = access.staff
   const canReport = access.cases
+  const openReports = reports.filter((report) => OPEN_STATUSES.has(report.status))
+  const criticalOpen = openReports.filter((report) => report.severity === 'Critical')
+  const activeCount = reports.filter((report) => report.status === 'Active').length
+  const districtCount = new Set(reports.map((report) => report.districtName).filter(Boolean)).size
 
   return (
     <div className="dashboard">
@@ -165,21 +206,39 @@ export default function OperationsDashboard({ role, access, pages, onNavigate, o
         </div>
       </section>
 
+      {isStaff && reportStatus === 'ready' && criticalOpen.length > 0 && (
+        <section className="dashboard-alert" role="status" aria-labelledby="critical-alert-heading">
+          <span className="dashboard-alert-icon" aria-hidden="true">!</span>
+          <div>
+            <h2 id="critical-alert-heading">{t('{count} critical incidents need attention', { count: criticalOpen.length })}</h2>
+            <p>{criticalOpen.slice(0, 3).map((report) => report.title).join(' · ')}</p>
+          </div>
+          <button type="button" className="outline-button" onClick={() => onNavigate('reports')}>{t('Review reports')}</button>
+        </section>
+      )}
+
       {isStaff && (
         <section className="stat-grid" aria-label={t('Crisis report statistics')}>
           {[
-            ['Reports', stats.total],
-            ['Critical reports', stats.critical],
-            ['Pending reports', stats.pending],
-            ['People affected (reported)', stats.affected.toLocaleString('en-LK')],
-          ].map(([label, value]) => (
-            <article className="stat-card" key={label}>
+            ['Reports', stats.total, t('{count} active', { count: activeCount }), 'accent'],
+            ['Critical reports', stats.critical, t('{count} still open', { count: criticalOpen.length }), 'critical'],
+            ['Pending reports', stats.pending, t('Awaiting review'), 'warning'],
+            ['People affected (reported)', stats.affected.toLocaleString('en-LK'), t('Across {count} districts', { count: districtCount }), 'info'],
+          ].map(([label, value, note, tone]) => (
+            <article className={`stat-card tone-${tone}`} key={label}>
               <p>{t(label)}</p>
               <strong>{reportStatus === 'ready' ? value : '—'}</strong>
-              {reportStatus !== 'ready' && <span>{t(reportStatus === 'loading' ? 'Loading reports' : 'Reports unavailable')}</span>}
+              <span>{reportStatus === 'ready' ? note : t(reportStatus === 'loading' ? 'Loading reports' : 'Reports unavailable')}</span>
             </article>
           ))}
         </section>
+      )}
+
+      {isStaff && reportStatus === 'ready' && (
+        <div className="dashboard-columns">
+          {canReport && children}
+          <PriorityIncidents reports={openReports} onNavigate={onNavigate} />
+        </div>
       )}
 
       <section className="workspace-shortcuts" aria-labelledby="shortcut-heading">
@@ -200,7 +259,7 @@ export default function OperationsDashboard({ role, access, pages, onNavigate, o
       {isStaff && <DemandForecast />}
       {isStaff && <ReportDownloads access={access} />}
       {isStaff && <OperationsAnalyticsDashboard />}
-      {canReport && children}
+      {canReport && !(isStaff && reportStatus === 'ready') && children}
       <SupportAssistantPanel onNavigate={onNavigate} />
     </div>
   )

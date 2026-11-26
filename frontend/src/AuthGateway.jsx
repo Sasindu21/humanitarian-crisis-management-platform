@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import App from './App.jsx'
+import LandingPage from './LandingPage.jsx'
 import './AuthGateway.css'
 
 import { clearSession, getStoredSession, saveSession } from './authApi.js'
 import { browserStorage, clearOfflineData } from './offlineRequests.js'
 import { disablePushOnSignOut } from './pushClient.js'
 import { AUTH_LANGUAGES, getAuthText } from './authTranslations.js'
-import { useI18n } from './i18n.js'
+import { t, useI18n } from './i18n.js'
 import { requestPasswordReset, resetPassword } from './passwordRecoveryApi.js'
 
 function PasswordField({ label, visible, onToggle, text, ...inputProps }) {
@@ -45,6 +46,8 @@ export default function AuthGateway({ recoveryEntry }) {
   const [info, setInfo] = useState('')
   const [sessionExpired, setSessionExpired] = useState(false)
   const [passwordVisible, setPasswordVisible] = useState(false)
+  // Visitors see the public landing page first; signing out returns to the sign-in form.
+  const [showLanding, setShowLanding] = useState(true)
   // Shared with the workspace so the choice made at sign-in carries over.
   const { language, setLanguage } = useI18n()
   const text = getAuthText(language)
@@ -156,6 +159,11 @@ export default function AuthGateway({ recoveryEntry }) {
 
   if (session && mode !== 'reset') return <App key={session.user.id || session.user.email} user={session.user} onLogout={logout} />
 
+  if (showLanding && mode === 'login' && !recovery && !sessionExpired && !info) {
+    return <LandingPage onSignIn={() => setShowLanding(false)}
+      onRegister={() => { setShowLanding(false); changeMode('register') }} />
+  }
+
   const invalidRecovery = mode === 'reset' && (!recovery || recovery.invalid)
 
   return (
@@ -205,6 +213,8 @@ export default function AuthGateway({ recoveryEntry }) {
         </>}
         {mode !== 'login' && <p className="auth-toggle"><button disabled={busy} type="button" onClick={() => changeMode('login')}>{text.backToSignIn}</button></p>}
         {mode === 'reset' && !invalidRecovery && <p className="auth-toggle"><button disabled={busy} type="button" onClick={() => changeMode('forgot')}>{text.requestNewLink}</button></p>}
+        {mode !== 'reset' && <p className="auth-toggle"><button disabled={busy} type="button"
+          onClick={() => { changeMode('login'); setShowLanding(true) }}>{t('← Back to home page')}</button></p>}
         <footer className="auth-footer">{text.footer}</footer>
       </main>
     </div>

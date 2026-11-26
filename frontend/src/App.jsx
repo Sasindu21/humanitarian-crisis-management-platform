@@ -8,7 +8,8 @@ import { getWorkspaceAccess } from './workspaceAccess.js'
 import AnnouncementsPanel from './AnnouncementsPanel.jsx'
 import OperationsDashboard from './OperationsDashboard.jsx'
 import NotificationsPanel from './NotificationsPanel.jsx'
-import { LANGUAGES, t, useI18n } from './i18n.js'
+import { colomboDateTime, LANGUAGES, t, useI18n } from './i18n.js'
+import { BrandMark } from './LandingPage.jsx'
 
 const API_URL = '/api/crisis-reports'
 // Each workspace page loads on first use so the initial download stays small.
@@ -26,22 +27,29 @@ const AllocationsPage = lazy(() => import('./AllocationsPage.jsx'))
 const StaffRolesPage = lazy(() => import('./StaffRolesPage.jsx'))
 
 const pages = {
-  dashboard: { title: 'Dashboard', icon: '▦' },
-  reports: { title: 'Crisis reports', icon: '☷' },
-  requests: { title: 'Assistance requests', icon: '✚' },
-  inventory: { title: 'Resource inventory', icon: '▤', requires: 'logistics' },
-  shelters: { title: 'Shelters', icon: '⌂' },
-  volunteers: { title: 'Volunteers', icon: '♧' },
-  organizations: { title: 'Organizations & donations', icon: '◇' },
-  directory: { title: 'Location directory', icon: '≡' },
-  map: { title: 'Sri Lanka map', icon: '◎' },
-  alerts: { title: 'Alerts', icon: '△' },
-  profile: { title: 'My profile', icon: '☺' },
-  triage: { title: 'AI triage review', icon: '◈', requires: 'cases' },
-  allocations: { title: 'Resource allocations', icon: '▥', requires: 'logistics' },
-  roles: { title: 'User roles', icon: '⌑', requires: 'admin' },
-  ai: { title: 'AI training demo', icon: '◇', requires: 'cases', demoOnly: true },
+  dashboard: { title: 'Dashboard', icon: '▦', group: 'overview' },
+  reports: { title: 'Crisis reports', icon: '☷', group: 'operations' },
+  requests: { title: 'Assistance requests', icon: '✚', group: 'operations' },
+  inventory: { title: 'Resource inventory', icon: '▤', group: 'operations', requires: 'logistics' },
+  shelters: { title: 'Shelters', icon: '⌂', group: 'operations' },
+  volunteers: { title: 'Volunteers', icon: '♧', group: 'operations' },
+  organizations: { title: 'Organizations & donations', icon: '◇', group: 'operations' },
+  directory: { title: 'Location directory', icon: '≡', group: 'operations' },
+  map: { title: 'Sri Lanka map', icon: '◎', group: 'overview' },
+  alerts: { title: 'Alerts', icon: '△', group: 'overview' },
+  profile: { title: 'My profile', icon: '☺', group: 'account' },
+  triage: { title: 'AI triage review', icon: '◈', group: 'intelligence', requires: 'cases' },
+  allocations: { title: 'Resource allocations', icon: '▥', group: 'intelligence', requires: 'logistics' },
+  roles: { title: 'User roles', icon: '⌑', group: 'account', requires: 'admin' },
+  ai: { title: 'AI training demo', icon: '◇', group: 'intelligence', requires: 'cases', demoOnly: true },
 }
+
+const navGroups = [
+  ['overview', 'Overview'],
+  ['operations', 'Operations'],
+  ['intelligence', 'Intelligence'],
+  ['account', 'Account'],
+]
 
 const emptyForm = {
   title: '',
@@ -427,10 +435,10 @@ function App({ user, onLogout }) {
       <a className="skip-link" href="#workspace-content">{t('Skip to content')}</a>
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark">H</div>
+          <BrandMark size={38} />
           <div>
             <strong>{t('HUMANAID')}</strong>
-            <small>{t('Crisis Management')}</small>
+            <small>{t('Crisis coordination')}</small>
           </div>
         </div>
 
@@ -439,15 +447,23 @@ function App({ user, onLogout }) {
           {t(menuOpen ? 'Close menu' : 'Menu')}
         </button>
         <nav id="workspace-navigation" aria-label={t('Main navigation')} className={`navigation${menuOpen ? ' is-open' : ''}`}>
-          {Object.entries(pages).filter(([, item]) =>
-            (!item.requires || access[item.requires]) &&
-            (!item.demoOnly || showDemo)).map(([id, item]) => {
-            const active = page === id || (page === 'form' && id === 'reports')
+          {navGroups.map(([group, label]) => {
+            const items = Object.entries(pages).filter(([, item]) => item.group === group &&
+              (!item.requires || access[item.requires]) && (!item.demoOnly || showDemo))
+            if (items.length === 0) return null
             return (
-              <button key={id} type="button" className={`nav-link ${active ? 'active' : ''}`}
-                aria-current={active ? 'page' : undefined} onClick={() => navigate(id)}>
-                <span aria-hidden="true">{item.icon}</span> {t(item.title)}
-              </button>
+              <div className="nav-group" key={group}>
+                <p className="nav-group-label">{t(label)}</p>
+                {items.map(([id, item]) => {
+                  const active = page === id || (page === 'form' && id === 'reports')
+                  return (
+                    <button key={id} type="button" className={`nav-link ${active ? 'active' : ''}`}
+                      aria-current={active ? 'page' : undefined} onClick={() => navigate(id)}>
+                      <span aria-hidden="true">{item.icon}</span> {t(item.title)}
+                    </button>
+                  )
+                })}
+              </div>
             )
           })}
         </nav>
@@ -463,6 +479,7 @@ function App({ user, onLogout }) {
       <div className="main-area">
         <header className="topbar">
           <div>
+            {page === 'dashboard' && <p className="topbar-date">{colomboDateTime({ dateStyle: 'full' }).format(new Date())}</p>}
             <h1 tabIndex={-1} ref={heading}>{t(pageTitle)}</h1>
           </div>
 
@@ -499,7 +516,7 @@ function App({ user, onLogout }) {
 
           {page === 'dashboard' && (
             <OperationsDashboard role={role} access={access} pages={pages} onNavigate={navigate}
-              onCreate={openCreate} stats={stats} reportStatus={loading ? 'loading' : apiError ? 'error' : 'ready'}>
+              onCreate={openCreate} stats={stats} reports={reports} reportStatus={loading ? 'loading' : apiError ? 'error' : 'ready'}>
               <section className="panel">
                 <div className="panel-header">
                   <div>
