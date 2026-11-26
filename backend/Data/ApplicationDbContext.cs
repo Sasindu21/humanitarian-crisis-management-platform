@@ -2,6 +2,7 @@
 using HumanitarianCrisis.Api.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace HumanitarianCrisis.Api.Data;
 
@@ -12,6 +13,57 @@ public class ApplicationDbContext
         DbContextOptions<ApplicationDbContext> options)
         : base(options)
     {
+        SavingChanges += (_, _) => RecordRequestHistory();
+    }
+
+    /// <summary>
+    /// Appends a timeline entry for every change to a request's status, priority, escalation or
+    /// merge, whichever workflow made it, so the decision history is complete and cannot be skipped.
+    /// </summary>
+    private void RecordRequestHistory()
+    {
+        var actor = ActorUserId();
+        var now = DateTimeOffset.UtcNow;
+        foreach (var entry in ChangeTracker.Entries<EmergencyRequest>().ToList())
+        {
+            var request = entry.Entity;
+            if (entry.State == EntityState.Added)
+            {
+                Add("Submitted", null, request.Status, null);
+                continue;
+            }
+            if (entry.State != EntityState.Modified) continue;
+
+            Changed(nameof(EmergencyRequest.Status), "StatusChanged", null);
+            Changed(nameof(EmergencyRequest.Priority), "PriorityChanged", null);
+            if (entry.Property(row => row.IsEscalated).IsModified
+                && !Equals(entry.Property(row => row.IsEscalated).OriginalValue, request.IsEscalated))
+                Add(request.IsEscalated ? "Escalated" : "EscalationCleared", null, null, request.IsEscalated ? request.EscalationReason : null);
+            if (entry.Property(row => row.MergedIntoRequestId).IsModified && request.MergedIntoRequestId is { } target
+                && !Equals(entry.Property(row => row.MergedIntoRequestId).OriginalValue, target))
+                Add("Merged", null, $"#{target}", null);
+
+            void Changed(string property, string action, string? note)
+            {
+                var value = entry.Property(property);
+                if (value.IsModified && !Equals(value.OriginalValue, value.CurrentValue))
+                    Add(action, value.OriginalValue?.ToString(), value.CurrentValue?.ToString(), note);
+            }
+
+            void Add(string action, string? from, string? to, string? note) => RequestHistory.Add(new RequestHistoryEntry
+            {
+                EmergencyRequest = request, Action = action, FromValue = from, ToValue = to, Note = note,
+                ActorUserId = actor, OccurredAt = now,
+            });
+        }
+    }
+
+    private string? ActorUserId()
+    {
+        var services = this.GetService<Microsoft.EntityFrameworkCore.Infrastructure.IDbContextOptions>()
+            .FindExtension<Microsoft.EntityFrameworkCore.Infrastructure.CoreOptionsExtension>()?.ApplicationServiceProvider;
+        var accessor = services?.GetService(typeof(Microsoft.AspNetCore.Http.IHttpContextAccessor)) as Microsoft.AspNetCore.Http.IHttpContextAccessor;
+        return accessor?.HttpContext?.User.FindFirst("sub")?.Value;
     }
 
     // Crisis Management
@@ -61,6 +113,10 @@ public class ApplicationDbContext
     public DbSet<CommunicationDelivery> CommunicationDeliveries => Set<CommunicationDelivery>();
     public DbSet<EmergencyAnnouncement> EmergencyAnnouncements => Set<EmergencyAnnouncement>();
     public DbSet<AssistanceFeedback> AssistanceFeedback => Set<AssistanceFeedback>();
+    public DbSet<WebPushSubscription> WebPushSubscriptions => Set<WebPushSubscription>();
+    public DbSet<RequestEvidence> RequestEvidence => Set<RequestEvidence>();
+    public DbSet<RequestHistoryEntry> RequestHistory => Set<RequestHistoryEntry>();
+    public DbSet<ResourceRequest> ResourceRequests => Set<ResourceRequest>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
@@ -74,6 +130,7 @@ public class ApplicationDbContext
         {
             modelBuilder.Entity<EmergencyRequest>().Property(row => row.Version).ValueGeneratedNever();
             modelBuilder.Entity<TriageRecommendation>().Property(row => row.Version).ValueGeneratedNever();
+            modelBuilder.Entity<ResourceRequest>().Property(row => row.Version).ValueGeneratedNever();
         }
 
         modelBuilder.Entity<EmergencyRequest>()
@@ -157,6 +214,36 @@ public class ApplicationDbContext
         modelBuilder.Entity<EmergencyAnnouncement>()
             .HasOne(row => row.District).WithMany().HasForeignKey(row => row.DistrictId)
             .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<EmergencyRequest>()
+            .HasOne<EmergencyRequest>().WithMany().HasForeignKey(row => row.MergedIntoRequestId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RequestEvidence>()
+            .HasOne<EmergencyRequest>().WithMany().HasForeignKey(row => row.EmergencyRequestId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RequestEvidence>()
+            .HasIndex(row => row.EmergencyRequestId);
+        modelBuilder.Entity<RequestHistoryEntry>()
+            .HasOne(row => row.EmergencyRequest).WithMany().HasForeignKey(row => row.EmergencyRequestId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<RequestHistoryEntry>()
+            .HasIndex(row => new { row.EmergencyRequestId, row.Id });
+        modelBuilder.Entity<ResourceRequest>()
+            .HasIndex(row => new { row.Status, row.CreatedAt });
+        modelBuilder.Entity<ResourceRequest>()
+            .HasOne<ResourceType>().WithMany().HasForeignKey(row => row.ResourceTypeId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ResourceRequest>()
+            .HasOne<Shelter>().WithMany().HasForeignKey(row => row.ShelterId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ResourceRequest>()
+            .HasOne<EmergencyRequest>().WithMany().HasForeignKey(row => row.EmergencyRequestId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<ResourceRequest>()
+            .HasOne<ReliefOrganization>().WithMany().HasForeignKey(row => row.ReliefOrganizationId).OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<WebPushSubscription>()
+            .HasIndex(row => row.EndpointHash).IsUnique();
+        modelBuilder.Entity<WebPushSubscription>()
+            .HasIndex(row => row.UserId);
+        modelBuilder.Entity<WebPushSubscription>()
+            .HasOne<ApplicationUser>().WithMany().HasForeignKey(row => row.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AssistanceFeedback>()
             .HasIndex(row => row.EmergencyRequestId).IsUnique();
         modelBuilder.Entity<AssistanceFeedback>()

@@ -46,6 +46,7 @@ public sealed class CategoryBaselineTriageStrategy : ITriageStrategy
         {
             "Rescue" => ("High", 60),
             "Medicine" => ("High", 50),
+            "Accessibility" => ("High", 45),
             _ => ("Medium", 30)
         };
         return Task.FromResult(new TriageResult(priority, score, "Needs verification",

@@ -36,11 +36,15 @@ internal sealed class RecoveryApplication : WebApplicationFactory<Program>
     internal const string NewPassword = "AfterRecovery8!";
     internal const string FrontendOrigin = "https://humanaid.test";
 
+    private readonly Action<IServiceCollection>? _configureServices;
+
     internal RecoveryApplication(TimeSpan? tokenLifetime = null, string frontendOrigin = FrontendOrigin,
-        bool syntheticClientIps = false)
+        bool syntheticClientIps = false, IReadOnlyDictionary<string, string>? extraSettings = null,
+        Action<IServiceCollection>? configureServices = null)
     {
         _tokenLifetime = tokenLifetime;
         _syntheticClientIps = syntheticClientIps;
+        _configureServices = configureServices;
         // Minimal hosting reads these settings before Build(), so supply them
         // before the entry point runs. They exist only in this test process.
         var settings = new Dictionary<string, string>
@@ -55,7 +59,12 @@ internal sealed class RecoveryApplication : WebApplicationFactory<Program>
             ["Operations__GrantAdminEmail"] = "",
             ["PasswordReset__FrontendOrigin"] = frontendOrigin,
             ["Cors__AllowedOrigins__0"] = FrontendOrigin,
+            ["Push__Subject"] = "",
+            ["Push__PublicKey"] = "",
+            ["Push__PrivateKey"] = "",
         };
+        foreach (var (name, value) in extraSettings ?? new Dictionary<string, string>())
+            settings[name] = value;
         foreach (var (name, value) in settings)
         {
             _previousEnvironment[name] = Environment.GetEnvironmentVariable(name);
@@ -84,6 +93,7 @@ internal sealed class RecoveryApplication : WebApplicationFactory<Program>
                 services.AddSingleton<IStartupFilter, SyntheticClientIpStartupFilter>();
             if (_tokenLifetime is { } lifetime)
                 services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = lifetime);
+            _configureServices?.Invoke(services);
         });
     }
 

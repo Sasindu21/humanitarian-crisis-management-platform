@@ -32,6 +32,57 @@ public class EmergencyRequestsController : ControllerBase
         [FromQuery] int? crisisReportId)
         => Ok(await ListRequests(crisisReportId, ownerOnly: !User.InAnyRole(OperationsAccess.CaseReaders)));
 
+    /// <summary>
+    /// Server-side paging, filtering and sorting for case staff, so large request volumes never load in full.
+    /// </summary>
+    [HttpGet("search")]
+    [Authorize(Roles = OperationsAccess.CaseReaders)]
+    [EndpointSummary("Page, filter and sort assistance requests (case staff)")]
+    public async Task<IActionResult> Search(
+        [FromQuery, Range(1, 100000)] int page = 1,
+        [FromQuery, Range(1, 100)] int pageSize = 25,
+        [FromQuery, RegularExpression("^(Pending|Approved|InProgress|Fulfilled|Cancelled)$")] string? status = null,
+        [FromQuery, RegularExpression("^(Food|Water|Medicine|Shelter|Rescue|Transport|Accessibility)$")] string? type = null,
+        [FromQuery, RegularExpression("^(Low|Medium|High|Critical)$")] string? priority = null,
+        [FromQuery] bool? escalated = null,
+        [FromQuery, StringLength(100)] string? search = null,
+        [FromQuery, RegularExpression("^(newest|oldest|priority)$")] string sort = "newest",
+        CancellationToken ct = default)
+    {
+        var query = _context.EmergencyRequests.AsNoTracking();
+        if (status is not null) query = query.Where(r => r.Status == status);
+        if (type is not null) query = query.Where(r => r.RequestType == type);
+        if (priority is not null) query = query.Where(r => r.Priority == priority);
+        if (escalated is not null) query = query.Where(r => r.IsEscalated == escalated);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = int.TryParse(term.TrimStart('#'), out var number)
+                ? query.Where(r => r.Id == number || r.CrisisReportId == number)
+                : query.Where(r => r.Description.Contains(term) || (r.LocationDescription != null && r.LocationDescription.Contains(term)));
+        }
+
+        var total = await query.CountAsync(ct);
+        query = sort switch
+        {
+            "oldest" => query.OrderBy(r => r.Id),
+            // Critical first, then longest waiting.
+            "priority" => query.OrderBy(r => r.Priority == "Critical" ? 0 : r.Priority == "High" ? 1 : r.Priority == "Medium" ? 2 : 3).ThenBy(r => r.Id),
+            _ => query.OrderByDescending(r => r.Id),
+        };
+        var items = await query.Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(r => new EmergencyRequestResponse
+            {
+                Id = r.Id, CrisisReportId = r.CrisisReportId, CrisisReportTitle = r.CrisisReport.Title, RequestType = r.RequestType,
+                Description = r.Description, QuantityRequested = r.QuantityRequested, UnitOfMeasure = r.UnitOfMeasure,
+                GNDivisionId = r.GNDivisionId, LocationDescription = r.LocationDescription, Latitude = r.Latitude, Longitude = r.Longitude,
+                Priority = r.Priority, Status = r.Status, RequestedAt = r.RequestedAt, IsEscalated = r.IsEscalated,
+                EscalationReason = r.EscalationReason, MergedIntoRequestId = r.MergedIntoRequestId,
+            })
+            .ToListAsync(ct);
+        return Ok(new { items, total, page, pageSize, totalPages = (int)Math.Ceiling(total / (double)pageSize) });
+    }
+
     [HttpGet("mine")]
     public async Task<ActionResult<IEnumerable<EmergencyRequestResponse>>> GetMine()
         => Ok(await ListRequests(crisisReportId: null, ownerOnly: true));
@@ -68,7 +119,10 @@ public class EmergencyRequestsController : ControllerBase
                 Longitude = r.Longitude,
                 Priority = r.Priority,
                 Status = r.Status,
-                RequestedAt = r.RequestedAt
+                RequestedAt = r.RequestedAt,
+                IsEscalated = r.IsEscalated,
+                EscalationReason = r.EscalationReason,
+                MergedIntoRequestId = r.MergedIntoRequestId
             })
             .ToListAsync();
 
@@ -99,7 +153,10 @@ public class EmergencyRequestsController : ControllerBase
                 Longitude = r.Longitude,
                 Priority = r.Priority,
                 Status = r.Status,
-                RequestedAt = r.RequestedAt
+                RequestedAt = r.RequestedAt,
+                IsEscalated = r.IsEscalated,
+                EscalationReason = r.EscalationReason,
+                MergedIntoRequestId = r.MergedIntoRequestId
             })
             .FirstOrDefaultAsync();
 
@@ -337,7 +394,10 @@ public class EmergencyRequestsController : ControllerBase
             Longitude = request.Longitude,
             Priority = request.Priority,
             Status = request.Status,
-            RequestedAt = request.RequestedAt
+            RequestedAt = request.RequestedAt,
+            IsEscalated = request.IsEscalated,
+            EscalationReason = request.EscalationReason,
+            MergedIntoRequestId = request.MergedIntoRequestId
         };
     }
 }
@@ -350,7 +410,7 @@ public class SaveEmergencyRequestRequest
 
     [Required]
     [StringLength(30)]
-    [RegularExpression("^(Food|Water|Medicine|Shelter|Rescue)$")]
+    [RegularExpression("^(Food|Water|Medicine|Shelter|Rescue|Transport|Accessibility)$")]
     public string RequestType { get; set; } = string.Empty;
 
     [Required]
@@ -398,4 +458,7 @@ public class EmergencyRequestResponse
     public string Priority { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public DateTime RequestedAt { get; set; }
+    public bool IsEscalated { get; set; }
+    public string? EscalationReason { get; set; }
+    public int? MergedIntoRequestId { get; set; }
 }

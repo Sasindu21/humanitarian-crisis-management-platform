@@ -18,7 +18,12 @@ public sealed class OperationsSummaryController(ApplicationDbContext db, TimePro
         var requests = await db.EmergencyRequests.AsNoTracking()
             .Where(row => row.Status == "Pending" || row.Status == "Approved" || row.Status == "InProgress")
             .GroupBy(_ => 1)
-            .Select(group => new { Open = group.Count(), Critical = group.Count(row => row.Priority == "Critical") })
+            .Select(group => new
+            {
+                Open = group.Count(),
+                Critical = group.Count(row => row.Priority == "Critical"),
+                Escalated = group.Count(row => row.IsEscalated),
+            })
             .SingleOrDefaultAsync(cancellationToken);
 
         // Response targets per priority; open requests older than their target are overdue.
@@ -53,6 +58,7 @@ public sealed class OperationsSummaryController(ApplicationDbContext db, TimePro
         {
             openRequests = requests?.Open ?? 0,
             criticalOpenRequests = requests?.Critical ?? 0,
+            escalatedRequests = requests?.Escalated ?? 0,
             overdueRequests = overdue,
             averageFirstResponseHours = averageResponseHours,
             shelterCapacity = shelters?.Capacity ?? 0,

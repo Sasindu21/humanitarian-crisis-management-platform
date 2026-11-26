@@ -56,7 +56,7 @@ public sealed class OrganizationsController(ApplicationDbContext db) : Controlle
 
     [HttpPost("{id:int}/donations")]
     [Authorize(Roles = OperationsAccess.PartnerContributions)]
-    public async Task<IActionResult> RecordDonation(int id, DonationInput input, CancellationToken ct)
+    public async Task<IActionResult> RecordDonation(int id, PartnerDonationInput input, CancellationToken ct)
     {
         if (!await db.ReliefOrganizations.AnyAsync(row => row.Id == id, ct)) return NotFound();
         if (input.EmergencyRequestId is int requestId &&
@@ -110,7 +110,7 @@ public sealed class OrganizationsController(ApplicationDbContext db) : Controlle
     public sealed record OrganizationInput([Required, StringLength(150)] string Name,
         [Required, StringLength(150)] string District, [StringLength(300)] string? PublicWebsite);
 
-    public sealed record DonationInput([Required, StringLength(150)] string DonorName,
+    public sealed record PartnerDonationInput([Required, StringLength(150)] string DonorName,
         [StringLength(150)] string? Campaign,
         [Required, RegularExpression("^(Monetary|Material)$")] string Kind,
         [Required, StringLength(200)] string Description,

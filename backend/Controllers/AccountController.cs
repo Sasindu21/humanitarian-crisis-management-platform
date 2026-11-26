@@ -24,7 +24,7 @@ public sealed class AccountController(UserManager<ApplicationUser> users) : Cont
 
     [HttpPut("profile")]
     [EndpointSummary("Update profile, preferred language and email/SMS opt-in")]
-    public async Task<IActionResult> Update(ProfileInput input)
+    public async Task<IActionResult> Update(AccountProfileInput input)
     {
         var user = await users.FindByIdAsync(User.ActorId());
         if (user is null) return Unauthorized();
@@ -65,7 +65,7 @@ public sealed class AccountController(UserManager<ApplicationUser> users) : Cont
         user.AccessibilityNeeds,
     };
 
-    public sealed record ProfileInput(
+    public sealed record AccountProfileInput(
         [Required, StringLength(150, MinimumLength = 2)] string FullName,
         [Required, RegularExpression("^(en|si|ta)$")] string PreferredLanguage,
         [StringLength(16)] string? PhoneNumber,

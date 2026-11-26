@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings><UserSecretsId>43b66218-32d7-4639-a254-288353c9b78f</UserSecretsId>
   </PropertyGroup>
 
-  <ItemGroup><PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" /><PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.13" />
+  <ItemGroup><PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" /><PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" /><PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.13" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.13" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13">
       <PrivateAssets>all</PrivateAssets>

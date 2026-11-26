@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace HumanitarianCrisis.Api.Models;
 
 /// <summary>
-/// Ledger of external notification deliveries (email, SMS). The unique (EventKey, Channel)
+/// Ledger of external notification deliveries (email, SMS, browser push). The unique (EventKey, Channel)
 /// pair makes channel delivery idempotent when an outbox event is processed more than once.
 /// Message bodies and contact details are not stored.
 /// </summary>
@@ -14,7 +14,7 @@ public class CommunicationDelivery
     [Required, StringLength(120)]
     public string EventKey { get; set; } = string.Empty;
 
-    [Required, RegularExpression("^(Email|Sms)$")]
+    [Required, RegularExpression("^(Email|Sms|Push)$")]
     [StringLength(10)]
     public string Channel { get; set; } = string.Empty;
 

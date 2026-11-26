@@ -64,6 +64,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 builder.Services.AddScoped<HumanitarianCrisis.Api.Services.SmtpEmailSender>();
 builder.Services.AddScoped<IEmailSender>(services => services.GetRequiredService<SmtpEmailSender>());
 builder.Services.AddSingleton(TimeProvider.System);
+// Lets the request-history recorder attribute timeline entries to the signed-in actor.
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<PasswordResetQueue>();
 builder.Services.AddHostedService<PasswordResetEmailWorker>();
 builder.Services.AddOptions<PasswordResetOptions>()
@@ -71,7 +73,15 @@ builder.Services.AddOptions<PasswordResetOptions>()
     .Validate(options => PasswordResetOptions.IsValidOrigin(options.FrontendOrigin, builder.Environment.IsDevelopment()),
         "PasswordReset:FrontendOrigin must be an HTTPS origin; HTTP loopback is allowed only in Development.")
     .ValidateOnStart();
-builder.Services.AddDataProtection().SetApplicationName("HUMANAID");
+if (builder.Environment.IsProduction() && ProductionReadiness.Check(builder.Configuration) is { Count: > 0 } productionProblems)
+    throw new InvalidOperationException(
+        "The Production configuration is not safe to run:" + Environment.NewLine + " - "
+        + string.Join(Environment.NewLine + " - ", productionProblems));
+
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("HUMANAID");
+// Persist keys outside the app folder in production so reset tokens survive restarts and redeployments.
+if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(30));
 
 builder.Services.AddRateLimiter(options =>
@@ -121,6 +131,18 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("geocoding", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirstValue("sub") ?? context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    options.AddPolicy("push-subscriptions", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue("sub") ?? context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
+    options.AddPolicy("evidence-upload", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue("sub") ?? context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
+    options.AddPolicy("assistant", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue("sub") ?? context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
+    options.AddPolicy("push-test", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue("sub") ?? context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 3, Window = TimeSpan.FromMinutes(10), QueueLimit = 0 }));
     options.AddPolicy("auth-register", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
         {
@@ -142,7 +164,10 @@ builder.Services.AddCors(options => options.AddPolicy("Frontend", policy => poli
     .WithExposedHeaders("Retry-After")));
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
-builder.Services.AddScoped<IOperationsAnalyticsService, OperationsAnalyticsService>();
+// Decorator: short-lived cache with gated misses so concurrent dashboards share one computation.
+builder.Services.AddOptions<AnalyticsCacheOptions>().Bind(builder.Configuration.GetSection(AnalyticsCacheOptions.Section));
+builder.Services.AddScoped<OperationsAnalyticsService>();
+builder.Services.AddScoped<IOperationsAnalyticsService, CachedOperationsAnalyticsService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient("official-weather", client =>
 {
@@ -245,6 +270,17 @@ builder.Services.AddHttpClient(SmsSenderFactory.HttpClientName, (services, clien
 builder.Services.AddSingleton<ISmsSender>(SmsSenderFactory.Create);
 builder.Services.AddScoped<INotificationChannel, EmailNotificationChannel>();
 builder.Services.AddScoped<INotificationChannel, SmsNotificationChannel>();
+// Browser push (Web Push + VAPID). Disabled until Push:Subject, Push:PublicKey and Push:PrivateKey are set.
+builder.Services.AddOptions<PushOptions>().Bind(builder.Configuration.GetSection(PushOptions.Section))
+    .Validate(push => string.IsNullOrEmpty(push.PrivateKey) || push.IsConfigured,
+        "Push is partially configured: Push:Subject must be mailto: or https, and the VAPID keys must be a P-256 pair in base64url.")
+    .ValidateOnStart();
+builder.Services.AddHttpClient(VapidWebPushSender.HttpClientName, (services, client) =>
+    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(
+        services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PushOptions>>().Value.TimeoutSeconds, 2, 30)))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+builder.Services.AddSingleton<IWebPushSender, VapidWebPushSender>();
+builder.Services.AddScoped<INotificationChannel, PushNotificationChannel>();
 builder.Services.AddScoped<IOutboxEventSubscriber, ExternalChannelSubscriber>();
 
 // Geocoding through OpenStreetMap Nominatim with caching (memory cache registered above), throttling and timeouts.
@@ -256,6 +292,16 @@ builder.Services.AddHttpClient(GeocodingOptions.HttpClientName, (services, clien
     client.DefaultRequestHeaders.UserAgent.ParseAdd(geocoding.UserAgent);
 });
 builder.Services.AddSingleton<IGeocodingService, NominatimGeocodingService>();
+// Road distance and travel time via an OSRM routing server, with a straight-line fallback.
+builder.Services.AddOptions<RoutingOptions>().Bind(builder.Configuration.GetSection(RoutingOptions.Section));
+builder.Services.AddHttpClient(RoutingOptions.HttpClientName, (services, client) =>
+{
+    var routing = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<RoutingOptions>>().Value;
+    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(routing.TimeoutSeconds, 2, 20));
+    client.DefaultRequestHeaders.UserAgent.ParseAdd(routing.UserAgent);
+    client.MaxResponseContentBufferSize = 1_048_576;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+builder.Services.AddSingleton<IRoutingService, OsrmRoutingService>();
 builder.Services.AddScoped<AdministrativeReferenceImporter>();
 builder.Services.AddScoped<OutboxProcessor>();
 builder.Services.AddHostedService<OutboxDispatcher>();
@@ -430,6 +476,9 @@ app.Use(async (context, next) =>
             + "https://tile.openstreetmap.org https://*.tile.openstreetmap.org; "
             + "font-src 'self' data:; connect-src 'self' https://was.meteo.gov.lk";
     }
+    // Browsers must always fetch the newest service worker so fixes reach installed clients.
+    if (context.Request.Path.Equals("/sw.js", StringComparison.Ordinal))
+        context.Response.Headers.CacheControl = "no-cache";
     if (context.Request.Path.StartsWithSegments("/reset-password")
         || context.Request.Path.Equals("/api/auth/forgot-password", StringComparison.OrdinalIgnoreCase)
         || context.Request.Path.Equals("/api/auth/reset-password", StringComparison.OrdinalIgnoreCase))

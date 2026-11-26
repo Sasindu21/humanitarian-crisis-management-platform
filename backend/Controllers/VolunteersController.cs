@@ -290,6 +290,9 @@ public sealed class VolunteersController(ApplicationDbContext db) : ControllerBa
             ActorId = User.ActorId(),
             OccurredAt = now
         });
+        // The volunteer is told through the same outbox channels (in-app, email, SMS, push).
+        CaseNotices.AddForUser(db, profile.UserId, request.Id, "You have a new volunteer assignment. Open Volunteers to accept or decline it.",
+            $"volunteer-assigned:{assignment.Id}");
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return CreatedAtAction(nameof(Assignment), new { id = assignment.Id }, new { assignment.Id, assignment.Status });
