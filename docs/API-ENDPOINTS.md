@@ -100,7 +100,7 @@
 
 | Method | Path | Summary |
 |---|---|---|
-| DELETE | `/api/emergency-requests/{id}` | DELETE /api/emergency-requests/{id} |
+| DELETE | `/api/emergency-requests/{id}` | Delete a pending, unassessed request that has no case history; any request with a timeline entry returns 409 and must be cancelled instead |
 | DELETE | `/api/emergency-requests/{id}/escalation` | Clear an escalation once the urgent issue is handled |
 | GET | `/api/emergency-requests` | GET /api/emergency-requests |
 | GET | `/api/emergency-requests/mine` | GET /api/emergency-requests/mine |
@@ -115,6 +115,7 @@
 | POST | `/api/emergency-requests/{id}/evidence` | Attach a photo (JPEG, PNG, WebP) or PDF of up to 5 MB as supporting evidence |
 | POST | `/api/emergency-requests/{id}/merge` | Combine this duplicate request into a matching request; the duplicate is kept and cancelled |
 | POST | `/api/emergency-requests/{id}/reopen` | Reopen a fulfilled or cancelled request with a recorded reason (merged duplicates stay closed) |
+| POST | `/api/emergency-requests/{id}/cancel` | Cancel an open request with a recorded reason (case roles only; refused while allocations, shelter placements or volunteer tasks are active). The request and its timeline are kept and it can be reopened |
 | POST | `/api/emergency-requests/{requestId}/feedback` | Submit feedback once a request has been fulfilled (requester only, once) |
 | PUT | `/api/emergency-requests/{id}` | PUT /api/emergency-requests/{id} |
 

@@ -3,6 +3,27 @@
 The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
 coding agent can continue without repeating work.
 
+## 26 November 2026: final functional verification (Claude Code)
+
+- **Base:** PR #15 merged (main `c1e43ae`, 96 commits).
+- **Backups:**
+  - `D:\HUMANAID-Backups\SQL\Final-Verification-20261126\HumanitarianCrisisDB-before-final-verification-20261126.bak` (CHECKSUM, VERIFYONLY passed, SHA-256 alongside).
+  - `D:\HUMANAID-Backups\Final-Verification-20261126\Git\HUMANAID-before-final-verification-c1e43ae.bundle`.
+- **Fixed:**
+  - expired-availability label on Volunteers;
+  - request DELETE 500 changed to 409;
+  - new staff `cancel` action, so a crisis with abandoned requests can close.
+
+  Details are in `FINAL-TEST-REPORT.md`.
+- **E2E:** extended by 61 checks. Run `_20` passed 234/234; xUnit 206/206; frontend 47/47.
+- **Live site:** restarted on the new build. `HumanitarianCrisisDB` counts and the password-hash checksum are unchanged; no schema change.
+- **Note:** a new database has no location data until an administrator runs both location imports.
+- **Still open:**
+  - dropping `HUMANAID_E2E_20261126_17`–`_20` (needs owner approval);
+  - province/district Sinhala/Tamil names (needs an official source);
+  - SMTP/Twilio credentials;
+  - native-speaker review.
+
 ## 26 November 2026: final repository and database cleanup (Claude Code, PR #15)
 
 - **Branches.** Every temporary branch was confirmed merged (`git cherry` shows no unique patches) before it was deleted. `feature/humanaid-ui-ux-redesign` was deleted locally and on GitHub after PR #14 merged. Permanent branches: `main`, `feature/frontend`, `feature/backend`, `feature/database`, `feature/ai-testing`.
