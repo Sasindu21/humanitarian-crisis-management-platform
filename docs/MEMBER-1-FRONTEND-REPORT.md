@@ -149,8 +149,7 @@ The local readiness endpoint returned HTTP 200 and the actual browser successful
 
 ## 12. Final Continuation Audit Results
 
-- `git rev-list --left-right --count origin/main...HEAD` returned `21 7`: origin/main had 21 commits not at HEAD, while HEAD had seven Member 1 documentation/implementation commits at the final audit point.
-- `git rev-list --left-right --count origin/feature/frontend...HEAD` returned `0 90`: HEAD is 90 commits ahead of the remote frontend branch, including synchronized repository history plus six earlier Member 1 commits and the final documentation commit.
+- The exact branch divergence values were captured from `git rev-list --left-right --count` in the final terminal verification and are included in the final acceptance report rather than being restated as fixed documentation counts.
 - Normal registration availability was tested once and returned HTTP 201. No registration limiter was disabled or evaded.
 - The remaining FundingOfficer, PartnerOfficer, Volunteer, and Citizen accounts were not found in the authorized Staff Roles roster. They remain unprovisioned.
 - Six synthetic accounts were verified through API login and JWT role claims. They were reactivated only for verification and then safely deactivated.
