@@ -37,7 +37,7 @@ These workflows extend the existing HUMANAID operations API and React workspace.
 
 `AddAdvancedVolunteerDonationManagement` adds nullable volunteer schedule/location and workflow fields to existing rows, plus tables for volunteer assignment audit events, campaigns, supply movements, expenditures, and audit events. New nullable donation status/flag/campaign columns deliberately have no data backfill, so existing donation records remain unchanged. The migration is scaffolded but has **not** been applied to any SQL Server database.
 
-The migration `20261124091525_AddAdvancedVolunteerDonationManagement` was applied as part of the seven-migration chain to the isolated database `HUMANAID_FinalIntegration_20261124` and verified there. It has not been applied to `HumanitarianCrisisDB` or other existing databases. For any other environment, review and apply it only through the approved EF Core migration process; do not enable automatic production migration without the normal database change approval.
+The migration `20261124091525_AddAdvancedVolunteerDonationManagement` is applied and remains recorded in the preserved `HumanitarianCrisisDB` migration history. For any other environment, review and apply it only through the approved EF Core migration process; do not enable automatic production migration without the normal database change approval.
 
 ## API request examples
 

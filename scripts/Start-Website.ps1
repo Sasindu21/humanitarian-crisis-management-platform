@@ -1,14 +1,26 @@
 param(
     [string]$SqlServer = '',
-    [string]$Database = 'HUMANAID_FinalIntegration_20261124',
+    [string]$Database = 'HumanitarianCrisisDB',
     [string]$GrantAdminEmail = ''
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
-if ($Database -ne 'HUMANAID_FinalIntegration_20261124') {
-    throw 'This integration launcher is restricted to the verified isolated database HUMANAID_FinalIntegration_20261124.'
+if ($Database -ne 'HumanitarianCrisisDB') {
+    throw 'This launcher is restricted to the verified HUMANAID database HumanitarianCrisisDB.'
 }
+
+# The previous native 0xC00000FD failure occurred during system-wide virtual-memory exhaustion
+# (SQL error 701, DWM/NVIDIA failures and Windows low-memory warnings). Refuse to add another
+# process when the workstation is already critically constrained; this is not a substitute for
+# capacity planning or a correctly sized page file on the host.
+$operatingSystem = Get-CimInstance Win32_OperatingSystem
+$freePhysicalMb = [math]::Floor($operatingSystem.FreePhysicalMemory / 1024)
+$freeVirtualMb = [math]::Floor($operatingSystem.FreeVirtualMemory / 1024)
+if ($freePhysicalMb -lt 512 -or $freeVirtualMb -lt 1024) {
+    throw "Insufficient free memory to start HUMANAID safely (physical: ${freePhysicalMb} MB; virtual: ${freeVirtualMb} MB). Close memory-heavy applications or correct the page-file configuration, then retry."
+}
+Write-Host "Memory preflight: ${freePhysicalMb} MB physical and ${freeVirtualMb} MB virtual available."
 
 if ([string]::IsNullOrWhiteSpace($SqlServer)) {
     $express = Get-Service -Name 'MSSQL$SQLEXPRESS' -ErrorAction SilentlyContinue
@@ -24,12 +36,12 @@ if ([string]::IsNullOrWhiteSpace($SqlServer)) {
 
 $sqlcmd = Get-Command sqlcmd -ErrorAction SilentlyContinue
 if (-not $sqlcmd) {
-    throw 'sqlcmd is required to verify the isolated SQL Server database before startup.'
+    throw 'sqlcmd is required to verify the SQL Server database before startup.'
 }
 $databaseState = & $sqlcmd.Source -S $SqlServer -E -d master -h -1 -W -b `
     -Q "SET NOCOUNT ON; SELECT CASE WHEN DB_ID(N'$Database') IS NULL THEN 'MISSING' ELSE 'READY' END"
 if ($LASTEXITCODE -ne 0 -or (($databaseState -join '').Trim() -ne 'READY')) {
-    throw "The isolated database $Database is not available on SQL Server '$SqlServer'. It will not be created or replaced by this launcher."
+    throw "The database $Database is not available on SQL Server '$SqlServer'. It will not be created or replaced by this launcher."
 }
 
 $settingsDirectory = Join-Path $env:LOCALAPPDATA 'HUMANAID'
@@ -49,6 +61,7 @@ $env:ConnectionStrings__DefaultConnection = "Server=$SqlServer;Database=$Databas
 $env:Operations__MigrateOnStartup = 'true'
 $env:Operations__GrantAdminEmail = $GrantAdminEmail
 $env:DemoMode = 'false'
+Set-Item -Path 'Env:Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command' -Value 'Warning'
 $env:PasswordReset__FrontendOrigin = ''
 $env:Email__Smtp__Host = ''
 $env:Email__Smtp__Username = ''

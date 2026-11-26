@@ -5,24 +5,25 @@ import './OperationsTheme.css'
 import { authenticatedFetch } from './authApi.js'
 import { formatSqlDate } from './sqlDate.js'
 import { getWorkspaceAccess } from './workspaceAccess.js'
-import RequestsPage from './RequestsPage.jsx'
-import InventoryPage from './InventoryPage.jsx'
 import AnnouncementsPanel from './AnnouncementsPanel.jsx'
-import ProfilePage from './ProfilePage.jsx'
-import AlertsPage from './AlertsPage.jsx'
-import AiReviewPage from './AiReviewPage.jsx'
 import OperationsDashboard from './OperationsDashboard.jsx'
-import SheltersPage from './SheltersPage.jsx'
-import VolunteersPage from './VolunteersPage.jsx'
-import OrganizationsPage from './OrganizationsPage.jsx'
-import TriagePage from './TriagePage.jsx'
-import AllocationsPage from './AllocationsPage.jsx'
 import NotificationsPanel from './NotificationsPanel.jsx'
-import StaffRolesPage from './StaffRolesPage.jsx'
 import { LANGUAGES, t, useI18n } from './i18n.js'
 
 const API_URL = '/api/crisis-reports'
+// Each workspace page loads on first use so the initial download stays small.
 const LocationPage = lazy(() => import('./LocationPage.jsx'))
+const RequestsPage = lazy(() => import('./RequestsPage.jsx'))
+const InventoryPage = lazy(() => import('./InventoryPage.jsx'))
+const ProfilePage = lazy(() => import('./ProfilePage.jsx'))
+const AlertsPage = lazy(() => import('./AlertsPage.jsx'))
+const AiReviewPage = lazy(() => import('./AiReviewPage.jsx'))
+const SheltersPage = lazy(() => import('./SheltersPage.jsx'))
+const VolunteersPage = lazy(() => import('./VolunteersPage.jsx'))
+const OrganizationsPage = lazy(() => import('./OrganizationsPage.jsx'))
+const TriagePage = lazy(() => import('./TriagePage.jsx'))
+const AllocationsPage = lazy(() => import('./AllocationsPage.jsx'))
+const StaffRolesPage = lazy(() => import('./StaffRolesPage.jsx'))
 
 const pages = {
   dashboard: { title: 'Dashboard', icon: '▦' },
@@ -521,22 +522,27 @@ function App({ user, onLogout }) {
             </section>
           )}
 
-          {page === 'requests' && <RequestsPage crisisReports={apiError ? [] : reports} canCoordinate={canCoordinate} />}
+          <Suspense fallback={<p className="state-message" role="status">{t('Loading…')}</p>}>
+          {page === 'requests' && <RequestsPage crisisReports={apiError ? [] : reports} canCoordinate={canCoordinate} canManageCases={access.cases} />}
           {page === 'inventory' && access.logistics && <InventoryPage canEdit={access.logistics} />}
+          </Suspense>
           {(page === 'map' || page === 'directory') && (
             <Suspense fallback={<p role="status">{t('Loading location data…')}</p>}>
               <LocationPage key={page} mapOnly={page === 'map'} role={role} />
             </Suspense>
           )}
+          <Suspense fallback={<p className="state-message" role="status">{t('Loading…')}</p>}>
           {page === 'alerts' && <div className="module-stack"><AnnouncementsPanel canPublish={access.cases} /><AlertsPage /><NotificationsPanel /></div>}
           {page === 'profile' && <ProfilePage />}
           {page === 'ai' && canCoordinate && showDemo && <AiReviewPage />}
           {page === 'triage' && canCoordinate && <TriagePage />}
           {page === 'allocations' && access.logistics && <AllocationsPage />}
           {page === 'roles' && access.admin && <StaffRolesPage />}
-          {page === 'shelters' && <SheltersPage canCoordinate={access.shelters} />}
+          {page === 'shelters' && <SheltersPage canCoordinate={access.shelters} canSeeSupplies={access.supplies} canRequestSupplies={access.supplyRequests}
+            canPledgeSupplies={access.partners || access.logistics} />}
           {page === 'volunteers' && <VolunteersPage canCoordinate={access.volunteers} />}
           {page === 'organizations' && <OrganizationsPage access={access} />}
+          </Suspense>
 
           {page === 'form' && (
             <section className="panel form-panel">
@@ -544,8 +550,8 @@ function App({ user, onLogout }) {
                 <div>
                   <h2>
                     {editingId !== null
-                      ? `Update Report #${editingId}`
-                      : 'New Incident Report'}
+                      ? t('Update Report #{id}', { id: editingId })
+                      : t('New Incident Report')}
                   </h2>
                   <p>
                     {t('Provide accurate information to help coordinate humanitarian response activities.')}

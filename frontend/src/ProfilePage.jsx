@@ -1,6 +1,7 @@
 import { MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import { t } from './i18n.js'
+import PushNotificationsPanel from './PushNotificationsPanel.jsx'
 
 const LANGUAGES = { en: 'English', si: 'සිංහල', ta: 'தமிழ்' }
 
@@ -56,9 +57,11 @@ export default function ProfilePage() {
             <label><input type="checkbox" name="smsNotifications" defaultChecked={data.smsNotifications} />{' '}{t('SMS')}</label>
           </fieldset>
           <p className="operations-detail">{t('In-app notifications are always available. Email and SMS are sent only when the platform administrator has configured a provider.')}</p>
+          <p className="operations-detail">{t('Browser push notifications are turned on separately for each device below.')}</p>
           <button className="primary-button" disabled={mutation.busy}>{t('Save profile')}</button>
         </form>
       )}
+      {data && <PushNotificationsPanel />}
     </RecordsPanel>
   )
 }

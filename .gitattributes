@@ -1,2 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Generated frontend bundle: Vite writes LF; keep LF on checkout so a rebuild with identical
+# output never shows as modified on Windows (core.autocrlf=true would otherwise expect CRLF).
+backend/wwwroot/** text=auto eol=lf
+# Static files copied verbatim into backend/wwwroot by the launcher; keep them LF so the copies match.
+frontend/public/** text=auto eol=lf

@@ -75,6 +75,13 @@ public sealed class AdvancedVolunteerDonationTests
         Assert.Equal(HttpStatusCode.Created, create.StatusCode);
         using var createJson = JsonDocument.Parse(await create.Content.ReadAsStringAsync());
         var assignmentId = createJson.RootElement.GetProperty("id").GetInt32();
+        await using (var noticeScope = app.Services.CreateAsyncScope())
+        {
+            // The volunteer is told about the assignment through the notification outbox, exactly once.
+            var notices = await noticeScope.ServiceProvider.GetRequiredService<HumanitarianCrisis.Api.Data.ApplicationDbContext>()
+                .OutboxEvents.Where(row => row.EventKey == $"volunteer-assigned:{assignmentId}").ToListAsync();
+            Assert.Contains("new volunteer assignment", Assert.Single(notices).PayloadJson);
+        }
 
         using var overlap = await client.PostAsJsonAsync($"/api/volunteers/{profileId}/assignments", assignmentBody);
         Assert.Equal(HttpStatusCode.Conflict, overlap.StatusCode);

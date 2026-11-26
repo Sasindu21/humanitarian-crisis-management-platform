@@ -4,8 +4,10 @@ import { formatSqlDate } from './sqlDate.js'
 import LocationCapture from './LocationCapture.jsx'
 import './RequestsPage.css'
 import { t } from './i18n.js'
+import CaseDetails from './CaseDetails.jsx'
 
-const types = ['Food', 'Water', 'Medicine', 'Shelter', 'Rescue']
+const types = ['Food', 'Water', 'Medicine', 'Shelter', 'Rescue', 'Transport', 'Accessibility']
+const PAGE_SIZE = 25
 const priorities = ['Low', 'Medium', 'High', 'Critical']
 const blankRequest = {
   crisisReportId: '', requestType: 'Food', description: '',
@@ -65,7 +67,7 @@ async function readError(response) {
   return body?.message || body?.title || t('Request failed (HTTP {status}).', { status: response.status })
 }
 
-export default function RequestsPage({ crisisReports = [], canCoordinate = true }) {
+export default function RequestsPage({ crisisReports = [], canCoordinate = true, canManageCases = false }) {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [listError, setListError] = useState('')
@@ -77,19 +79,37 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('All')
+  const [type, setType] = useState('All')
+  const [sort, setSort] = useState('newest')
+  const [page, setPage] = useState(1)
+  const [paging, setPaging] = useState({ total: 0, totalPages: 1 })
+  const [query, setQuery] = useState('')
+
+  // Debounce typing so the server is queried once the user pauses.
+  useEffect(() => {
+    const timer = setTimeout(() => { setQuery(search.trim()); setPage(1) }, 350)
+    return () => clearTimeout(timer)
+  }, [search])
 
   useEffect(() => {
     const controller = new AbortController()
     async function load() {
       try {
-        const endpoint = canCoordinate ? '/api/emergency-requests' : '/api/emergency-requests/mine'
+        // Staff lists are paged, filtered and sorted on the server; a citizen's own list is small.
+        const params = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE), sort })
+        if (status !== 'All') params.set('status', status)
+        if (type !== 'All') params.set('type', type)
+        if (query) params.set('search', query)
+        const endpoint = canCoordinate ? `/api/emergency-requests/search?${params}` : '/api/emergency-requests/mine'
         const response = await authenticatedFetch(endpoint, { signal: controller.signal })
         if (response.status === 404 && !canCoordinate) throw new Error('Your request history is unavailable.')
         if (!response.ok) throw new Error(await readError(response))
         const body = await response.json()
-        if (!Array.isArray(body)) throw new Error('Unexpected request-list response.')
+        const items = canCoordinate ? body?.items : body
+        if (!Array.isArray(items)) throw new Error('Unexpected request-list response.')
         if (!controller.signal.aborted) {
-          setRequests(body)
+          setRequests(items)
+          if (canCoordinate) setPaging({ total: body.total, totalPages: Math.max(1, body.totalPages) })
           setListError('')
         }
       } catch (cause) {
@@ -100,14 +120,14 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
     }
     void load()
     return () => controller.abort()
-  }, [reloadCount, canCoordinate])
+  }, [reloadCount, canCoordinate, page, status, type, sort, query])
 
-  const filtered = useMemo(() => requests.filter((request) => {
+  const filtered = useMemo(() => canCoordinate ? requests : requests.filter((request) => {
     const text = [request.requestType, request.description, request.priority,
       request.crisisReportId, request.status].join(' ').toLowerCase()
     return text.includes(search.trim().toLowerCase()) &&
       (status === 'All' || request.status === status)
-  }), [requests, search, status])
+  }), [requests, search, status, canCoordinate])
 
   function changeField(event) {
     const { name, value } = event.target
@@ -232,10 +252,20 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
       {!loading && listError && <div className="request-notice request-error" role="alert">{t(listError)}</div>}
       {!listError && <div className="request-filterbar">
         <input type="search" aria-label={t('Search requests')} placeholder={t('Search category, priority, description…')} value={search} onChange={(event) => setSearch(event.target.value)} />
-        <select aria-label={t('Filter by status')} value={status} onChange={(event) => setStatus(event.target.value)}>
+        <select aria-label={t('Filter by status')} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1) }}>
           {['All', 'Pending', 'Approved', 'InProgress', 'Fulfilled', 'Cancelled'].map((value) =>
             <option key={value} value={value}>{t(value === 'All' ? 'All statuses' : value)}</option>)}
         </select>
+        {canCoordinate && <>
+          <select aria-label={t('Filter by type')} value={type} onChange={(event) => { setType(event.target.value); setPage(1) }}>
+            {['All', ...types].map((value) => <option key={value} value={value}>{t(value === 'All' ? 'All types' : value)}</option>)}
+          </select>
+          <select aria-label={t('Sort requests')} value={sort} onChange={(event) => { setSort(event.target.value); setPage(1) }}>
+            <option value="newest">{t('Newest first')}</option>
+            <option value="oldest">{t('Oldest first')}</option>
+            <option value="priority">{t('Highest priority first')}</option>
+          </select>
+        </>}
       </div>}
 
       {loading ? <div className="state-message" role="status">{t('Loading assistance requests…')}</div> : !listError && (
@@ -246,7 +276,10 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
               <tr key={request.id}>
                 <td><strong className="report-title">{t('Request #{id}', { id: request.id })}</strong><div className="report-meta">{t('Crisis #{id}', { id: request.crisisReportId })}</div><p className="request-description">{request.description}</p>
                   {request.locationDescription && <p className="report-meta">📍 {request.locationDescription}</p>}
-                  {!canCoordinate && request.status === 'Fulfilled' && <FeedbackForm requestId={request.id} />}</td>
+                  {request.isEscalated && <p><span className="pill critical">{t('Escalated')}</span> {request.escalationReason}</p>}
+                  {request.mergedIntoRequestId && <p className="report-meta">{t('Combined into request #{id}', { id: request.mergedIntoRequestId })}</p>}
+                  {!canCoordinate && request.status === 'Fulfilled' && <FeedbackForm requestId={request.id} />}
+                  <CaseDetails request={request} canManage={canManageCases} canUpload={!canCoordinate || canManageCases} onChanged={() => setReloadCount((count) => count + 1)} /></td>
                 <td>{t(request.requestType)}</td>
                 <td><span className={'pill ' + String(request.priority || 'Medium').toLowerCase()}>{t(request.priority)}</span></td>
                 <td>{Number(request.quantityRequested || 0).toLocaleString('en-LK')} {t(request.unitOfMeasure)}</td>
@@ -254,6 +287,13 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
                 <td>{formatSqlDate(request.requestedAt)}</td>
               </tr>)}</tbody>
           </table></div>
+      )}
+      {canCoordinate && !listError && paging.total > 0 && (
+        <nav className="pagination" aria-label={t('Request pages')}>
+          <button type="button" className="small-button" disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)}>{t('Previous')}</button>
+          <span role="status">{t('Page {page} of {pages} · {total} requests', { page, pages: paging.totalPages, total: paging.total })}</span>
+          <button type="button" className="small-button" disabled={page >= paging.totalPages || loading} onClick={() => setPage((value) => value + 1)}>{t('Next')}</button>
+        </nav>
       )}
     </section>
   )

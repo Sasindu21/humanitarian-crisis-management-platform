@@ -3,6 +3,7 @@ import App from './App.jsx'
 import './AuthGateway.css'
 
 import { clearSession, getStoredSession, saveSession } from './authApi.js'
+import { disablePushOnSignOut } from './pushClient.js'
 import { AUTH_LANGUAGES, getAuthText } from './authTranslations.js'
 import { useI18n } from './i18n.js'
 import { requestPasswordReset, resetPassword } from './passwordRecoveryApi.js'
@@ -81,7 +82,9 @@ export default function AuthGateway({ recoveryEntry }) {
     setSessionExpired(false)
   }
 
-  function logout() {
+  async function logout() {
+    // Stop this device receiving the previous person's notices before the session ends.
+    await disablePushOnSignOut()
     clearSession()
     setSession(null)
     setSessionExpired(false)

@@ -20,13 +20,19 @@ internal static class CaseNotices
     {
         if (request.RequesterUserId is not { Length: > 0 } userId)
             return;
+        AddForUser(db, userId, request.Id, message, eventKey);
+    }
 
+    /// <summary>A notice about a request for someone other than its requester (for example an assigned volunteer).</summary>
+    public static void AddForUser(ApplicationDbContext db, string userId, int requestId, string message, string? eventKey = null)
+    {
+        if (string.IsNullOrEmpty(userId)) return;
         db.OutboxEvents.Add(new OutboxEvent
         {
             EventKey = eventKey ?? $"case-notice:{Guid.NewGuid():N}",
             EventType = CaseNoticeEvent.EventType,
-            EmergencyRequestId = request.Id,
-            PayloadJson = JsonSerializer.Serialize(new CaseNoticeEvent(request.Id, userId, message)),
+            EmergencyRequestId = requestId,
+            PayloadJson = JsonSerializer.Serialize(new CaseNoticeEvent(requestId, userId, message)),
             OccurredAt = DateTimeOffset.UtcNow
         });
     }

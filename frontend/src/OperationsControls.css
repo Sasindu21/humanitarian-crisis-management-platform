@@ -132,3 +132,7 @@
 .announcement-emergency,.announcement-warning{border-left:4px solid #c0392b}
 .announcement-advisory{border-left:4px solid #d68910}
 .announcement-information{border-left:4px solid #2e86c1}
+
+/* Server-side paging controls */
+.pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: 16px 0 4px; }
+.pagination span { font-weight: 600; }

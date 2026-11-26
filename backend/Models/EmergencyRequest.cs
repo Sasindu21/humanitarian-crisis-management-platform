@@ -21,7 +21,7 @@ public class EmergencyRequest
     public CrisisReport CrisisReport { get; set; } = null!;
 
     // Emergency Request Type
-    // Food, Water, Medicine, Shelter, Rescue
+    // Food, Water, Medicine, Shelter, Rescue, Transport, Accessibility
     [Required]
     [StringLength(30)]
     public string RequestType { get; set; } = string.Empty;
@@ -68,4 +68,18 @@ public class EmergencyRequest
 
     [Range(79.4, 82.1)]
     public double? Longitude { get; set; }
+
+    /// <summary>Raised by case staff for urgent attention; cleared when the case is resolved.</summary>
+    public bool IsEscalated { get; set; }
+
+    public DateTimeOffset? EscalatedAt { get; set; }
+
+    [StringLength(500)]
+    public string? EscalationReason { get; set; }
+
+    /// <summary>
+    /// Set when case staff combine this request with a matching one. The request is kept (never
+    /// deleted) and cancelled so work continues on the surviving request.
+    /// </summary>
+    public int? MergedIntoRequestId { get; set; }
 }

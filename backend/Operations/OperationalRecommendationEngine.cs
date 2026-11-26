@@ -9,7 +9,9 @@ internal static class OperationalRecommendationEngine
             ["Water"] = ["water", "drinking", "ජල", "වතුර", "நீர்", "தண்ணீர்"],
             ["Medicine"] = ["medicine", "medical", "first aid", "ඖෂධ", "වෛද්‍ය", "மருந்து", "மருத்துவ"],
             ["Shelter"] = ["shelter", "tent", "housing", "නිවාස", "නවාතැන්", "தங்குமிடம்", "முகாம்"],
-            ["Rescue"] = ["rescue", "boat", "life jacket", "ගලවාගැනීම", "බෝට්ටු", "மீட்பு", "படகு"]
+            ["Rescue"] = ["rescue", "boat", "life jacket", "ගලවාගැනීම", "බෝට්ටු", "மீட்பு", "படகு"],
+            ["Transport"] = ["vehicle", "transport", "van", "bus", "tractor", "වාහන", "ප්‍රවාහන", "வாகன", "போக்குவரத்து"],
+            ["Accessibility"] = ["wheelchair", "accessible", "ramp", "mobility aid", "රෝද පුටු", "ආබාධ", "சக்கர நாற்காலி", "மாற்றுத்திறன்"]
         };
 
     private static readonly IReadOnlyDictionary<string, string[]> VolunteerTerms =
@@ -19,7 +21,9 @@ internal static class OperationalRecommendationEngine
             ["Water"] = ["water", "wash", "sanitation", "purification", "plumbing", "ජල", "ජලය", "நீர்", "தண்ணீர்", "சுகாதாரம்"],
             ["Medicine"] = ["medical", "doctor", "nurse", "first aid", "paramedic", "pharmacy", "වෛද්‍ය", "හෙද", "ප්‍රථමාධාර", "மருத்துவ", "செவிலியர்", "முதலுதவி"],
             ["Shelter"] = ["shelter", "construction", "logistics", "accessibility", "childcare", "නිවාස", "නවාතැන්", "தங்குமிடம்", "முகாம்"],
-            ["Rescue"] = ["rescue", "search", "boat", "lifeguard", "swimming", "ගලවාගැනීම", "බෝට්ටු", "மீட்பு", "படகு"]
+            ["Rescue"] = ["rescue", "search", "boat", "lifeguard", "swimming", "ගලවාගැනීම", "බෝට්ටු", "மீட்பு", "படகு"],
+            ["Transport"] = ["driver", "driving", "transport", "vehicle", "logistics", "රියදුරු", "ප්‍රවාහන", "ஓட்டுநர்", "போக்குவரத்து"],
+            ["Accessibility"] = ["accessibility", "disability", "care", "sign language", "nursing", "ආබාධ", "රැකවරණ", "மாற்றுத்திறன்", "பராமரிப்பு"]
         };
 
     private static readonly Requirement[] SuitabilityRequirements =

@@ -8,7 +8,7 @@ const queryPath = (path, values) => {
   return `${path}?${query}`
 }
 
-function DivisionFields({ row, parentName, parentId, parentLabel }) {
+function DivisionFields({ row, parentName, parentId, parentLabel, tamilOptional = false }) {
   return (
     <div className="operations-fields">
       <label>{parentLabel}
@@ -22,7 +22,8 @@ function DivisionFields({ row, parentName, parentId, parentLabel }) {
       <label>{t('Official division code')}<input name="code" required maxLength={20} defaultValue={row?.code} /></label>
       <label>{t('English name')}<input name="nameEnglish" required maxLength={150} defaultValue={row?.nameEnglish} /></label>
       <label lang="si">සිංහල නම<input lang="si" name="nameSinhala" required maxLength={150} defaultValue={row?.nameSinhala} /></label>
-      <label lang="ta">தமிழ் பெயர்<input lang="ta" name="nameTamil" required maxLength={150} defaultValue={row?.nameTamil} /></label>
+      <label lang="ta">தமிழ் பெயர்<input lang="ta" name="nameTamil" required={!tamilOptional} maxLength={150}
+        defaultValue={row?.nameTamil ?? ''} placeholder={tamilOptional ? t('Optional: only from an official Tamil source') : undefined} /></label>
       <label>{t('Official source URL')}<input name="officialSourceUrl" type="url" required maxLength={500}
         placeholder="https://...gov.lk/..." defaultValue={row?.officialSourceUrl} /></label>
     </div>
@@ -206,7 +207,7 @@ export default function AdministrativeDivisionDirectory({ role }) {
               onSubmit={(event) => submitDivision(event, 'gn')}>
               <h4>{t(editingGn ? 'Edit GN division' : 'Add source-cited GN division')}</h4>
               <DivisionFields row={{ ...editingGn, parentOptions: dsDivisions.data }}
-                parentName="dsDivisionId" parentId="dsDivisionId" parentLabel="DS Division" />
+                parentName="dsDivisionId" parentId="dsDivisionId" parentLabel="DS Division" tamilOptional />
               <button className="primary-button" disabled={mutation.busy}>
                 {t(editingGn ? 'Save changes for re-verification' : 'Submit GN division for verification')}
               </button>

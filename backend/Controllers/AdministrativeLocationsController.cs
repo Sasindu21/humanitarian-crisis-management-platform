@@ -279,7 +279,7 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
             Code = input.Code.Trim(),
             NameEnglish = input.NameEnglish.Trim(),
             NameSinhala = input.NameSinhala.Trim(),
-            NameTamil = input.NameTamil.Trim(),
+            NameTamil = string.IsNullOrWhiteSpace(input.NameTamil) ? null : input.NameTamil.Trim(),
             OfficialSourceUrl = input.OfficialSourceUrl.Trim()
         };
         db.GNDivisions.Add(division);
@@ -308,7 +308,7 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
         division.Code = input.Code.Trim();
         division.NameEnglish = input.NameEnglish.Trim();
         division.NameSinhala = input.NameSinhala.Trim();
-        division.NameTamil = input.NameTamil.Trim();
+        division.NameTamil = string.IsNullOrWhiteSpace(input.NameTamil) ? null : input.NameTamil.Trim();
         division.OfficialSourceUrl = input.OfficialSourceUrl.Trim();
         division.IsOfficiallyVerified = false;
         division.VerifiedBy = null;
@@ -412,7 +412,8 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
         [Required, StringLength(20)] public required string Code { get; init; }
         [Required, StringLength(150)] public required string NameEnglish { get; init; }
         [Required, StringLength(150)] public required string NameSinhala { get; init; }
-        [Required, StringLength(150)] public required string NameTamil { get; init; }
+        /// <summary>Optional: the Survey Department dataset has no Tamil GN names; enter one only from an official source.</summary>
+        [StringLength(150)] public string? NameTamil { get; init; }
         [Required, Url, StringLength(500)] public required string OfficialSourceUrl { get; init; }
     }
 
@@ -423,7 +424,8 @@ public sealed class AdministrativeLocationsController(ApplicationDbContext db) :
         [Required, StringLength(20)] public required string Code { get; init; }
         [Required, StringLength(150)] public required string NameEnglish { get; init; }
         [Required, StringLength(150)] public required string NameSinhala { get; init; }
-        [Required, StringLength(150)] public required string NameTamil { get; init; }
+        /// <summary>Optional: the Survey Department dataset has no Tamil GN names; enter one only from an official source.</summary>
+        [StringLength(150)] public string? NameTamil { get; init; }
         [Required, Url, StringLength(500)] public required string OfficialSourceUrl { get; init; }
     }
 }

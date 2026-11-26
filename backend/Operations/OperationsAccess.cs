@@ -70,6 +70,12 @@ public static class OperationsAccess
     /// <summary>Partner contribution records, readable by partner and funding staff.</summary>
     public const string PartnerContributions = "Admin,Coordinator,PartnerOfficer,FundingOfficer";
 
+    /// <summary>Raise requests for additional supplies (logistics shortages, shelter needs).</summary>
+    public const string SupplyRequesters = "Admin,Coordinator,LogisticsManager,ShelterAdministrator";
+
+    /// <summary>See and answer supply requests: requesters plus partner organisation officers.</summary>
+    public const string SupplyParticipants = "Admin,Coordinator,LogisticsManager,ShelterAdministrator,PartnerOfficer";
+
     public static bool InAnyRole(this ClaimsPrincipal user, string roles) =>
         roles.Split(',').Any(user.IsInRole);
 

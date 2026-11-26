@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { CaseSelect, MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
+import { SupplyRequestsPanel } from './CoordinationPanels.jsx'
 import SupportPage from './SupportPage.jsx'
 import { t } from './i18n.js'
 
 const eligible = (row) => row.requestType === 'Shelter' && ['Approved', 'InProgress'].includes(row.status)
 
-export default function SheltersPage({ canCoordinate }) {
+export default function SheltersPage({ canCoordinate, canSeeSupplies = false, canRequestSupplies = false, canPledgeSupplies = false }) {
   const shelters = useOperationsData('/api/shelters')
   const cases = useOperationsData(canCoordinate ? '/api/emergency-requests' : null)
   const [selectedId, setSelectedId] = useState(null)
@@ -106,6 +107,8 @@ export default function SheltersPage({ canCoordinate }) {
           </form>
         </RecordsPanel>
       )}
+      {canSeeSupplies && <SupplyRequestsPanel canRequest={canRequestSupplies} canPledge={canPledgeSupplies}
+        shelters={Array.isArray(shelters.data) ? shelters.data : []} />}
       <SupportPage page="shelters" showAvailability={Boolean(shelters.error)} />
     </div>
   )

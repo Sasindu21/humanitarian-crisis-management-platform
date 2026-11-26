@@ -6,14 +6,14 @@ import { getWorkspaceAccess, ROLE_PROFILES } from '../src/workspaceAccess.js'
 const expected = {
   Viewer: [],
   Volunteer: [],
-  Coordinator: ['staff', 'cases', 'caseReader', 'logistics', 'shelters', 'volunteers', 'funding', 'partners', 'partnerContributions'],
+  Coordinator: ['staff', 'cases', 'caseReader', 'logistics', 'shelters', 'volunteers', 'funding', 'partners', 'partnerContributions', 'supplies', 'supplyRequests'],
   CaseManager: ['staff', 'cases', 'caseReader'],
-  LogisticsManager: ['staff', 'caseReader', 'logistics'],
-  ShelterAdministrator: ['staff', 'caseReader', 'shelters'],
+  LogisticsManager: ['staff', 'caseReader', 'logistics', 'supplies', 'supplyRequests'],
+  ShelterAdministrator: ['staff', 'caseReader', 'shelters', 'supplies', 'supplyRequests'],
   VolunteerCoordinator: ['staff', 'caseReader', 'volunteers'],
   FundingOfficer: ['staff', 'funding', 'fundingAudit', 'partnerContributions'],
-  PartnerOfficer: ['staff', 'partners', 'partnerContributions'],
-  Admin: ['staff', 'cases', 'caseReader', 'logistics', 'shelters', 'volunteers', 'funding', 'fundingAudit', 'partners', 'partnerContributions', 'admin'],
+  PartnerOfficer: ['staff', 'partners', 'partnerContributions', 'supplies'],
+  Admin: ['staff', 'cases', 'caseReader', 'logistics', 'shelters', 'volunteers', 'funding', 'fundingAudit', 'partners', 'partnerContributions', 'supplies', 'supplyRequests', 'admin'],
 }
 
 test('each of the ten roles receives exactly its capabilities and dashboard', () => {

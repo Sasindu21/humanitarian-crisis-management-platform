@@ -193,7 +193,9 @@ public sealed class TriageController(
             Priority = assessment.Priority,
             Score = assessment.Score,
             Confidence = assessment.Confidence,
-            ReasonsJson = JsonSerializer.Serialize(assessment.Reasons),
+            // The classification note is advisory: it helps the reviewer spot a mis-categorised request.
+            ReasonsJson = JsonSerializer.Serialize(assessment.Reasons
+                .Append(RequestClassifier.Explain(request.RequestType, request.Description)).ToArray()),
             Method = assessment.Method,
             CreatedAt = DateTimeOffset.UtcNow,
             GeneratedBy = User.ActorId()
@@ -215,7 +217,7 @@ public sealed class TriageController(
     }
 
     [HttpPost("{id:int}/reviews")]
-    public async Task<IActionResult> Review(int id, ReviewInput input, CancellationToken cancellationToken)
+    public async Task<IActionResult> Review(int id, TriageReviewInput input, CancellationToken cancellationToken)
     {
         var note = input.Note?.Trim() ?? "";
         if ((input.Action is "Override" or "Reject") && note.Length == 0)
@@ -286,7 +288,7 @@ public sealed class TriageController(
             .Select(review => new { review.Action, review.Priority, review.Note, review.ActorId, review.ReviewedAt })
     };
 
-    public sealed record ReviewInput(
+    public sealed record TriageReviewInput(
         [Required, RegularExpression("^(Approve|Override|Reject|Defer)$")] string Action,
         [RegularExpression("^(Low|Medium|High|Critical)$")] string? Priority,
         [StringLength(500)] string? Note);

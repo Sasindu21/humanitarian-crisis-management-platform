@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CaseSelect, MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import SupportPage from './SupportPage.jsx'
-import { t } from './i18n.js'
+import { colomboDateTime, t } from './i18n.js'
 
 const reviewed = (row) => ['Approved', 'InProgress', 'Fulfilled'].includes(row.status)
 const distributable = (row) => ['Approved', 'PartiallyCollected', 'Collected', 'PartiallyDistributed'].includes(row.status)
@@ -176,7 +176,7 @@ export default function OrganizationsPage({ access }) {
                 <p>{organization.district}</p>
                 {organization.publicWebsite?.startsWith('https://') && <p><a href={organization.publicWebsite}>{t('Organization website')}</a></p>}
                 <button className="small-button" type="button" aria-pressed={selected?.id === organization.id}
-                  onClick={() => setSelected(organization)}>View records for {organization.name}</button>
+                  onClick={() => setSelected(organization)}>{t('View records for {name}', { name: organization.name })}</button>
               </li>
             ))}
           </ul>
@@ -254,7 +254,7 @@ export default function OrganizationsPage({ access }) {
                 <strong>{row.name} · {t(row.status)}</strong>
                 <p>{row.description}</p>
                 <p>{row.progressAmount} / {row.targetAmount} {row.targetUnit} · {row.progressPercent.toFixed(1)}% · {t(row.kind)}</p>
-                <p className="operations-detail">{new Date(row.startsAt).toLocaleDateString()} – {new Date(row.endsAt).toLocaleDateString()}</p>
+                <p className="operations-detail">{colomboDateTime({ dateStyle: 'medium' }).format(new Date(row.startsAt))} – {colomboDateTime({ dateStyle: 'medium' }).format(new Date(row.endsAt))}</p>
                 {row.reviewNote && <p className="operations-detail">{t('Review note: {note}', { note: row.reviewNote })}</p>}
                 {isAdmin && row.status === 'PendingApproval' &&
                   <CampaignReviewForm row={row} onSubmit={reviewCampaign} busy={mutation.busy} />}
@@ -434,7 +434,7 @@ export default function OrganizationsPage({ access }) {
                 <li className="operations-row" key={row.id}>
                   <strong>{t(row.entityType)} #{row.entityId} · {t(row.action)}</strong>
                   {row.note && <p>{row.note}</p>}
-                  <p className="operations-detail">{new Date(row.occurredAt).toLocaleString()} · Actor {row.actorId}</p>
+                  <p className="operations-detail">{t('{time} · Actor {actor}', { time: colomboDateTime().format(new Date(row.occurredAt)), actor: row.actorId })}</p>
                 </li>
               ))}
             </ul>

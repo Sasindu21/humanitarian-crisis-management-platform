@@ -124,6 +124,21 @@ public sealed class AdvancedLocationMappingTests
         Assert.False(pendingGN.RootElement.GetProperty("isOfficiallyVerified").GetBoolean());
         using var hiddenEditedGN = await viewer.GetAsync($"/api/locations/gn-divisions?dsDivisionId={dsId}");
         Assert.Empty((await hiddenEditedGN.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray());
+
+        // The official dataset has no Tamil GN names, so an edit must not force one to be invented.
+        using var editWithoutTamil = await client.PutAsJsonAsync($"/api/locations/gn-divisions/{gnId}", new
+        {
+            dsDivisionId = dsId,
+            code = "TEST-GN-001",
+            nameEnglish = "Edited synthetic test GN division",
+            nameSinhala = "සංස්කරණය",
+            nameTamil = "  ",
+            officialSourceUrl = "https://www.statistics.gov.lk/"
+        });
+        Assert.Equal(HttpStatusCode.OK, editWithoutTamil.StatusCode);
+        using var withoutTamil = JsonDocument.Parse(await editWithoutTamil.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Null, withoutTamil.RootElement.GetProperty("nameTamil").ValueKind);
+        Assert.False(withoutTamil.RootElement.GetProperty("isOfficiallyVerified").GetBoolean());
     }
 
     [Fact]

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import SupportPage from './SupportPage.jsx'
-import { t } from './i18n.js'
+import { colomboDateTime, t } from './i18n.js'
 
 const eligible = (row) => ['Approved', 'InProgress'].includes(row.status)
 
@@ -22,7 +22,7 @@ function utcValue(value) {
 }
 
 function displayTime(value) {
-  return value ? new Date(value).toLocaleString() : 'Not scheduled'
+  return value ? colomboDateTime().format(new Date(value)) : t('Not scheduled')
 }
 
 function AssignmentRow({ row, onTransition, busy, canCancel }) {

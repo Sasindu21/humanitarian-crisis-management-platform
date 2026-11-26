@@ -1,5 +1,72 @@
 # HUMANAID Final System Verification
 
+## Current verification: 25–26 November 2026
+
+**Branch:** `feature/web-push-production-readiness-20261125` (uncommitted).
+**Database:** `HumanitarianCrisisDB` (renamed from `HUMANAID_FinalIntegration_20261124`).
+
+The 24 November evidence further below is kept for traceability and is superseded by these results.
+
+| Check | Result |
+|---|---|
+| Backend automated tests (xUnit, real HTTP pipeline on SQLite) | **189/189 passed** (Release) |
+| Frontend lint, tests, production build | lint clean; **36/36 passed**; build succeeded; initial chunk 281 kB (85 kB gzip), no chunk above 500 kB |
+| SQL Server + browser end-to-end UAT (`tests/e2e`, isolated `HUMANAID_E2E_20261126_03`) | **170/170 checks passed** |
+| Automated accessibility (axe-core 4.10, WCAG 2.0/2.1 A + AA, every page for Admin and citizen) | **0 violations** after fixing colour contrast (pills, count chip, active language button) |
+| CI configuration rehearsal (published app, `Production`, CI environment values) | starts; `/health/ready` 200; anonymous 401; foreign `Host` 400; CSP sent |
+| Paging (5,360 requests) | unpaged list 97 ms / 2.2 MB → paged 9 ms / 10 kB |
+| Lockout | 5 wrong passwords lock the account for 15 min; correct password refused with the generic message |
+| Real Web Push | Chrome subscription stored; test notice accepted by the real push service; device unsubscribed on sign-out |
+| Real routing | OSRM: Colombo → Kandy 114.4 km, about 131 min |
+| Dependency audits | NuGet (API and tests) and npm: no known vulnerabilities |
+| EF model drift | none (`has-pending-model-changes`) |
+| Production fail-fast | the published app refuses to start in Production with the repository defaults and lists 4 problems |
+| Sustained load | see `RUNTIME-STABILITY.md` (0 errors, memory plateau, logging fix verified) |
+
+The end-to-end run, all on SQL Server and Chrome, covers:
+- Registration of 10 synthetic accounts; the administrator grants all nine roles; JWT role claims.
+- The live permission matrix for 10 roles, plus anonymous 401.
+- The full citizen → AI → human decision → allocation → shelter → volunteer → notification → feedback workflow.
+- Escalation, merge and timeline.
+- Evidence upload (including a disguised script rejected with 415) and sandboxed download.
+- Supply request → partner pledge → receipt.
+- Sinhala crisis briefing and Tamil assistant.
+- The notification ledger (one Email, SMS and Push row per notice; no duplicates).
+- Security probes: tampered JWT, role revocation ending sessions, SQL-injection text, headers, login rate limit.
+- Browser: sign-in in si/ta, password toggle, menus per role, si/ta coverage, 375/768/1440 px layouts, mobile menu, assistant, case timeline, Web Push.
+
+Defects found and fixed during this verification:
+- Three OpenAPI schema-name collisions (wrong request bodies in Swagger/Postman).
+- English-only dates and seven untranslated UI strings.
+- The EF logging category bug.
+- A 25–50 s analytics stall under load: SQL Server `RESOURCE_SEMAPHORE` memory-grant waits, fixed with a short-lived analytics cache.
+- An evidence upload form shown to roles the server refuses.
+- Brief gaps implemented:
+  - evidence upload, escalation, merge and request timeline
+  - Transport and Accessibility request types and automatic classification
+  - partner and shelter supply requests
+  - crisis briefings and the help assistant
+  - OSRM routing
+  - volunteer assignment notices
+
+Further defects fixed on 26 November 2026:
+- WCAG colour-contrast failures on every page.
+- CI would have failed: it starts the API in Production without the new required settings, and its EF logging variable used underscores.
+- CI never ran the xUnit suite.
+- Account lockout had no test.
+- Untranslated report-form headings.
+- The stale reference schema (31 of 39 tables) and stale README facts.
+- Launcher-copied static files showing as modified (line endings).
+- The unpaged staff request list (2.2 MB at 5,360 requests).
+- A 694 kB initial JavaScript bundle.
+
+Still unverified:
+- **Live email and SMS:** need SMTP or Twilio credentials.
+- **Native-speaker review** of Sinhala and Tamil.
+- **Formal WCAG audit.**
+- **Usability study** with real participants.
+- **Public hosting:** TLS, proxy and production load or penetration testing.
+
 - **Verification date:** 2026-11-24
 - **Branch:** `integration/final-review-20261121`
 - **Application:** `http://localhost:5110`

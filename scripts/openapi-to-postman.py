@@ -80,6 +80,13 @@ for path, operations in spec['paths'].items():
                 example = {'email': '{{email}}', 'password': '{{password}}'}
             request['body'] = {'mode': 'raw', 'raw': json.dumps(example, indent=2),
                                'options': {'raw': {'language': 'json'}}}
+        elif 'multipart/form-data' in content:
+            # File uploads (evidence): Postman's form-data body with a file field to choose locally.
+            fields = content['multipart/form-data'].get('schema', {})
+            fields = schemas.get(fields['$ref'].split('/')[-1], fields) if '$ref' in fields else fields
+            names = list(fields.get('properties', {}).keys()) or ['file']
+            request['body'] = {'mode': 'formdata', 'formdata': [
+                {'key': name, 'type': 'file', 'src': []} for name in names]}
         if path in NO_AUTH or path.startswith('/health'):
             request['auth'] = {'type': 'noauth'}
         tests = LOGIN_TESTS if path == '/api/auth/login' else DEFAULT_TESTS

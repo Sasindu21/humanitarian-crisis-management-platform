@@ -1,8 +1,5 @@
-const colombo = new Intl.DateTimeFormat('en-LK', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'Asia/Colombo',
-})
+import { colomboDateTime } from './i18n.js'
+const colombo = colomboDateTime()
 
 export function formatSqlDate(value) {
   if (!value) return '—'

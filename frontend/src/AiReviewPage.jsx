@@ -4,12 +4,10 @@ import {
   reviewActions, reviewDemoCase, reviewReasons,
 } from './triageDemoApi.js'
 import './AiReviewPage.css'
-import { t } from './i18n.js'
+import { colomboDateTime, t } from './i18n.js'
 
 const initialReview = { action: '', note: '', priority: '' }
-const dateFormat = new Intl.DateTimeFormat('en-LK', {
-  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Colombo',
-})
+const dateFormat = colomboDateTime()
 
 function formatDate(value) {
   const date = new Date(value)
