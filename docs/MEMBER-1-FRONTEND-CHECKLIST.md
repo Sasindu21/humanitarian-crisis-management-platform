@@ -54,5 +54,5 @@
 - [x] Synthetic browser account, crisis report, assistance request, AI decisions, and staff-role accounts were created only in the existing local Development database. Staff synthetic accounts were deactivated and known exposed credentials were rotated through ASP.NET Identity.
 - [x] Protected demo credential file exists at `%LOCALAPPDATA%\HUMANAID\demo-accounts.txt` with current-user-only ACL.
 - [x] Tracked source and documentation contain no known previously exposed synthetic password or synthetic account email.
-- [x] Exact branch counts verified: origin/main...HEAD is 15 left / 5 right; origin/feature/frontend...HEAD is 0 left / 89 right.
+- [x] Exact branch counts verified: origin/main...HEAD is 21 left / 7 right; origin/feature/frontend...HEAD is 0 left / 90 right.
 - [ ] Native staff browser dashboards remain blocked from secret-safe Playwright password injection.
