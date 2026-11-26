@@ -1,5 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import { authenticatedFetch } from './authApi.js'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { authenticatedFetch, getStoredSession } from './authApi.js'
+import {
+  browserStorage, clearDraft, dequeue, enqueue, isNetworkFailure, loadDraft, loadQueue, newClientRequestId, saveDraft,
+} from './offlineRequests.js'
 import { formatSqlDate } from './sqlDate.js'
 import LocationCapture from './LocationCapture.jsx'
 import './RequestsPage.css'
@@ -13,6 +16,36 @@ const blankRequest = {
   crisisReportId: '', requestType: 'Food', description: '',
   quantityRequested: '1', unitOfMeasure: 'units', priority: 'Medium',
   locationDescription: '', latitude: null, longitude: null,
+}
+const isBlank = (form) => Object.keys(blankRequest).every((key) => form[key] === blankRequest[key])
+
+function toPayload(form) {
+  return {
+    crisisReportId: Number(form.crisisReportId),
+    requestType: form.requestType,
+    description: form.description.trim(),
+    quantityRequested: Number(form.quantityRequested),
+    unitOfMeasure: form.unitOfMeasure.trim(),
+    priority: form.priority,
+    locationDescription: form.locationDescription.trim() || null,
+    latitude: form.latitude,
+    longitude: form.longitude,
+    clientRequestId: form.clientRequestId,
+  }
+}
+
+const fromPayload = (payload) => ({
+  ...blankRequest, ...payload,
+  crisisReportId: String(payload.crisisReportId), quantityRequested: String(payload.quantityRequested),
+  locationDescription: payload.locationDescription ?? '',
+})
+
+function postRequest(payload) {
+  return authenticatedFetch('/api/emergency-requests', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
 }
 
 function FeedbackForm({ requestId }) {
@@ -74,8 +107,14 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true,
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reloadCount, setReloadCount] = useState(0)
-  const [formOpen, setFormOpen] = useState(!canCoordinate)
-  const [form, setForm] = useState(blankRequest)
+  const userId = getStoredSession()?.user?.id
+  const storage = useMemo(() => browserStorage(), [])
+  const [restoredDraft] = useState(() => loadDraft(storage, userId))
+  const [formOpen, setFormOpen] = useState(!canCoordinate || Boolean(restoredDraft))
+  const [form, setForm] = useState(() => restoredDraft ? { ...blankRequest, ...restoredDraft } : blankRequest)
+  const [queuedCount, setQueuedCount] = useState(() => loadQueue(storage, userId).length)
+  const [online, setOnline] = useState(() => globalThis.navigator?.onLine !== false)
+  const syncing = useRef(false)
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('All')
@@ -129,6 +168,65 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true,
       (status === 'All' || request.status === status)
   }), [requests, search, status, canCoordinate])
 
+  // Keep the unfinished form on this device so a dropped connection or reload does not lose it.
+  useEffect(() => {
+    if (isBlank(form) && !form.clientRequestId) clearDraft(storage, userId)
+    else saveDraft(storage, userId, form)
+  }, [form, storage, userId])
+
+  // Resend requests captured while offline. A repeated device identifier returns the original
+  // request, so resending after a lost response cannot create a duplicate.
+  const syncQueue = useCallback(async () => {
+    if (syncing.current || !userId) return
+    syncing.current = true
+    try {
+      for (const entry of loadQueue(storage, userId)) {
+        let response
+        try {
+          response = await postRequest(entry.payload)
+        } catch (cause) {
+          if (isNetworkFailure(cause)) break
+          throw cause
+        }
+        if (response.ok) {
+          const saved = await response.json().catch(() => null)
+          dequeue(storage, userId, entry.payload.clientRequestId)
+          setNotice(t('Saved offline request sent as assistance request #{id}.', { id: saved?.id ?? '?' }))
+          setReloadCount((count) => count + 1)
+          continue
+        }
+        if (response.status === 401 || response.status >= 500) break
+        // Rejected (for example the crisis was closed): return it to the form instead of discarding it.
+        dequeue(storage, userId, entry.payload.clientRequestId)
+        setForm(fromPayload(entry.payload))
+        setFormOpen(true)
+        setError(t('A saved offline request could not be sent: {reason}', { reason: t(await readError(response)) }))
+        break
+      }
+    } finally {
+      syncing.current = false
+      setQueuedCount(loadQueue(storage, userId).length)
+    }
+  }, [storage, userId])
+
+  useEffect(() => {
+    const goOnline = () => { setOnline(true); void syncQueue() }
+    const goOffline = () => setOnline(false)
+    window.addEventListener('online', goOnline)
+    window.addEventListener('offline', goOffline)
+    if (globalThis.navigator?.onLine !== false) void syncQueue()
+    return () => {
+      window.removeEventListener('online', goOnline)
+      window.removeEventListener('offline', goOffline)
+    }
+  }, [syncQueue])
+
+  function discardDraft() {
+    setForm(blankRequest)
+    clearDraft(storage, userId)
+    setError('')
+  }
+
   function changeField(event) {
     const { name, value } = event.target
     setForm((current) => ({ ...current, [name]: value }))
@@ -154,29 +252,33 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true,
     setSaving(true)
     setError('')
     setNotice('')
+    // The identifier is fixed before the first attempt so every retry of this request is recognised.
+    const clientRequestId = form.clientRequestId || newClientRequestId()
+    const payload = toPayload({ ...form, clientRequestId })
+    setForm((current) => ({ ...current, clientRequestId }))
     try {
-      const response = await authenticatedFetch('/api/emergency-requests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          crisisReportId,
-          requestType: form.requestType,
-          description: form.description.trim(),
-          quantityRequested,
-          unitOfMeasure: form.unitOfMeasure.trim(),
-          priority: form.priority,
-          locationDescription: form.locationDescription.trim() || null,
-          latitude: form.latitude,
-          longitude: form.longitude,
-        }),
-      })
+      let response
+      try {
+        response = await postRequest(payload)
+      } catch (cause) {
+        if (!isNetworkFailure(cause)) throw cause
+        if (!enqueue(storage, userId, payload)) {
+          throw new Error('You are offline and this device could not save the request. Keep this page open and try again when connected.', { cause })
+        }
+        setQueuedCount(loadQueue(storage, userId).length)
+        setForm(blankRequest)
+        clearDraft(storage, userId)
+        setNotice('You are offline. The request is saved on this device and will be sent automatically when the connection returns.')
+        return
+      }
       if (!response.ok) throw new Error(await readError(response))
       const saved = await response.json().catch(() => null)
-      if (response.status !== 201 || !Number.isInteger(saved?.id) || saved.id < 1) {
+      if (![200, 201].includes(response.status) || !Number.isInteger(saved?.id) || saved.id < 1) {
         throw new Error('The server did not confirm submission. Check with your coordinator before retrying.')
       }
       setNotice(t('Assistance request #{id} submitted.', { id: saved.id }))
       setForm(blankRequest)
+      clearDraft(storage, userId)
       if (canCoordinate) setFormOpen(false)
       setLoading(true)
       setReloadCount((count) => count + 1)
@@ -208,6 +310,19 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true,
 
       {error && <div className="request-notice request-error" role="alert">{t(error)}</div>}
       {notice && <div className="request-notice" role="status">{t(notice)}</div>}
+      {!online && <div className="request-notice" role="status">{t('You are offline. You can still fill in a request; it will be saved on this device.')}</div>}
+      {queuedCount > 0 && (
+        <div className="request-notice" role="status">
+          {t('{count} request(s) saved on this device are waiting to be sent.', { count: queuedCount })}
+          {online && <> <button type="button" className="small-button" onClick={() => void syncQueue()}>{t('Send now')}</button></>}
+        </div>
+      )}
+      {restoredDraft && formOpen && !isBlank(form) && (
+        <p className="operations-detail">
+          {t('Your unfinished request was restored from this device.')}{' '}
+          <button type="button" className="small-button" onClick={discardDraft}>{t('Discard draft')}</button>
+        </p>
+      )}
 
       {formOpen && (
         <form className="request-form" onSubmit={submit}>

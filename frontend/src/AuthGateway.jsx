@@ -3,6 +3,7 @@ import App from './App.jsx'
 import './AuthGateway.css'
 
 import { clearSession, getStoredSession, saveSession } from './authApi.js'
+import { browserStorage, clearOfflineData } from './offlineRequests.js'
 import { disablePushOnSignOut } from './pushClient.js'
 import { AUTH_LANGUAGES, getAuthText } from './authTranslations.js'
 import { useI18n } from './i18n.js'
@@ -85,6 +86,8 @@ export default function AuthGateway({ recoveryEntry }) {
   async function logout() {
     // Stop this device receiving the previous person's notices before the session ends.
     await disablePushOnSignOut()
+    // Offline drafts may hold personal details; never leave them for the next person on this device.
+    clearOfflineData(browserStorage())
     clearSession()
     setSession(null)
     setSessionExpired(false)

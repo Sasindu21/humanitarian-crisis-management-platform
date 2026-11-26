@@ -11,6 +11,7 @@ const ACTIONS = {
   EscalationCleared: 'Escalation cleared',
   Merged: 'Combined into another request',
   MergedFrom: 'Duplicate request combined into this one',
+  Reopened: 'Request reopened',
   EvidenceAdded: 'Evidence added',
   AiReviewApprove: 'AI recommendation approved',
   AiReviewOverride: 'AI recommendation overridden',
@@ -97,6 +98,12 @@ export default function CaseDetails({ request, canManage = false, canUpload = fa
     run(() => post('escalate', { reason }), t('The request was escalated.'))
   }
 
+  function reopen(event) {
+    event.preventDefault()
+    const reason = new FormData(event.currentTarget).get('reason')
+    run(() => post('reopen', { reason }), t('The request was reopened.'))
+  }
+
   function merge(event) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
@@ -160,6 +167,12 @@ export default function CaseDetails({ request, canManage = false, canUpload = fa
             <button className="outline-button" disabled={status.busy}>{t('Combine duplicate')}</button>
           </form>
         </div>
+      )}
+      {canManage && closed && !request.mergedIntoRequestId && (
+        <form className="operations-form compact case-actions" onSubmit={reopen}>
+          <label>{t('Reason for reopening')}<input name="reason" required minLength={5} maxLength={500} /></label>
+          <button className="outline-button" disabled={status.busy}>{t('Reopen request')}</button>
+        </form>
       )}
     </details>
   )
