@@ -1,0 +1,222 @@
+{
+  "source": {
+    "publisher": "Department of Census and Statistics, Sri Lanka",
+    "document": "Statistical Abstract 2023, Table 1.2: Land area by Province, District and Divisional Secretariat Division (trilingual; data source: Survey Department)",
+    "url": "https://www.statistics.gov.lk/abstract2023/CHAP1/1.2.pdf",
+    "retrieved": "2026-11-27",
+    "method": "Sinhala from the PDF Unicode text layer with doubled vowel signs removed, checked against the rendered page; Tamil decoded from the PDF's Bamini-font text layer and checked against the rendered page. Generic words (Province / District, පළාත / දිස්ත්‍රික්කය, மாகாணம் / மாவட்டம்) are omitted, matching the stored English names.",
+    "notes": [
+      "LK-43 Mannar: the district heading prints මන්නාරම් (with hal kirima); the DS row prints මන්නාරම.",
+      "LK-61 Kurunegala: the source prints குருனாகல் (with ன) in both the district and DS rows; the commonly used form is குருநாகல். Kept as printed; native-speaker review recommended.",
+      "LK-92 Kegalle: the district heading's Tamil text layer is corrupt; கேகாலை is taken from the same table's Kegalle DS row."
+    ]
+  },
+  "provinces": [
+    {
+      "code": "LK-1",
+      "nameEnglish": "Western",
+      "nameSinhala": "බස්නාහිර",
+      "nameTamil": "மேல்"
+    },
+    {
+      "code": "LK-2",
+      "nameEnglish": "Central",
+      "nameSinhala": "මධ්‍යම",
+      "nameTamil": "மத்திய"
+    },
+    {
+      "code": "LK-3",
+      "nameEnglish": "Southern",
+      "nameSinhala": "දකුණු",
+      "nameTamil": "தென்"
+    },
+    {
+      "code": "LK-4",
+      "nameEnglish": "Northern",
+      "nameSinhala": "උතුරු",
+      "nameTamil": "வட"
+    },
+    {
+      "code": "LK-5",
+      "nameEnglish": "Eastern",
+      "nameSinhala": "නැගෙනහිර",
+      "nameTamil": "கிழக்கு"
+    },
+    {
+      "code": "LK-6",
+      "nameEnglish": "North Western",
+      "nameSinhala": "වයඹ",
+      "nameTamil": "வடமேல்"
+    },
+    {
+      "code": "LK-7",
+      "nameEnglish": "North Central",
+      "nameSinhala": "උතුරු මැද",
+      "nameTamil": "வடமத்திய"
+    },
+    {
+      "code": "LK-8",
+      "nameEnglish": "Uva",
+      "nameSinhala": "ඌව",
+      "nameTamil": "ஊவா"
+    },
+    {
+      "code": "LK-9",
+      "nameEnglish": "Sabaragamuwa",
+      "nameSinhala": "සබරගමුව",
+      "nameTamil": "சப்ரகமுவ"
+    }
+  ],
+  "districts": [
+    {
+      "code": "LK-11",
+      "nameEnglish": "Colombo",
+      "nameSinhala": "කොළඹ",
+      "nameTamil": "கொழும்பு"
+    },
+    {
+      "code": "LK-12",
+      "nameEnglish": "Gampaha",
+      "nameSinhala": "ගම්පහ",
+      "nameTamil": "கம்பஹா"
+    },
+    {
+      "code": "LK-13",
+      "nameEnglish": "Kalutara",
+      "nameSinhala": "කළුතර",
+      "nameTamil": "களுத்துறை"
+    },
+    {
+      "code": "LK-21",
+      "nameEnglish": "Kandy",
+      "nameSinhala": "මහනුවර",
+      "nameTamil": "கண்டி"
+    },
+    {
+      "code": "LK-22",
+      "nameEnglish": "Matale",
+      "nameSinhala": "මාතලේ",
+      "nameTamil": "மாத்தளை"
+    },
+    {
+      "code": "LK-23",
+      "nameEnglish": "Nuwara Eliya",
+      "nameSinhala": "නුවරඑළිය",
+      "nameTamil": "நுவரேலியா"
+    },
+    {
+      "code": "LK-31",
+      "nameEnglish": "Galle",
+      "nameSinhala": "ගාල්ල",
+      "nameTamil": "காலி"
+    },
+    {
+      "code": "LK-32",
+      "nameEnglish": "Matara",
+      "nameSinhala": "මාතර",
+      "nameTamil": "மாத்தறை"
+    },
+    {
+      "code": "LK-33",
+      "nameEnglish": "Hambantota",
+      "nameSinhala": "හම්බන්තොට",
+      "nameTamil": "அம்பாந்தோட்டை"
+    },
+    {
+      "code": "LK-41",
+      "nameEnglish": "Jaffna",
+      "nameSinhala": "යාපනය",
+      "nameTamil": "யாழ்ப்பாணம்"
+    },
+    {
+      "code": "LK-42",
+      "nameEnglish": "Kilinochchi",
+      "nameSinhala": "කිලිනොච්චි",
+      "nameTamil": "கிளிநொச்சி"
+    },
+    {
+      "code": "LK-43",
+      "nameEnglish": "Mannar",
+      "nameSinhala": "මන්නාරම්",
+      "nameTamil": "மன்னார்"
+    },
+    {
+      "code": "LK-44",
+      "nameEnglish": "Vavuniya",
+      "nameSinhala": "වවුනියා",
+      "nameTamil": "வவுனியா"
+    },
+    {
+      "code": "LK-45",
+      "nameEnglish": "Mullaitivu",
+      "nameSinhala": "මුලතිව්",
+      "nameTamil": "முல்லைத்தீவு"
+    },
+    {
+      "code": "LK-51",
+      "nameEnglish": "Batticaloa",
+      "nameSinhala": "මඩකලපුව",
+      "nameTamil": "மட்டக்களப்பு"
+    },
+    {
+      "code": "LK-52",
+      "nameEnglish": "Ampara",
+      "nameSinhala": "අම්පාර",
+      "nameTamil": "அம்பாறை"
+    },
+    {
+      "code": "LK-53",
+      "nameEnglish": "Trincomalee",
+      "nameSinhala": "ත්‍රිකුණාමලය",
+      "nameTamil": "திருகோணமலை"
+    },
+    {
+      "code": "LK-61",
+      "nameEnglish": "Kurunegala",
+      "nameSinhala": "කුරුණෑගල",
+      "nameTamil": "குருனாகல்"
+    },
+    {
+      "code": "LK-62",
+      "nameEnglish": "Puttalam",
+      "nameSinhala": "පුත්තලම",
+      "nameTamil": "புத்தளம்"
+    },
+    {
+      "code": "LK-71",
+      "nameEnglish": "Anuradhapura",
+      "nameSinhala": "අනුරාධපුර",
+      "nameTamil": "அநுராதபுரம்"
+    },
+    {
+      "code": "LK-72",
+      "nameEnglish": "Polonnaruwa",
+      "nameSinhala": "පොළොන්නරුව",
+      "nameTamil": "பொலன்னறுவை"
+    },
+    {
+      "code": "LK-81",
+      "nameEnglish": "Badulla",
+      "nameSinhala": "බදුල්ල",
+      "nameTamil": "பதுளை"
+    },
+    {
+      "code": "LK-82",
+      "nameEnglish": "Monaragala",
+      "nameSinhala": "මොණරාගල",
+      "nameTamil": "மொனறாகலை"
+    },
+    {
+      "code": "LK-91",
+      "nameEnglish": "Ratnapura",
+      "nameSinhala": "රත්නපුර",
+      "nameTamil": "இரத்தினபுரி"
+    },
+    {
+      "code": "LK-92",
+      "nameEnglish": "Kegalle",
+      "nameSinhala": "කෑගල්ල",
+      "nameTamil": "கேகாலை"
+    }
+  ]
+}
