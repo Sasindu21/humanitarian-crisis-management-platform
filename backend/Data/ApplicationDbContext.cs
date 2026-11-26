@@ -117,6 +117,7 @@ public class ApplicationDbContext
     public DbSet<RequestEvidence> RequestEvidence => Set<RequestEvidence>();
     public DbSet<RequestHistoryEntry> RequestHistory => Set<RequestHistoryEntry>();
     public DbSet<ResourceRequest> ResourceRequests => Set<ResourceRequest>();
+    public DbSet<AdministrativeAuditEvent> AdministrativeAuditEvents => Set<AdministrativeAuditEvent>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
@@ -244,6 +245,21 @@ public class ApplicationDbContext
         modelBuilder.Entity<WebPushSubscription>()
             .HasOne<ApplicationUser>().WithMany().HasForeignKey(row => row.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<AdministrativeAuditEvent>()
+            .HasIndex(row => new { row.SubjectUserId, row.OccurredAt });
+        modelBuilder.Entity<AdministrativeAuditEvent>()
+            .HasIndex(row => row.OccurredAt);
+        // Kept separately: the filtered index below cannot serve "my requests" lookups.
+        modelBuilder.Entity<EmergencyRequest>().HasIndex(row => row.RequesterUserId);
+        modelBuilder.Entity<EmergencyRequest>()
+            .HasIndex(row => new { row.RequesterUserId, row.ClientRequestId }).IsUnique()
+            .HasFilter("[ClientRequestId] IS NOT NULL");
+        modelBuilder.Entity<CrisisReport>()
+            .HasOne(row => row.Province).WithMany().HasForeignKey(row => row.ProvinceId)
+            .OnDelete(DeleteBehavior.Restrict);
+        modelBuilder.Entity<CrisisReport>()
+            .HasOne(row => row.District).WithMany().HasForeignKey(row => row.DistrictId)
+            .OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<AssistanceFeedback>()
             .HasIndex(row => row.EmergencyRequestId).IsUnique();
         modelBuilder.Entity<AssistanceFeedback>()

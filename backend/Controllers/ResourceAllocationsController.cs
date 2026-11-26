@@ -13,8 +13,36 @@ namespace HumanitarianCrisis.Api.Controllers;
 [ApiController]
 [Authorize(Roles = OperationsAccess.Logistics)]
 [Route("api/resource-allocations")]
-public sealed class ResourceAllocationsController(ApplicationDbContext db) : ControllerBase
+public sealed class ResourceAllocationsController(ApplicationDbContext db, ResourceRecommendationService recommendations) : ControllerBase
 {
+    [HttpGet("recommendations/{emergencyRequestId:int}")]
+    [EndpointSummary("Distance-aware stock recommendations with alternatives and an advisory split plan (nothing is reserved)")]
+    public async Task<IActionResult> Recommendations(int emergencyRequestId, CancellationToken ct)
+    {
+        var recommendation = await recommendations.RecommendAsync(emergencyRequestId, ct);
+        if (recommendation is null) return NotFound();
+        if (recommendation.Request.Status is "Fulfilled" or "Cancelled")
+            return Conflict(new { message = "Recommendations are available only for open requests." });
+        return Ok(new
+        {
+            emergencyRequestId,
+            recommendation.Request.Status,
+            recommendation.Request.Priority,
+            recommendation.QuantityRemaining,
+            unitOfMeasure = recommendation.Request.UnitOfMeasure,
+            generatedAt = DateTimeOffset.UtcNow,
+            advisoryOnly = true,
+            humanApprovalRequired = true,
+            approvalNote = recommendation.Request.Status is "Approved" or "InProgress"
+                ? "Reserve each source explicitly below; the plan is not applied automatically."
+                : "A coordinator must approve this request before any stock can be reserved.",
+            method = "Score = travel-time nearness, quantity coverage and suitability, weighted by request priority (Critical 45/40/15, High 40/45/15, Medium 30/55/15, Low 20/65/15). Nearness falls to zero at 240 minutes.",
+            routing = recommendation.Routing,
+            resources = recommendation.Resources,
+            plan = recommendation.Plan,
+        });
+    }
+
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int emergencyRequestId, CancellationToken ct) =>
         Ok(await db.ResourceAllocations.AsNoTracking().Where(row => row.EmergencyRequestId == emergencyRequestId)
@@ -66,12 +94,11 @@ public sealed class ResourceAllocationsController(ApplicationDbContext db) : Con
             await transaction.CommitAsync(ct);
             return StatusCode(StatusCodes.Status201Created, new { allocation.Id });
         }
-        catch (SqlException ex) when (ex.Number == 1205)
+        catch (Exception ex) when (SqlErrors.IsConcurrencyConflict(ex))
         {
-            return Conflict(new { message = "Stock changed during allocation. Refresh and try again." });
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 1205 })
-        {
+            // Another officer reserved the same stock at the same moment. SQL Server chose this request as
+            // the deadlock victim and rolled it back, so no stock was taken. EF's retrying strategy may wrap
+            // the SqlException, so the whole exception chain is checked.
             return Conflict(new { message = "Stock changed during allocation. Refresh and try again." });
         }
     }
@@ -117,11 +144,11 @@ public sealed class ResourceAllocationsController(ApplicationDbContext db) : Con
             await transaction.CommitAsync(ct);
             return NoContent();
         }
-        catch (SqlException ex) when (ex.Number is 1205 or 8115)
+        catch (Exception ex) when (SqlErrors.Number(ex) == 8115)
         {
             return Conflict(new { message = "The stock record changed or cannot hold this quantity. Refresh before retrying." });
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 1205 })
+        catch (Exception ex) when (SqlErrors.IsConcurrencyConflict(ex) || ex is DbUpdateConcurrencyException)
         {
             return Conflict(new { message = "Another coordinator changed this allocation. Refresh before retrying." });
         }

@@ -50,12 +50,17 @@ const emptyForm = {
   crisisType: 'Flood',
   severity: 'Medium',
   affectedPeople: 0,
+  provinceId: '',
+  districtId: '',
 }
 
 const crisisTypes = [
-  'Flood', 'Landslide', 'Earthquake', 'Fire',
-  'Cyclone', 'Drought', 'Other',
+  'Flood', 'Landslide', 'Earthquake', 'Fire', 'Cyclone', 'Severe storm',
+  'Drought', 'Disease outbreak', 'Mass displacement', 'Other',
 ]
+const crisisStatuses = ['Pending', 'Active', 'Contained', 'Closed']
+
+const areaLabel = (report) => [report.districtName, report.provinceName].filter(Boolean).join(', ')
 
 async function getApiError(response) {
   const body = await response.json().catch(() => null)
@@ -73,7 +78,7 @@ async function fetchReportList(signal) {
   return data
 }
 
-function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
+function ReportTable({ reports, canManage, onEdit, onDelete, deletingId, onStatus }) {
   if (reports.length === 0) {
     return (
       <div className="empty-state">
@@ -91,6 +96,7 @@ function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
           <tr>
             <th>{t('Report')}</th>
             <th>{t('Location')}</th>
+            <th>{t('Operational area')}</th>
             <th>{t('Severity')}</th>
             <th>{t('Status')}</th>
             <th>{t('Affected')}</th>
@@ -110,15 +116,23 @@ function ReportTable({ reports, canManage, onEdit, onDelete, deletingId }) {
                 </div>
               </td>
               <td>{report.location || (canManage ? '—' : t('Details restricted'))}</td>
+              <td>{areaLabel(report) || '—'}</td>
               <td>
                 <span className={`pill ${String(report.severity).toLowerCase()}`}>
                   {t(report.severity)}
                 </span>
               </td>
               <td>
-                <span className="status-pill">
-                  {t(report.status)}
-                </span>
+                {canManage && onStatus ? (
+                  <select aria-label={t('Status of report #{id}', { id: report.id })} value={report.status}
+                    onChange={(event) => onStatus(report, event.target.value)}>
+                    {crisisStatuses.map((value) => <option key={value} value={value}>{t(value)}</option>)}
+                  </select>
+                ) : (
+                  <span className="status-pill">
+                    {t(report.status)}
+                  </span>
+                )}
               </td>
               <td>{Number(report.affectedPeople || 0).toLocaleString()}</td>
               {canManage && <td>
@@ -165,6 +179,7 @@ function App({ user, onLogout }) {
   const [editingId, setEditingId] = useState(null)
   const [saving, setSaving] = useState(false)
   const [deletingId, setDeletingId] = useState(null)
+  const [districts, setDistricts] = useState([])
   const reportRequest = useRef(null)
   const heading = useRef(null)
 
@@ -201,6 +216,20 @@ function App({ user, onLogout }) {
   useEffect(() => {
     heading.current?.focus()
   }, [page])
+
+  // Districts for the operational-area selector, loaded once when the form is first opened.
+  useEffect(() => {
+    if (page !== 'form' || districts.length) return
+    const controller = new AbortController()
+    authenticatedFetch('/api/locations/districts', { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : []))
+      .then((rows) => { if (Array.isArray(rows)) setDistricts(rows) })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [page, districts.length])
+
+  const provinces = useMemo(() => [...new Map(districts.map((row) => [row.provinceId, row.provinceName])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1])), [districts])
 
   function navigate(nextPage) {
     setMenuOpen(false)
@@ -258,6 +287,8 @@ function App({ user, onLogout }) {
       crisisType: report.crisisType,
       severity: report.severity,
       affectedPeople: report.affectedPeople,
+      provinceId: report.provinceId ? String(report.provinceId) : '',
+      districtId: report.districtId ? String(report.districtId) : '',
     })
     setNotice('')
     setPage('form')
@@ -268,7 +299,27 @@ function App({ user, onLogout }) {
     setForm((current) => ({
       ...current,
       [name]: value,
+      // Changing the province clears a district that belongs to another province.
+      ...(name === 'provinceId' ? { districtId: '' } : {}),
     }))
+  }
+
+  async function changeStatus(report, status) {
+    if (!canCoordinate || status === report.status) return
+    if (status === 'Closed' && !window.confirm(t('Close crisis #{id}? New assistance requests will no longer be accepted for it.', { id: report.id }))) return
+    setNotice('')
+    try {
+      const response = await authenticatedFetch(`${API_URL}/${report.id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      })
+      if (!response.ok) throw new Error(await getApiError(response))
+      await refreshReports()
+      setNotice(t('Crisis #{id} is now {status}.', { id: report.id, status: t(status) }))
+    } catch (error) {
+      setNotice(error.message || 'Unable to change the crisis status.')
+    }
   }
 
   async function saveReport(event) {
@@ -283,6 +334,8 @@ function App({ user, onLogout }) {
       crisisType: form.crisisType,
       severity: form.severity,
       affectedPeople: Number(form.affectedPeople),
+      provinceId: form.provinceId ? Number(form.provinceId) : null,
+      districtId: form.districtId ? Number(form.districtId) : null,
     }
 
     if (!payload.title || !payload.description || !payload.location) {
@@ -469,6 +522,7 @@ function App({ user, onLogout }) {
                     onEdit={openEdit}
                     onDelete={deleteReport}
                     deletingId={deletingId}
+                    onStatus={changeStatus}
                   />
                 )}
               </section>
@@ -517,6 +571,7 @@ function App({ user, onLogout }) {
                   onEdit={openEdit}
                   onDelete={deleteReport}
                   deletingId={deletingId}
+                  onStatus={changeStatus}
                 />
               )}
             </section>
@@ -599,6 +654,23 @@ function App({ user, onLogout }) {
                       required
                       placeholder={t('City or affected area')}
                     />
+                  </div>
+
+                  <div className="form-field">
+                    <label htmlFor="provinceId">{t('Province (operational area)')}</label>
+                    <select id="provinceId" name="provinceId" value={form.provinceId} onChange={updateField}>
+                      <option value="">{t('Not specified')}</option>
+                      {provinces.map(([id, name]) => <option key={id} value={id}>{t(name)}</option>)}
+                    </select>
+                  </div>
+
+                  <div className="form-field">
+                    <label htmlFor="districtId">{t('District (operational area)')}</label>
+                    <select id="districtId" name="districtId" value={form.districtId} onChange={updateField}>
+                      <option value="">{t('Not specified')}</option>
+                      {districts.filter((row) => !form.provinceId || String(row.provinceId) === form.provinceId)
+                        .map((row) => <option key={row.id} value={row.id}>{t(row.nameEnglish)}</option>)}
+                    </select>
                   </div>
 
                   <div className="form-field">

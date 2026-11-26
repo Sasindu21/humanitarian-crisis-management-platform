@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import ResourceRecommendations from './ResourceRecommendations.jsx'
+import { travelText } from './recommendationText.js'
 import { CaseSelect, MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import { colomboDateTime, t } from './i18n.js'
@@ -108,22 +110,13 @@ function OperationalRecommendations({ request }) {
             {t('Advisory suggestions only. A coordinator must approve the request before reserving resources, placing people, assigning volunteers or dispatching supplies.')}
           </p>
           <h3>{t('Resource matches')}</h3>
-          {data.data.resources.length === 0 ? <p>{t('No active resource with a matching type, unit and available quantity was found.')}</p> : (
-            <ul className="operations-reasons">{data.data.resources.map((item) => (
-              <li key={item.id}>
-                <strong>{item.resourceName}</strong> · {t('{quantity} {unit} available', { quantity: item.quantityAvailable, unit: t(item.unitOfMeasure) })}
-                {' · '}{t('suggested up to {quantity} {unit}', { quantity: item.suggestedQuantity, unit: t(item.unitOfMeasure) })} · {t('score {score}/100', { score: item.score })}
-                <br />{item.storageLocation}
-                <ul>{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-              </li>
-            ))}</ul>
-          )}
+          <ResourceRecommendations resources={data.data.resources} plan={data.data.resourcePlan} routing={data.data.routing} />
           {request.requestType === 'Shelter' && <>
             <h3>{t('Shelter matches')}</h3>
             {data.data.shelters.length === 0 ? <p>{t('No shelter with available places was found.')}</p> : (
               <ul className="operations-reasons">{data.data.shelters.map((item) => (
                 <li key={item.id}>
-                  <strong>{item.name}</strong> · {item.district} · {t('{count} places available', { count: item.availablePlaces })} · {t('score {score}/100', { score: item.score })}
+                  <strong>{item.name}</strong> · {item.district} · {t('{count} places available', { count: item.availablePlaces })} · {travelText(item)} · {t('score {score}/100', { score: item.score })}
                   <br />{item.address}
                   <ul>{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
                 </li>
@@ -139,7 +132,7 @@ function OperationalRecommendations({ request }) {
               </li>
             ))}</ul>
           )}
-          <p className="operations-detail">{t('Location ranking uses recorded GN division, district or location labels; the system has no reliable travel-distance or road-condition data.')}</p>
+          <p className="operations-detail">{t('Travel distance and time come from OpenStreetMap road routing when the request and the stock or shelter have map coordinates; otherwise GN division, district or location labels are used. Road damage, closures and traffic are not included.')}</p>
         </div>
       )}
     </div>

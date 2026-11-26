@@ -178,6 +178,16 @@ public class AuthController : ControllerBase
             });
         }
 
+        // A suspended account is told so only after proving the password, so this reveals nothing
+        // to someone guessing which emails are registered.
+        if (user.DeactivatedAt is not null)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "This account has been deactivated. Contact a HUMANAID administrator."
+            });
+        }
+
         // Reset failed attempts after successful login.
         if (_userManager.SupportsUserLockout &&
             await _userManager.GetLockoutEnabledAsync(user))

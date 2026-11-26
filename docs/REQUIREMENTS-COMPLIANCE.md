@@ -22,7 +22,9 @@ Status values:
 | Requirement | Evidence | Status |
 |---|---|---|
 | Registration and authentication | `AuthController`, Identity, JWT with security-stamp check; E2E registers 10 accounts and signs each in through the browser form | Done |
+| Account deactivation and reactivation | `POST /api/staff-roles/deactivate` and `/reactivate` (Admin only; administrators and the caller cannot be suspended). Sign-in returns 403 and existing sessions end immediately; the account and password are kept. `FinalCompletionTests` | Done |
 | Household or individual profile | `AccountController` (household size, accessibility needs, language, channel opt-in); `ProfilePage.jsx` | Done |
+| Offline-first request capture | `offlineRequests.js`: unfinished form kept per account on the device (7-day expiry, removed on sign-out); offline submissions queued with a device `ClientRequestId` and resent on reconnect. The server returns the original request for a repeated id (unique filtered index), so retries never duplicate. `FinalCompletionTests`, `offlineRequests.test.js` | Done |
 | Submit requests with category, urgency, description, location, supporting evidence | `EmergencyRequestsController` (location limited to Sri Lanka), `CaseCoordinationController` evidence upload (JPEG/PNG/WebP/PDF ≤ 5 MB, content-sniffed); `CaseCoordinationTests`, E2E | Done |
 | Request food, medicine, shelter, transportation, accessibility assistance or other services | Request types Food, Water, Medicine, Shelter, Rescue, Transport, Accessibility | Done |
 | Track status and receive notifications | `/api/emergency-requests/mine`, request timeline (`/history`), in-app, email, SMS and Web Push via the outbox | Done |
@@ -34,9 +36,9 @@ Status values:
 
 | Requirement | Evidence | Status |
 |---|---|---|
-| Create and manage crisis events and operational areas | Crisis reports CRUD; Province/District/DS/GN directory (official COD-AB import); district-scoped announcements | Partial: a crisis records its location as text and is not linked to directory areas |
+| Create and manage crisis events and operational areas | Crisis reports CRUD with an operational area (`ProvinceId`/`DistrictId` foreign keys, district checked against province) and lifecycle `PUT /api/crisis-reports/{id}/status` (Pending, Active, Contained, Closed; closing is refused while requests are open, and a closed crisis accepts no new requests); Province/District/DS/GN directory; district-scoped announcements. Crisis types include floods, landslides, earthquakes, cyclones, severe storms, droughts, fires, disease outbreaks and mass displacement | Done |
 | Review incoming requests and supporting information | Requests list for case readers, evidence download, timeline | Done |
-| Classify, prioritise, escalate, assign, merge or close cases | Automatic classification note, AI triage plus human decision, `escalate`, volunteer/resource assignment, `merge` (duplicate kept and cancelled), closure on full delivery | Done |
+| Classify, prioritise, escalate, assign, merge or close cases | Automatic classification note, AI triage plus human decision, `escalate`, volunteer/resource assignment, `merge` (duplicate kept and cancelled), closure on full delivery, `reopen` with a recorded reason (case roles only; merged duplicates stay closed) | Done |
 | AI urgency and priority with confidence and rationale | `TriageController` (priority, score, confidence label, reasons) | Done |
 | Monitor open, overdue, escalated and unresolved requests | `/api/operations-summary` (open, critical, overdue SLA, escalated, average first response) | Done |
 | Coordinate across partner organisations | Partner organisations and contributions; supply requests that partners pledge against | Done |
@@ -76,10 +78,10 @@ All AI features are deterministic rules and statistics behind Strategy interface
 |---|---|---|
 | Manage food, medicine, water, vehicles, volunteers, specialist personnel | Configurable resource types and inventory; volunteer skills | Done |
 | Track quantities, availability, allocation, dispatch, utilisation, replenishment | Inventory with optimistic concurrency; allocation states Approved → Dispatched → Delivered; utilisation analytics; supply requests for replenishment | Done |
-| Match resources using multiple constraints | Recommendation engine (category, quantity coverage, stock; shelters add location and accessibility); `OperationalRecommendationEngineTests` | Done |
-| Handle shortages and resource conflicts | `ShortageRanking`; over-allocation refused; concurrency 409 | Done |
+| Match resources using multiple constraints | Type, unit, available quantity, quantity coverage, road travel time and distance, suitability (wheelchair, medical, child, elderly needs checked against the stock record) and urgency (priority-dependent weights). Shelters add capacity and accessibility. `GET /api/resource-allocations/recommendations/{id}` (Logistics) and the triage view (Cases). `DistanceAwareRecommendationTests`, `OperationalRecommendationEngineTests` | Done |
+| Handle shortages and resource conflicts | `ShortageRanking`; over-allocation refused; atomic conditional stock decrement in a serializable transaction. E2E on SQL Server: two simultaneous reservations of the same stock give exactly one 201 and one 409, and stock never goes negative (the deadlock victim was previously returned as 500; fixed) | Done |
 | Request assistance from partner organisations | `ResourceRequestsController` (request → partner pledge → receipt) | Done |
-| Alternative allocation recommendations | Ranked alternatives in recommendations and shortage split | Done |
+| Alternative allocation recommendations | Ranked list marked Recommended / Alternative, plus an advisory split plan across sources (covered and uncovered quantity, slowest travel time, supply-request advice). "Use this suggestion" only pre-fills the reservation form; staff must still reserve | Done |
 
 ### F. Shelter Management
 
@@ -117,11 +119,11 @@ All AI features are deterministic rules and statistics behind Strategy interface
 
 | Requirement | Evidence | Status |
 |---|---|---|
-| Email notifications | SMTP channel, opt-in, ledger, retry | Blocked: SMTP credentials needed for live sending |
-| SMS notifications | Twilio channel (null object when disabled) | Blocked: Twilio credentials needed |
+| Email notifications | SMTP channel, opt-in, ledger, retry; `scripts/Configure-Smtp.ps1` (hidden prompt); `Start-Website.ps1 -EnableMessaging` keeps configured SMTP for local runs | Blocked: no SMTP credentials are configured (checked 26 Nov 2026); live delivery unverified |
+| SMS notifications | Twilio channel (null object when disabled); `scripts/Configure-Twilio.ps1` (hidden token prompt, validated SID and E.164 sender) | Blocked: no Twilio credentials are configured (checked 26 Nov 2026); live delivery unverified |
 | Push notifications where supported | Web Push with VAPID, service worker and subscription API; E2E: a real subscription in Chrome, the test notice accepted by the push service, unsubscribe on sign-out | Done |
 | Application-status updates | Case notices for approval, allocation, delivery, placement, escalation and merge | Done |
-| Shelter or assignment notifications | Placement notices to requesters | Partial: volunteers see assignments in the app but get no separate notice |
+| Shelter or assignment notifications | Placement notices to requesters; assignment notices to volunteers (localised) | Done |
 | Emergency announcements | `AnnouncementsController` | Done |
 | Multilingual communication | en/si/ta in the UI and all external channels | Done (native-speaker review pending) |
 
@@ -132,7 +134,7 @@ All AI features are deterministic rules and statistics behind Strategy interface
 | Location capture for requests | Address search (Nominatim) and device location; limited to Sri Lanka | Done |
 | Interactive maps | OpenStreetMap district map with shelters and collection points | Done |
 | Distance and route calculation through an external service | `/api/routing/route` via OSRM (E2E: Colombo–Kandy 114.4 km, 131 min), labelled straight-line fallback | Done |
-| Location-aware resource matching | Location match for shelters and volunteers (district); nearby resources by distance on the map | Partial: stock suggestions do not weigh distance |
+| Location-aware resource matching | `ResourceRecommendationService`: stock and shelters ranked by road distance and driving time (one batched OSRM table request per recommendation), with labelled straight-line estimates when routing fails and administrative-area matching when coordinates are missing. Volunteers matched by district. `DistanceAwareRecommendationTests`; E2E against the real OSRM service | Done |
 | Geographical reporting and coverage analysis | District analytics, `coverage.csv` | Done |
 
 ## 2. Backend services and data architecture
@@ -140,8 +142,8 @@ All AI features are deterministic rules and statistics behind Strategy interface
 | Requirement | Evidence | Status |
 |---|---|---|
 | ASP.NET Web API with justified architecture | Modular monolith (`backend/`) | Done (justification: Report) |
-| 2.1 Database: users, roles, permissions, organisations, crises, areas, requests, request histories, AI decisions, shelters, resources, dispatch, volunteers, donations, notifications, mapping references, audit, KPIs | EF Core migrations on SQL Server (11 migrations; the two added on this branch are additive) | Partial: administrative staff actions are audited to structured logs, not a table; KPIs are computed live with date filters, not snapshotted |
-| 2.2 APIs for every listed area | 140 operations ([API-ENDPOINTS.md](API-ENDPOINTS.md)) | Done |
+| 2.1 Database: users, roles, permissions, organisations, crises, areas, requests, request histories, AI decisions, shelters, resources, dispatch, volunteers, donations, notifications, mapping references, audit, KPIs | EF Core migrations on SQL Server (11 migrations; the two added on this branch are additive) | Done: role grants and revocations, deactivation and reactivation are stored in `AdministrativeAuditEvents` (`GET /api/staff-roles/audit`); KPIs are computed live with date filters rather than snapshotted |
+| 2.2 APIs for every listed area | 148 operations ([API-ENDPOINTS.md](API-ENDPOINTS.md)) | Done |
 | 2.3 JWT, RBAC, hashing, HTTPS, validation, secure upload, audit, sensitive-data protection, rate limiting, API- and logic-level checks | See [API.md](API.md); E2E security probes (tampered JWT, role revocation, SQL-injection text, disguised upload, rate limit 429) | Done (TLS terminates at the host) |
 | 2.4 Graceful degradation, retry and timeout, duplicate prevention, transactions, notification recovery, partial workflows | Geocoding, routing, weather and triage fallbacks; outbox retry; unique ledger keys; concurrency tokens; merge and allocation guards | Done |
 
@@ -151,7 +153,7 @@ All AI features are deterministic rules and statistics behind Strategy interface
 |---|---|---|
 | 3.1 AI service integration (classification, scoring, multilingual text, matching, forecasting, suspicious activity, response generation) | In-process strategies (see C) | Done (no external AI provider) |
 | 3.2 Email, SMS, push | See I | Push done; email and SMS blocked on credentials |
-| 3.3 Mapping provider, geocoding and reverse geocoding, routing | OpenStreetMap tiles, Nominatim, OSRM | Done |
+| 3.3 Mapping provider, geocoding and reverse geocoding, routing | OpenStreetMap tiles, Nominatim, OSRM route and table services: 1-hour cache per pair, 1 request/s gate, timeout, 60 s circuit breaker after a failure, origin coarsened to about 110 m before leaving the platform | Done |
 | 3.4 Optional payment | Not implemented by design; donations are bookkeeping only | Not attempted (optional) |
 
 ## 4. Development tasks
@@ -166,7 +168,7 @@ All AI features are deterministic rules and statistics behind Strategy interface
 | Paging, filtering, sorting, search at scale | `GET /api/emergency-requests/search` (server-side), staff requests screen | Done |
 | Usability testing and evidence-based improvements | — | Report (needs real participants) |
 | OOP, design patterns, Swagger/OpenAPI | [DESIGN-PATTERNS.md](DESIGN-PATTERNS.md); `/swagger` | Done |
-| Unit, integration and UAT testing | 189 backend, 36 frontend, 170 E2E checks (see [FINAL-TEST-REPORT.md](FINAL-TEST-REPORT.md)) | Done |
+| Unit, integration and UAT testing | 204 backend, 43 frontend, 173 E2E checks (see [FINAL-TEST-REPORT.md](FINAL-TEST-REPORT.md)) | Done |
 | UAT: submit → review → AI recommendation → approve/override → allocate resource/shelter → notify → complete and audit | `tests/e2e` follows exactly this flow on SQL Server | Done |
 
 ## 5. Deliverables (prototype)
@@ -221,4 +223,5 @@ The report sections (diagrams, decisions, evidence, individual contributions) ar
 - Volunteer recommendation engine
 - Anomaly signals
 - Cross-organisation supply requests
-- Shortage simulation through ranking
+- Shortage scenario simulation (`POST /api/shortages/simulation`): stock changes and hypothetical demand applied to an in-memory copy; nothing is saved, reserved or sent
+- Offline-first, mobile-friendly request capture with duplicate-safe synchronisation

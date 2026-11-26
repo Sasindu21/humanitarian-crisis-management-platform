@@ -19,79 +19,20 @@ public sealed class TriageController(
     ApplicationDbContext db,
     ITriageRepository triage,
     ITriageStrategyFactory strategies,
+    ResourceRecommendationService recommendations,
     ILogger<TriageController> logger) : ControllerBase
 {
     [HttpGet("{requestId:int}/recommendations")]
     public async Task<IActionResult> Recommendations(int requestId, CancellationToken cancellationToken)
     {
-        var request = await db.EmergencyRequests.AsNoTracking()
-            .Include(row => row.CrisisReport)
-            .Include(row => row.GNDivision)
-                .ThenInclude(row => row!.DSDivision)
-                    .ThenInclude(row => row.District)
-            .SingleOrDefaultAsync(row => row.Id == requestId, cancellationToken);
-        if (request is null) return NotFound();
+        var recommendation = await recommendations.RecommendAsync(requestId, cancellationToken);
+        if (recommendation is null) return NotFound();
+        var request = recommendation.Request;
         if (request.Status is "Fulfilled" or "Cancelled")
             return Conflict(new { message = "Recommendations are available only for open requests." });
-
-        var gn = request.GNDivision;
-        var district = gn?.DSDivision.District;
-        var location = new OperationalRecommendationEngine.LocationContext(
-            gn?.Id, district?.Id, gn?.NameEnglish, gn?.NameSinhala, gn?.NameTamil,
-            district?.NameEnglish, district?.NameSinhala, district?.NameTamil, request.CrisisReport.Location);
-
-        var allocated = await db.ResourceAllocations.AsNoTracking()
-            .Where(row => row.EmergencyRequestId == request.Id
-                && row.Status != "Cancelled" && row.Status != "Rejected")
-            .SumAsync(row => (decimal?)row.QuantityAllocated, cancellationToken) ?? 0m;
-        var resources = await db.ResourceInventories.AsNoTracking()
-            .Where(row => row.ResourceType.IsActive && row.QuantityAvailable > 0
-                && row.ResourceType.UnitOfMeasure.ToLower() == request.UnitOfMeasure.Trim().ToLower())
-            .OrderByDescending(row => row.LastUpdatedAt)
-            .Select(row => new
-            {
-                row.Id,
-                row.ResourceType.Code,
-                row.ResourceType.NameEnglish,
-                row.ResourceType.NameSinhala,
-                row.ResourceType.NameTamil,
-                row.ResourceType.UnitOfMeasure,
-                row.QuantityAvailable,
-                row.StorageLocation,
-                GnDivisionId = row.GNDivisionId,
-                GnEnglish = row.GNDivision == null ? null : row.GNDivision.NameEnglish,
-                GnSinhala = row.GNDivision == null ? null : row.GNDivision.NameSinhala,
-                GnTamil = row.GNDivision == null ? null : row.GNDivision.NameTamil,
-                DistrictId = row.GNDivision == null ? (int?)null : row.GNDivision.DSDivision.DistrictId,
-                DistrictEnglish = row.GNDivision == null ? null : row.GNDivision.DSDivision.District.NameEnglish,
-                DistrictSinhala = row.GNDivision == null ? null : row.GNDivision.DSDivision.District.NameSinhala,
-                DistrictTamil = row.GNDivision == null ? null : row.GNDivision.DSDivision.District.NameTamil
-            })
-            .ToListAsync(cancellationToken);
-        var resourceSuggestions = OperationalRecommendationEngine.MatchResources(
-            request.RequestType, request.UnitOfMeasure, Math.Max(0, request.QuantityRequested - allocated), location,
-            resources.Select(row => new OperationalRecommendationEngine.ResourceCandidate(
-                row.Id, row.Code, row.NameEnglish, row.NameSinhala, row.NameTamil, row.UnitOfMeasure,
-                row.QuantityAvailable, row.StorageLocation,
-                new OperationalRecommendationEngine.LocationCoverage(row.GnDivisionId, row.DistrictId,
-                    row.GnEnglish, row.GnSinhala, row.GnTamil,
-                    row.DistrictEnglish, row.DistrictSinhala, row.DistrictTamil))));
-
-        var placed = await db.ShelterPlacements.AsNoTracking()
-            .Where(row => row.EmergencyRequestId == request.Id && row.ReleasedAt == null)
-            .SumAsync(row => (int?)row.People, cancellationToken) ?? 0;
-        var shelters = await db.Shelters.AsNoTracking()
-            .Where(row => row.Capacity > row.Occupied)
-            .OrderByDescending(row => row.Capacity - row.Occupied)
-            .Select(row => new { row.Id, row.Name, row.District, row.Address, row.Accessibility, row.Capacity, row.Occupied })
-            .ToListAsync(cancellationToken);
-        var shelterSuggestions = OperationalRecommendationEngine.MatchShelters(
-            request.RequestType, request.Description,
-            Math.Max(0, (int)Math.Floor(request.QuantityRequested - placed)), location,
-            shelters.Select(row => new OperationalRecommendationEngine.ShelterCandidate(
-                row.Id, row.Name, row.District, row.Address, row.Accessibility, row.Capacity, row.Occupied,
-                new OperationalRecommendationEngine.LocationCoverage(null, null, null, null, null,
-                    row.District, row.District, row.District))));
+        var location = recommendation.Location;
+        var resourceSuggestions = recommendation.Resources;
+        var shelterSuggestions = recommendation.Shelters;
 
         var volunteers = await (
             from profile in db.VolunteerProfiles.AsNoTracking()
@@ -120,6 +61,8 @@ public sealed class TriageController(
             advisoryOnly = true,
             humanApprovalRequired = true,
             resources = resourceSuggestions,
+            resourcePlan = recommendation.Plan,
+            routing = recommendation.Routing,
             shelters = shelterSuggestions,
             volunteers = volunteerSuggestions
         });

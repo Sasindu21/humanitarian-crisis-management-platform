@@ -36,7 +36,9 @@ public class CrisisReportsController : ControllerBase
             .OrderBy(r => r.Id)
             .Select(r => new CrisisReportResponse(
                 r.Id, r.Title, staff ? r.Description : null, staff ? r.Location : null,
-                r.CrisisType, r.Severity, r.Status, r.AffectedPeople, r.ReportedAt))
+                r.CrisisType, r.Severity, r.Status, r.AffectedPeople, r.ReportedAt,
+                r.ProvinceId, r.Province != null ? r.Province.NameEnglish : null,
+                r.DistrictId, r.District != null ? r.District.NameEnglish : null))
             .ToListAsync(cancellationToken);
 
         return Ok(reports);
@@ -52,7 +54,9 @@ public class CrisisReportsController : ControllerBase
             .Where(r => r.Id == id)
             .Select(r => new CrisisReportResponse(
                 r.Id, r.Title, staff ? r.Description : null, staff ? r.Location : null,
-                r.CrisisType, r.Severity, r.Status, r.AffectedPeople, r.ReportedAt))
+                r.CrisisType, r.Severity, r.Status, r.AffectedPeople, r.ReportedAt,
+                r.ProvinceId, r.Province != null ? r.Province.NameEnglish : null,
+                r.DistrictId, r.District != null ? r.District.NameEnglish : null))
             .FirstOrDefaultAsync(cancellationToken);
 
         if (report == null)
@@ -72,6 +76,7 @@ public class CrisisReportsController : ControllerBase
         [FromBody] CreateCrisisReportRequest request,
         CancellationToken cancellationToken)
     {
+        if (await AreaErrorAsync(request, cancellationToken) is { } areaError) return BadRequest(new { message = areaError });
         var report = new CrisisReport
         {
             Title = request.Title.Trim(),
@@ -81,11 +86,14 @@ public class CrisisReportsController : ControllerBase
             Severity = request.Severity,
             Status = "Pending",
             AffectedPeople = request.AffectedPeople,
-            ReportedAt = DateTime.UtcNow
+            ReportedAt = DateTime.UtcNow,
+            ProvinceId = request.ProvinceId,
+            DistrictId = request.DistrictId,
         };
 
         _context.CrisisReports.Add(report);
         await _context.SaveChangesAsync(cancellationToken);
+        await LoadAreaAsync(report, cancellationToken);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -119,11 +127,58 @@ public class CrisisReportsController : ControllerBase
         report.CrisisType = request.CrisisType.Trim();
         report.Severity = request.Severity;
         report.AffectedPeople = request.AffectedPeople;
+        if (await AreaErrorAsync(request, cancellationToken) is { } areaError) return BadRequest(new { message = areaError });
+        report.ProvinceId = request.ProvinceId;
+        report.DistrictId = request.DistrictId;
 
         // Preserve original status and reporting date.
         await _context.SaveChangesAsync(cancellationToken);
+        await LoadAreaAsync(report, cancellationToken);
 
         return Ok(ToResponse(report, includePrivateDetails: true));
+    }
+
+    // PUT: api/crisis-reports/1/status
+    [HttpPut("{id:int}/status")]
+    [Authorize(Roles = OperationsAccess.Cases)]
+    [EndpointSummary("Move a crisis event through its lifecycle: Pending, Active, Contained or Closed")]
+    public async Task<ActionResult<CrisisReportResponse>> UpdateStatus(
+        int id, [FromBody] CrisisStatusRequest request, CancellationToken cancellationToken)
+    {
+        var report = await _context.CrisisReports.Include(r => r.Province).Include(r => r.District)
+            .SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        if (report == null) return NotFound(new { message = "Crisis report not found." });
+        if (request.Status == "Closed")
+        {
+            var open = await _context.EmergencyRequests.CountAsync(r => r.CrisisReportId == id
+                && (r.Status == "Pending" || r.Status == "Approved" || r.Status == "InProgress"), cancellationToken);
+            if (open > 0)
+                return Conflict(new { message = $"Resolve or cancel the {open} open assistance request(s) before closing this crisis." });
+        }
+        report.Status = request.Status;
+        await _context.SaveChangesAsync(cancellationToken);
+        return Ok(ToResponse(report, includePrivateDetails: true));
+    }
+
+    private async Task LoadAreaAsync(CrisisReport report, CancellationToken ct)
+    {
+        await _context.Entry(report).Reference(r => r.Province).LoadAsync(ct);
+        await _context.Entry(report).Reference(r => r.District).LoadAsync(ct);
+    }
+
+    private async Task<string?> AreaErrorAsync(CreateCrisisReportRequest request, CancellationToken ct)
+    {
+        if (request.DistrictId is { } districtId)
+        {
+            var provinceOfDistrict = await _context.Districts.AsNoTracking().Where(d => d.Id == districtId)
+                .Select(d => (int?)d.ProvinceId).SingleOrDefaultAsync(ct);
+            if (provinceOfDistrict is null) return "District does not exist.";
+            if (request.ProvinceId is null) request.ProvinceId = provinceOfDistrict;
+            else if (request.ProvinceId != provinceOfDistrict) return "The district is not in the selected province.";
+        }
+        if (request.ProvinceId is { } provinceId && !await _context.Provinces.AnyAsync(p => p.Id == provinceId, ct))
+            return "Province does not exist.";
+        return null;
     }
 
     // DELETE: api/crisis-reports/1
@@ -167,7 +222,8 @@ public class CrisisReportsController : ControllerBase
         new(report.Id, report.Title,
             includePrivateDetails ? report.Description : null,
             includePrivateDetails ? report.Location : null,
-            report.CrisisType, report.Severity, report.Status, report.AffectedPeople, report.ReportedAt);
+            report.CrisisType, report.Severity, report.Status, report.AffectedPeople, report.ReportedAt,
+            report.ProvinceId, report.Province?.NameEnglish, report.DistrictId, report.District?.NameEnglish);
 }
 
 /// <summary>Represents a crisis report with private description and location withheld from non-staff.</summary>
@@ -180,7 +236,18 @@ public sealed record CrisisReportResponse(
     string Severity,
     string Status,
     int AffectedPeople,
-    DateTime ReportedAt);
+    DateTime ReportedAt,
+    int? ProvinceId = null,
+    string? ProvinceName = null,
+    int? DistrictId = null,
+    string? DistrictName = null);
+
+public sealed class CrisisStatusRequest
+{
+    [Required]
+    [RegularExpression("^(Pending|Active|Contained|Closed)$")]
+    public string Status { get; set; } = string.Empty;
+}
 
 // Request DTO for creating and updating crisis reports.
 public class CreateCrisisReportRequest
@@ -207,4 +274,11 @@ public class CreateCrisisReportRequest
 
     [Range(0, int.MaxValue)]
     public int AffectedPeople { get; set; }
+
+    /// <summary>Optional operational area. When only a district is given, its province is filled in.</summary>
+    [Range(1, int.MaxValue)]
+    public int? ProvinceId { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int? DistrictId { get; set; }
 }

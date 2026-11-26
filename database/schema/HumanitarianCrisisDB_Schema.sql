@@ -9,6 +9,18 @@ CREATE TABLE [__EFMigrationsHistory] (
 GO
 
 
+CREATE TABLE [AdministrativeAuditEvents] (
+    [Id] bigint NOT NULL IDENTITY,
+    [Action] nvarchar(40) NOT NULL,
+    [ActorUserId] nvarchar(450) NOT NULL,
+    [SubjectUserId] nvarchar(450) NOT NULL,
+    [Detail] nvarchar(300) NULL,
+    [OccurredAt] datetimeoffset NOT NULL,
+    CONSTRAINT [PK_AdministrativeAuditEvents] PRIMARY KEY ([Id])
+);
+GO
+
+
 CREATE TABLE [AspNetRoles] (
     [Id] nvarchar(450) NOT NULL,
     [Name] nvarchar(256) NULL,
@@ -28,6 +40,7 @@ CREATE TABLE [AspNetUsers] (
     [SmsNotifications] bit NOT NULL,
     [HouseholdSize] int NULL,
     [AccessibilityNeeds] nvarchar(300) NULL,
+    [DeactivatedAt] datetimeoffset NULL,
     [UserName] nvarchar(256) NULL,
     [NormalizedUserName] nvarchar(256) NULL,
     [Email] nvarchar(256) NULL,
@@ -75,21 +88,6 @@ CREATE TABLE [CommunicationDeliveries] (
     [CreatedAt] datetimeoffset NOT NULL,
     [SentAt] datetimeoffset NULL,
     CONSTRAINT [PK_CommunicationDeliveries] PRIMARY KEY ([Id])
-);
-GO
-
-
-CREATE TABLE [CrisisReports] (
-    [Id] int NOT NULL IDENTITY,
-    [Title] nvarchar(150) NOT NULL,
-    [Description] nvarchar(2000) NOT NULL,
-    [Location] nvarchar(200) NOT NULL,
-    [CrisisType] nvarchar(max) NOT NULL,
-    [Severity] nvarchar(max) NOT NULL,
-    [Status] nvarchar(max) NOT NULL,
-    [AffectedPeople] int NOT NULL,
-    [ReportedAt] datetime2 NOT NULL,
-    CONSTRAINT [PK_CrisisReports] PRIMARY KEY ([Id])
 );
 GO
 
@@ -296,6 +294,25 @@ CREATE TABLE [Districts] (
 GO
 
 
+CREATE TABLE [CrisisReports] (
+    [Id] int NOT NULL IDENTITY,
+    [Title] nvarchar(150) NOT NULL,
+    [Description] nvarchar(2000) NOT NULL,
+    [Location] nvarchar(200) NOT NULL,
+    [CrisisType] nvarchar(max) NOT NULL,
+    [Severity] nvarchar(max) NOT NULL,
+    [Status] nvarchar(max) NOT NULL,
+    [AffectedPeople] int NOT NULL,
+    [ReportedAt] datetime2 NOT NULL,
+    [ProvinceId] int NULL,
+    [DistrictId] int NULL,
+    CONSTRAINT [PK_CrisisReports] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_CrisisReports_Districts_DistrictId] FOREIGN KEY ([DistrictId]) REFERENCES [Districts] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_CrisisReports_Provinces_ProvinceId] FOREIGN KEY ([ProvinceId]) REFERENCES [Provinces] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+
 CREATE TABLE [DSDivisions] (
     [Id] int NOT NULL IDENTITY,
     [Code] nvarchar(20) NOT NULL,
@@ -367,6 +384,7 @@ CREATE TABLE [EmergencyRequests] (
     [EscalatedAt] datetimeoffset NULL,
     [EscalationReason] nvarchar(500) NULL,
     [MergedIntoRequestId] int NULL,
+    [ClientRequestId] uniqueidentifier NULL,
     CONSTRAINT [PK_EmergencyRequests] PRIMARY KEY ([Id]),
     CONSTRAINT [FK_EmergencyRequests_AspNetUsers_RequesterUserId] FOREIGN KEY ([RequesterUserId]) REFERENCES [AspNetUsers] ([Id]) ON DELETE NO ACTION,
     CONSTRAINT [FK_EmergencyRequests_CrisisReports_CrisisReportId] FOREIGN KEY ([CrisisReportId]) REFERENCES [CrisisReports] ([Id]) ON DELETE NO ACTION,
@@ -631,6 +649,14 @@ CREATE TABLE [VolunteerAssignmentAudits] (
 GO
 
 
+CREATE INDEX [IX_AdministrativeAuditEvents_OccurredAt] ON [AdministrativeAuditEvents] ([OccurredAt]);
+GO
+
+
+CREATE INDEX [IX_AdministrativeAuditEvents_SubjectUserId_OccurredAt] ON [AdministrativeAuditEvents] ([SubjectUserId], [OccurredAt]);
+GO
+
+
 CREATE INDEX [IX_AspNetRoleClaims_RoleId] ON [AspNetRoleClaims] ([RoleId]);
 GO
 
@@ -676,6 +702,14 @@ GO
 
 
 CREATE INDEX [IX_CommunicationDeliveries_RecipientUserId_CreatedAt] ON [CommunicationDeliveries] ([RecipientUserId], [CreatedAt]);
+GO
+
+
+CREATE INDEX [IX_CrisisReports_DistrictId] ON [CrisisReports] ([DistrictId]);
+GO
+
+
+CREATE INDEX [IX_CrisisReports_ProvinceId] ON [CrisisReports] ([ProvinceId]);
 GO
 
 
@@ -752,6 +786,10 @@ GO
 
 
 CREATE INDEX [IX_EmergencyRequests_RequesterUserId] ON [EmergencyRequests] ([RequesterUserId]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_EmergencyRequests_RequesterUserId_ClientRequestId] ON [EmergencyRequests] ([RequesterUserId], [ClientRequestId]) WHERE [ClientRequestId] IS NOT NULL;
 GO
 
 

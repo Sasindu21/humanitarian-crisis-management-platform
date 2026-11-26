@@ -3,6 +3,76 @@
 The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
 coding agent can continue without repeating work.
 
+## 26 November 2026: distance-aware allocation and pre-merge fixes (PR #13, same branch)
+
+**Added:**
+- `ResourceRecommendationService`, shared by triage and the new `GET /api/resource-allocations/recommendations/{id}` (Logistics only). It ranks stock and shelters by:
+  - OSRM road distance and driving time;
+  - quantity coverage;
+  - suitability;
+  - urgency weights.
+- Ranked Recommended and Alternative suggestions, plus an advisory split plan. Human approval is unchanged: nothing is reserved automatically.
+- Routing: batched OSRM table requests with a per-pair cache, rate gate and timeout. A 60 s circuit breaker after a failure falls back to labelled straight-line estimates. The origin is coarsened to about 110 m before it is sent.
+- UI: shared `ResourceRecommendations` component on Triage and Allocations. "Use this suggestion" pre-fills the reservation form only.
+- `scripts/Configure-Twilio.ps1` (hidden prompt) and `Start-Website.ps1 -EnableMessaging`.
+
+**Defects found and fixed:**
+- Concurrent allocation of the same stock returned 500 for the deadlock victim, because EF's retrying strategy wraps SqlException 1205. Now 409 (`SqlErrors` searches the exception chain). Stock integrity was never affected.
+- The exception handler logged browser-abandoned requests (SqlClient cancellation, SqlException 0) as unhandled 500s. They are now treated as client aborts. Logs now include the route template and the SQL error number.
+
+**Checks:**
+- No schema change. `HumanitarianCrisisDB` counts and the password-hash checksum are unchanged.
+- No SMTP or Twilio credentials are configured.
+- Docker engine not running.
+
+**Results:**
+- xUnit 204/204.
+- Frontend 43/43, lint and build clean.
+- E2E 173/173 on `HUMANAID_E2E_20261126_12`, with 0 unhandled server errors and axe 0 violations.
+
+## 26 November 2026: final completion pass (Claude Code, branch `feature/final-system-completion-20261126`)
+
+PR #12 was merged into `main` (`2c76847`). This branch starts from that commit.
+
+**Added:**
+- Migration `20261126055913_AddAccountStatusAuditCrisisAreasAndOfflineRequests` (additive). It adds:
+  - the `AdministrativeAuditEvents` table;
+  - the `AspNetUsers.DeactivatedAt` column;
+  - the `CrisisReports.ProvinceId` and `DistrictId` foreign keys;
+  - the `EmergencyRequests.ClientRequestId` column with a unique filtered index on (RequesterUserId, ClientRequestId). The existing requester index is kept.
+- Account deactivation and reactivation. The audit trail records role changes and account status changes.
+- Crisis operational area, crisis lifecycle status and extra crisis types.
+- Authorised case reopening.
+- Offline-first request drafts and queue with idempotent resubmission.
+- Shortage scenario simulation (read-only).
+- The UI for all of the above, with Sinhala and Tamil strings (machine-assisted; they need native-speaker review).
+
+**Database procedure:**
+1. Backup `D:\HUMANAID-Backups\SQL\HumanitarianCrisisDB-before-account-audit-20261126.bak`. Checksum and VERIFYONLY passed; SHA-256 is stored beside it.
+2. Restored into `HUMANAID_MigTest_20261126_01`, then migrated. The migration was also reverted and reapplied there.
+3. Counts were identical before and after, apart from the migration count. Applied to `HumanitarianCrisisDB`.
+4. After migration:
+   - migrations 12, users 7, admins 3, roles 10, user-role links 12;
+   - provinces 9, districts 25, DS 339, GN 13,978;
+   - the password-hash checksum is unchanged;
+   - DBCC CHECKCONSTRAINTS is clean.
+
+**Results:**
+- xUnit 195/195.
+- Frontend 42/42, lint and build clean.
+- E2E 170/170 on `HUMANAID_E2E_20261126_08`, axe 0 violations.
+- npm and NuGet audits: 0 vulnerabilities.
+- No EF model drift.
+- The live site was restarted on the new build and is healthy.
+
+**Still open:**
+- SMTP and Twilio credentials.
+- Native-speaker review.
+- Usability study and formal WCAG audit.
+- Docker build.
+- Distance-weighted stock suggestions (location-aware matching is still partial for stock).
+- Dropping old `HUMANAID_E2E_*` and `HUMANAID_MigTest_*` databases needs approval.
+
 ## 26 November 2026: GitHub submission (Claude Code, authorised by the owner)
 
 - 7 commits pushed on `feature/web-push-production-readiness-20261125`:

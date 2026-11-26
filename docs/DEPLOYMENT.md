@@ -98,10 +98,16 @@ cp .env.example .env          # fill in every value; never commit .env
 docker compose up -d --build  # first start: MIGRATE_ON_STARTUP=true, then set it back to false
 ```
 
-Status on 26 November 2026: `docker compose config` validates. The image was **not built or run** here because
-the local Docker engine was not running, so do a trial build on the target host before going live. Point
-probes at `GET /health/live` (process) and `GET /health/ready` (database). For a host without containers,
-use `scripts/Publish-Release.ps1` and the checks above.
+Status on 26 November 2026, rechecked in the final pass:
+
+- `docker compose config` validates.
+- The Docker CLI is installed (Docker Desktop), but the engine was not running: `npipe:////./pipe/dockerDesktopLinuxEngine` was not found.
+- So the image was **not built or run**. Starting the engine was not attempted, because it reserves several GB of memory on a workstation that has already had a memory-exhaustion incident.
+- To build it: start Docker Desktop, run `docker build -t humanaid:local .` from the repository root, then follow the `deploy` steps above.
+- Do a trial build on the target host before going live.
+
+Point probes at `GET /health/live` (process) and `GET /health/ready` (database). For a host without
+containers, use `scripts/Publish-Release.ps1` and the checks above.
 
 ## Hosting options (React + ASP.NET Core + SQL Server)
 
@@ -149,15 +155,36 @@ dotnet user-secrets set "Email:Smtp:Port" "587" --project backend
 dotnet user-secrets set "Email:Smtp:Username" "<username>" --project backend
 dotnet user-secrets set "Email:Smtp:Password" "<app password>" --project backend
 dotnet user-secrets set "Email:Smtp:Sender" "HUMANAID <no-reply@your-domain>" --project backend
-dotnet user-secrets set "Sms:Provider" "Twilio" --project backend
-dotnet user-secrets set "Sms:Twilio:AccountSid" "AC..." --project backend
-dotnet user-secrets set "Sms:Twilio:AuthToken" "<token>" --project backend
-dotnet user-secrets set "Sms:Twilio:FromNumber" "+1..." --project backend
 powershell -File scripts\New-VapidKeys.ps1 -Subject mailto:operations@your-domain
 ```
+
+Readiness check (26 November 2026):
+
+- User secrets hold only the JWT and VAPID (Web Push) settings. No SMTP or Twilio values are configured, so live email and SMS have **not** been verified.
+- Both channels show *Not configured* under **User roles → Communications**, and deliveries are recorded as skipped.
+
+Secure setup without typing secrets on the command line (secrets go through hidden prompts and stdin, never arguments, files or history):
+
+```powershell
+# Gmail SMTP: needs a Google app password
+powershell -ExecutionPolicy Bypass -File scripts\Configure-Smtp.ps1 -Persist
+# Twilio SMS: Account SID, E.164 sender number, Auth Token (hidden)
+powershell -ExecutionPolicy Bypass -File scripts\Configure-Twilio.ps1 -Persist
+# The local launcher blanks SMTP unless messaging is explicitly enabled
+powershell -ExecutionPolicy Bypass -File scripts\Start-Website.ps1 -EnableMessaging
+```
+
+To verify live delivery:
+
+1. Sign in with an account you own.
+2. Opt in to email or SMS on **My profile**.
+3. Trigger a case notice for that account (for example, approve one of its requests).
+4. Check **User roles → Communications** for a *Sent* delivery, then confirm the message arrived.
+
+Twilio trial accounts can only text verified numbers.
 
 Notes:
 
 - **Command history.** Typed values end up in shell history. Prefer pasting them from a password manager, then clearing the history.
-- **Launcher overrides.** `scripts/Start-Website.ps1` deliberately blanks the SMTP settings for local runs. To test real email locally, start the API directly with `dotnet run` instead.
+- **Launcher overrides.** By default, `scripts/Start-Website.ps1` blanks the SMTP settings so a local run never sends email by accident. Pass `-EnableMessaging` to keep them.
 - **Restart and check.** Restart, open **User roles → Communications** as Admin, and confirm each channel shows *configured*. Then trigger a notice for a test account that opted in, using a phone or mailbox you own. Twilio trial accounts can only text verified numbers.

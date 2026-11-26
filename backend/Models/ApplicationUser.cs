@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
@@ -28,4 +28,33 @@ public class ApplicationUser : IdentityUser
 
     [StringLength(300)]
     public string? AccessibilityNeeds { get; set; }
+
+    /// <summary>
+    /// Set by an administrator to suspend the account without deleting it. Sign-in and existing
+    /// sessions are refused while set; clearing it restores access with the same password.
+    /// </summary>
+    public DateTimeOffset? DeactivatedAt { get; set; }
+}
+
+/// <summary>
+/// Durable audit record of an administrative account action (role grant or revocation,
+/// deactivation or reactivation). Rows are append-only.
+/// </summary>
+public class AdministrativeAuditEvent
+{
+    public long Id { get; set; }
+
+    [Required, StringLength(40)]
+    public string Action { get; set; } = string.Empty;
+
+    [Required, StringLength(450)]
+    public string ActorUserId { get; set; } = string.Empty;
+
+    [Required, StringLength(450)]
+    public string SubjectUserId { get; set; } = string.Empty;
+
+    [StringLength(300)]
+    public string? Detail { get; set; }
+
+    public DateTimeOffset OccurredAt { get; set; }
 }

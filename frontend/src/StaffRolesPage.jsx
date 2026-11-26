@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MutationFeedback, RecordsPanel, RequestFeedback } from './OperationsControls.jsx'
 import { useOperationsData, useOperationsMutation } from './useOperationsData.js'
 import { ROLE_PROFILES } from './workspaceAccess.js'
-import { t } from './i18n.js'
+import { colomboDateTime, t } from './i18n.js'
 
 const GRANTABLE = ['Coordinator', 'CaseManager', 'LogisticsManager', 'ShelterAdministrator',
   'VolunteerCoordinator', 'FundingOfficer', 'PartnerOfficer', 'Volunteer']
@@ -48,11 +48,47 @@ function CommunicationsPanel() {
   )
 }
 
+const AUDIT_ACTIONS = {
+  RoleGranted: 'Role granted',
+  RoleRevoked: 'Role removed',
+  AccountDeactivated: 'Account deactivated',
+  AccountReactivated: 'Account reactivated',
+}
+
+function AuditPanel({ audit }) {
+  return (
+    <RecordsPanel title={t('Account audit history')} description={t('Every role change, deactivation and reactivation is recorded permanently with the administrator who made it.')}>
+      <RequestFeedback data={audit} empty={t('No administrative account actions have been recorded.')} />
+      {audit.data?.length > 0 && (
+        <div className="table-scroll">
+          <table className="reports-table">
+            <caption>{t('Most recent 100 actions')}</caption>
+            <thead><tr><th scope="col">{t('When')}</th><th scope="col">{t('Action')}</th><th scope="col">{t('Account')}</th><th scope="col">{t('Detail')}</th><th scope="col">{t('By')}</th></tr></thead>
+            <tbody>{audit.data.map((row) => (
+              <tr key={row.id}>
+                <td>{colomboDateTime().format(new Date(row.occurredAt))}</td>
+                <td>{t(AUDIT_ACTIONS[row.action] ?? row.action)}</td>
+                <td>{row.subject ?? '—'}</td>
+                <td>{row.action.startsWith('Role') ? t(roleLabel(row.detail)) : (row.detail ?? '')}</td>
+                <td>{row.actor ?? '—'}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </RecordsPanel>
+  )
+}
+
 export default function StaffRolesPage() {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const accounts = useOperationsData(`/api/staff-roles${query ? `?search=${encodeURIComponent(query)}` : ''}`)
-  const mutation = useOperationsMutation(() => accounts.reload())
+  const audit = useOperationsData('/api/staff-roles/audit')
+  const mutation = useOperationsMutation(() => {
+    accounts.reload()
+    audit.reload()
+  })
 
   async function grant(event) {
     event.preventDefault()
@@ -66,6 +102,18 @@ export default function StaffRolesPage() {
   function revoke(email, role) {
     mutation.save('/api/staff-roles', 'DELETE', { email, role },
       'Role removed. The account was signed out and must sign in again.')
+  }
+
+  function setActive(account, active) {
+    if (active) {
+      mutation.save('/api/staff-roles/reactivate', 'POST', { email: account.email, reason: null },
+        'Account reactivated. The person can sign in with their existing password.')
+      return
+    }
+    const reason = window.prompt(t('Reason for deactivating {email} (recorded in the audit history):', { email: account.email }))
+    if (reason === null) return
+    mutation.save('/api/staff-roles/deactivate', 'POST', { email: account.email, reason: reason.trim() || null },
+      'Account deactivated. Its sessions have ended and it cannot sign in until reactivated.')
   }
 
   return (
@@ -94,7 +142,7 @@ export default function StaffRolesPage() {
           <div className="table-scroll">
             <table className="reports-table">
               <caption>{t('Up to 50 matching accounts')}</caption>
-              <thead><tr><th scope="col">{t('Name')}</th><th scope="col">{t('Email')}</th><th scope="col">{t('Roles')}</th></tr></thead>
+              <thead><tr><th scope="col">{t('Name')}</th><th scope="col">{t('Email')}</th><th scope="col">{t('Roles')}</th><th scope="col">{t('Account status')}</th></tr></thead>
               <tbody>
                 {accounts.data.map((account) => (
                   <tr key={account.id}>
@@ -114,6 +162,16 @@ export default function StaffRolesPage() {
                         ))}
                       </ul>
                     </td>
+                    <td>
+                      <span className="status-pill">{t(account.deactivatedAt ? 'Deactivated' : 'Active')}</span>{' '}
+                      {!account.roles.includes('Admin') && (
+                        <button type="button" className={`small-button${account.deactivatedAt ? '' : ' danger-button'}`} disabled={mutation.busy}
+                          aria-label={t(account.deactivatedAt ? 'Reactivate {email}' : 'Deactivate {email}', { email: account.email })}
+                          onClick={() => setActive(account, Boolean(account.deactivatedAt))}>
+                          {t(account.deactivatedAt ? 'Reactivate' : 'Deactivate')}
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -121,6 +179,8 @@ export default function StaffRolesPage() {
           </div>
         )}
       </RecordsPanel>
+
+      <AuditPanel audit={audit} />
 
       <CommunicationsPanel />
     </div>

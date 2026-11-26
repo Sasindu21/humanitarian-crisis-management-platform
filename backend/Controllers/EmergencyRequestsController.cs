@@ -181,6 +181,12 @@ public class EmergencyRequestsController : ControllerBase
         if (request.Latitude.HasValue != request.Longitude.HasValue)
             return BadRequest(new { message = "Provide both latitude and longitude, or neither." });
 
+        if (request.ClientRequestId == Guid.Empty)
+            return BadRequest(new { message = "The device request identifier is invalid." });
+        // An offline draft may be sent more than once (lost response, reconnect); return the original.
+        if (request.ClientRequestId is { } clientId && await FindByClientIdAsync(clientId) is { } existingRequest)
+            return Ok(existingRequest);
+
         var crisis = await _context.CrisisReports
             .FindAsync(request.CrisisReportId);
 
@@ -191,6 +197,9 @@ public class EmergencyRequestsController : ControllerBase
                 message = "Crisis report does not exist."
             });
         }
+
+        if (crisis.Status == "Closed")
+            return BadRequest(new { message = "This crisis has been closed. Choose an active crisis." });
 
         if (request.GNDivisionId.HasValue)
         {
@@ -220,12 +229,23 @@ public class EmergencyRequestsController : ControllerBase
             Longitude = request.Longitude,
             Priority = request.Priority,
             Status = "Pending",
-            RequestedAt = DateTime.UtcNow
+            RequestedAt = DateTime.UtcNow,
+            ClientRequestId = request.ClientRequestId,
         };
 
         _context.EmergencyRequests.Add(emergencyRequest);
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException) when (request.ClientRequestId is { } racedId)
+        {
+            // Two copies of the same draft arrived together; the unique index kept only one.
+            _context.ChangeTracker.Clear();
+            if (await FindByClientIdAsync(racedId) is { } original) return Ok(original);
+            throw;
+        }
 
         var response = ToResponse(emergencyRequest, crisis.Title);
 
@@ -234,6 +254,14 @@ public class EmergencyRequestsController : ControllerBase
             new { id = emergencyRequest.Id },
             response
         );
+    }
+
+    private async Task<EmergencyRequestResponse?> FindByClientIdAsync(Guid clientId)
+    {
+        var requester = User.ActorId();
+        var existing = await _context.EmergencyRequests.AsNoTracking().Include(r => r.CrisisReport)
+            .SingleOrDefaultAsync(r => r.RequesterUserId == requester && r.ClientRequestId == clientId);
+        return existing is null ? null : ToResponse(existing, existing.CrisisReport.Title);
     }
 
     // PUT: api/emergency-requests/1
@@ -439,6 +467,9 @@ public class SaveEmergencyRequestRequest
     [Required]
     [RegularExpression("^(Low|Medium|High|Critical)$")]
     public string Priority { get; set; } = "Medium";
+
+    /// <summary>Optional device-generated identifier that makes an offline resubmission idempotent.</summary>
+    public Guid? ClientRequestId { get; set; }
 }
 
 // Safe response DTO without circular navigation properties.

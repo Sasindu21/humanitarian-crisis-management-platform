@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { authenticatedFetch } from './authApi.js'
 import { t } from './i18n.js'
 
-async function operationRequest(path, { method = 'GET', body, signal } = {}) {
+export async function operationRequest(path, { method = 'GET', body, signal } = {}) {
   const response = await authenticatedFetch(path, {
     method,
     signal,

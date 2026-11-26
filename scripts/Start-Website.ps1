@@ -1,7 +1,11 @@
 param(
     [string]$SqlServer = '',
     [string]$Database = 'HumanitarianCrisisDB',
-    [string]$GrantAdminEmail = ''
+    [string]$GrantAdminEmail = '',
+    # Keep SMTP settings from User Secrets or scripts/Configure-Smtp.ps1 instead of blanking them,
+    # so real email (password reset and opted-in case notices) can be tested. Off by default so a
+    # local run never sends email unexpectedly. SMS is controlled separately by Sms:Provider.
+    [switch]$EnableMessaging
 )
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -62,11 +66,16 @@ $env:Operations__MigrateOnStartup = 'true'
 $env:Operations__GrantAdminEmail = $GrantAdminEmail
 $env:DemoMode = 'false'
 Set-Item -Path 'Env:Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command' -Value 'Warning'
-$env:PasswordReset__FrontendOrigin = ''
-$env:Email__Smtp__Host = ''
-$env:Email__Smtp__Username = ''
-$env:Email__Smtp__Password = ''
-$env:Email__Smtp__Sender = ''
+if ($EnableMessaging) {
+    if (!$env:PasswordReset__FrontendOrigin) { $env:PasswordReset__FrontendOrigin = 'http://localhost:5110' }
+    Write-Host 'Messaging enabled: configured SMTP or SMS providers may send real messages to opted-in accounts.'
+} else {
+    $env:PasswordReset__FrontendOrigin = ''
+    $env:Email__Smtp__Host = ''
+    $env:Email__Smtp__Username = ''
+    $env:Email__Smtp__Password = ''
+    $env:Email__Smtp__Sender = ''
+}
 
 $listener = Get-NetTCPConnection -State Listen -LocalPort 5110 -ErrorAction SilentlyContinue
 if ($listener) {
