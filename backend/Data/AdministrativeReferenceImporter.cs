@@ -13,7 +13,7 @@ public sealed class AdministrativeReferenceImporter(ApplicationDbContext db, Tim
     public const string FileName = "lka-ds-gn-cod-ab-v03.csv";
 
     public sealed record Result(int DsInserted, int GnInserted, int GnUnverified, int DsExisting, int GnExisting,
-        IReadOnlyList<string> UnmatchedDistricts);
+        IReadOnlyList<string> UnmatchedDistricts, int GnTamilFilled = 0);
 
     public sealed record Row(string Level, string PCode, string ParentPCode, string District,
         string NameEnglish, string? NameSinhala, string? NameTamil, string? Flag);
@@ -39,6 +39,8 @@ public sealed class AdministrativeReferenceImporter(ApplicationDbContext db, Tim
     public async Task<Result> ImportAsync(string adminUserId, string? path = null, CancellationToken ct = default)
     {
         var rows = Read(path ?? DefaultPath).ToList();
+        // A one-off import of about 14,000 divisions and their Tamil names; allow longer than the default 30 s.
+        db.Database.SetCommandTimeout(TimeSpan.FromMinutes(5));
         var now = clock.GetUtcNow();
         var districts = await db.Districts.AsNoTracking()
             .ToDictionaryAsync(row => row.NameEnglish, row => row.Id, StringComparer.OrdinalIgnoreCase, ct);
@@ -109,11 +111,45 @@ public sealed class AdministrativeReferenceImporter(ApplicationDbContext db, Tim
         {
             db.ChangeTracker.AutoDetectChangesEnabled = previousDetect;
         }
+        var tamilFilled = await FillOfficialGnTamilNamesAsync(ct);
         await transaction.CommitAsync(ct);
-        return new Result(newDs.Count, inserted, unverified, dsExisting, gnExisting, []);
+        return new Result(newDs.Count, inserted, unverified, dsExisting, gnExisting, [], tamilFilled);
     }
 
-    private static List<string> ParseCsvLine(string line)
+    /// <summary>
+    /// Fills missing GN Tamil names from the matched MOHA register (see <see cref="GnTamilNameReference"/>).
+    /// A name is written only when the code matches, the English name is identical and no Tamil name is recorded.
+    /// </summary>
+    public async Task<int> FillOfficialGnTamilNamesAsync(CancellationToken ct = default)
+    {
+        if (db.Database.IsSqlServer())
+        {
+            // Set-based, a few statements instead of one UPDATE per GN division.
+            var updated = 0;
+            foreach (var sql in GnTamilNameReference.FillStatements())
+                updated += await db.Database.ExecuteSqlRawAsync(sql, ct);
+            return updated;
+        }
+        var official = GnTamilNameReference.Load().ToDictionary(row => row.Code, StringComparer.Ordinal);
+        var filled = 0;
+        foreach (var codes in official.Keys.Chunk(1000))
+        {
+            var candidates = await db.GNDivisions.Where(row => codes.Contains(row.Code)).ToListAsync(ct);
+            foreach (var division in candidates)
+            {
+                var row = official[division.Code];
+                if (!string.IsNullOrWhiteSpace(division.NameTamil)
+                    || !string.Equals(division.NameEnglish, row.NameEnglish, StringComparison.Ordinal)) continue;
+                division.NameTamil = row.NameTamil;
+                filled++;
+            }
+            await db.SaveChangesAsync(ct);
+            db.ChangeTracker.Clear();
+        }
+        return filled;
+    }
+
+    internal static List<string> ParseCsvLine(string line)
     {
         var fields = new List<string>();
         var current = new System.Text.StringBuilder();

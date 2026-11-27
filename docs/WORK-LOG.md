@@ -3,6 +3,17 @@
 The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
 coding agent can continue without repeating work.
 
+## 27 November 2026: official Tamil GN names (Claude Code)
+
+- **Git:** PR #17 merged; main fast-forwarded to `0039ea6` (107 commits) and main CI passed. The PR #17 branch was deleted after a bundle backup (`HUMANAID-after-pr17-0039ea6.bundle`).
+- **Source:** Tamil GN names from the MOHA LIFe code register, all 25 districts retrieved directly. Evidence is in `D:\HUMANAID-Backups\Final-Verification-20261126\Evidence\moha-gn-tamil-20261127\`.
+- **Coverage:** 11,917/13,978 GN divisions (85.26%) now have a Tamil name; the other 2,061 fall back to English.
+- **Migration:** `20261126194437_AddMohaGnTamilNames`. Backup before applying it: `HumanitarianCrisisDB-before-gn-tamil-names-20261127.bak`.
+- **Spelling concerns:**
+  - Kegalle: confirmed by MOHA.
+  - Mannar: MOHA and the DCS DS row print මන්නාරම. Corrected at the owner's request (migration `CorrectMannarSinhalaName`).
+  - Kurunegala: the official sources disagree (DCS குருனாகல், MOHA குருணாகலை). Left unchanged.
+
 ## 27 November 2026: official multilingual location names (Claude Code)
 
 - **Git:** PR #16 merged; main fast-forwarded to `c8324e3` (102 commits). The PR #16 branch was deleted after a bundle backup (`D:\HUMANAID-Backups\Final-Verification-20261126\Git\HUMANAID-after-pr16-c8324e3.bundle`).

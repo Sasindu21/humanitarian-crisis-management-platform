@@ -2,9 +2,9 @@ param(
     [string]$SqlServer = '',
     [string]$Database = 'HumanitarianCrisisDB',
     [string]$GrantAdminEmail = '',
-    # Keep SMTP settings from User Secrets or scripts/Configure-Smtp.ps1 instead of blanking them,
-    # so real email (password reset and opted-in case notices) can be tested. Off by default so a
-    # local run never sends email unexpectedly. SMS is controlled separately by Sms:Provider.
+    # Keep SMTP and Twilio settings from User Secrets or scripts/Configure-Smtp.ps1 and
+    # scripts/Configure-Twilio.ps1, so real email (password reset and opted-in case notices) and SMS
+    # can be tested. Off by default so a local run never sends email or SMS unexpectedly.
     [switch]$EnableMessaging
 )
 $ErrorActionPreference = 'Stop'
@@ -75,6 +75,7 @@ if ($EnableMessaging) {
     $env:Email__Smtp__Username = ''
     $env:Email__Smtp__Password = ''
     $env:Email__Smtp__Sender = ''
+    $env:Sms__Provider = 'Disabled'
 }
 
 $listener = Get-NetTCPConnection -State Listen -LocalPort 5110 -ErrorAction SilentlyContinue
@@ -132,7 +133,11 @@ foreach ($file in $staleBundles) {
 
 Write-Host 'Website address: http://localhost:5110'
 Write-Host "SQL Server: $SqlServer | Database: $Database"
-Write-Host 'Password recovery email delivery is disabled for this integration run.'
+if ($EnableMessaging) {
+    Write-Host 'Email and SMS delivery use the configured providers (opted-in accounts only).'
+} else {
+    Write-Host 'Email (including password recovery) and SMS delivery are disabled for this run. Use -EnableMessaging to test them.'
+}
 Write-Host 'Keep this window open and open the address after Now listening appears.'
 & dotnet run --project backend/HumanitarianCrisis.Api.csproj -c Release --no-launch-profile -- --urls http://localhost:5110
 if ($LASTEXITCODE -ne 0) { throw "Backend process exited with code $LASTEXITCODE." }

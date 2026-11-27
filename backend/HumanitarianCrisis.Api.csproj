@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <None Update="Data\Reference\lka-ds-gn-cod-ab-v03.csv" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Data\Reference\lka-gn-tamil-names-moha-lifecode.csv" LogicalName="HumanitarianCrisis.Api.Reference.lka-gn-tamil-names-moha-lifecode.csv" />
   </ItemGroup>
 
 </Project>

@@ -88,4 +88,24 @@ public sealed class OfficialAdministrativeNamesTests
             Assert.False(string.IsNullOrWhiteSpace(row.GetProperty("nameTamil").GetString()));
         });
     }
+
+    [Fact]
+    public void Matched_MOHA_Tamil_GN_names_are_unique_Tamil_script_and_reference_existing_COD_AB_codes()
+    {
+        var rows = GnTamilNameReference.Load();
+        Assert.Equal(11917, rows.Count);
+        Assert.Equal(rows.Count, rows.Select(row => row.Code).Distinct().Count());
+        Assert.All(rows, row =>
+        {
+            Assert.Matches(@"^LK\d{7}$", row.Code);
+            Assert.Matches(@"^\d+-\d+-\d+-\d+$", row.LifeCode);
+            Assert.Contains(row.MatchTier, new[] { "A", "B" });
+            Assert.Matches(@"[\u0B80-\u0BFF]", row.NameTamil);
+            // No zero-width/direction marks, Sinhala letters or stray quotes in an imported Tamil name.
+            Assert.DoesNotMatch(@"[\u200B-\u200F\u0D80-\u0DFF'""]", row.NameTamil);
+        });
+        var codAb = AdministrativeReferenceImporter.Read(AdministrativeReferenceImporter.DefaultPath)
+            .Where(row => row.Level == "GN").ToDictionary(row => row.PCode, row => row.NameEnglish);
+        Assert.All(rows, row => Assert.Equal(codAb[row.Code], row.NameEnglish));
+    }
 }

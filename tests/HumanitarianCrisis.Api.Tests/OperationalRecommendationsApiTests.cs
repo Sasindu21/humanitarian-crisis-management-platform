@@ -5,6 +5,7 @@ using System.Text.Json;
 using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -123,6 +124,130 @@ public sealed class OperationalRecommendationsApiTests
         using var dispatch = await client.PutAsJsonAsync($"/api/resource-allocations/{allocationId}/status",
             new { status = "Dispatched" });
         Assert.Equal(HttpStatusCode.NoContent, dispatch.StatusCode);
+    }
+
+    [Fact]
+    public async Task Allocation_rejects_zero_and_insufficient_stock_without_deducting_inventory()
+    {
+        using var app = new RecoveryApplication();
+        using var client = app.Client();
+        await app.RegisterAsync(client);
+        var (requestId, inventoryId, _) = await SeedShelterScenarioAsync(app);
+
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var inventory = await db.ResourceInventories.FindAsync(inventoryId);
+            Assert.NotNull(inventory);
+            inventory.QuantityAvailable = 4;
+            await db.SaveChangesAsync();
+        }
+
+        await PromoteToCoordinatorAsync(app, RecoveryApplication.ExistingEmail);
+        using var login = await LoginAsync(client, RecoveryApplication.OriginalPassword);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await TokenAsync(login));
+
+        using var assessment = await client.PostAsync($"/api/triage/{requestId}", content: null);
+        Assert.Equal(HttpStatusCode.Created, assessment.StatusCode);
+        using var assessmentBody = JsonDocument.Parse(await assessment.Content.ReadAsStringAsync());
+        var assessmentId = assessmentBody.RootElement.GetProperty("id").GetInt32();
+        using var approval = await client.PostAsJsonAsync($"/api/triage/{assessmentId}/reviews", new
+        {
+            action = "Approve",
+            priority = (string?)null,
+            note = "Synthetic stock validation."
+        });
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+
+        using var zero = await client.PostAsJsonAsync("/api/resource-allocations", new
+        {
+            emergencyRequestId = requestId,
+            resourceInventoryId = inventoryId,
+            quantity = 0,
+            note = "Zero allocation must fail."
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, zero.StatusCode);
+
+        using var oversize = await client.PostAsJsonAsync("/api/resource-allocations", new
+        {
+            emergencyRequestId = requestId,
+            resourceInventoryId = inventoryId,
+            quantity = 5,
+            note = "The available stock is only 4."
+        });
+        Assert.Equal(HttpStatusCode.Conflict, oversize.StatusCode);
+
+        await using var verifyScope = app.Services.CreateAsyncScope();
+        var verifyDb = verifyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var remainingInventory = await verifyDb.ResourceInventories
+            .SingleAsync(row => row.Id == inventoryId);
+        Assert.Equal(4m, remainingInventory.QuantityAvailable);
+        Assert.Empty(await verifyDb.ResourceAllocations.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Allocation_cancellation_restores_stock_once_and_repeat_is_noop()
+    {
+        using var app = new RecoveryApplication();
+        using var client = app.Client();
+        await app.RegisterAsync(client);
+        var (requestId, inventoryId, _) = await SeedShelterScenarioAsync(app);
+
+        await PromoteToCoordinatorAsync(app, RecoveryApplication.ExistingEmail);
+        using var login = await LoginAsync(client, RecoveryApplication.OriginalPassword);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await TokenAsync(login));
+
+        using var assessment = await client.PostAsync($"/api/triage/{requestId}", content: null);
+        Assert.Equal(HttpStatusCode.Created, assessment.StatusCode);
+        using var assessmentBody = JsonDocument.Parse(await assessment.Content.ReadAsStringAsync());
+        var assessmentId = assessmentBody.RootElement.GetProperty("id").GetInt32();
+        using var approval = await client.PostAsJsonAsync($"/api/triage/{assessmentId}/reviews", new
+        {
+            action = "Approve",
+            priority = (string?)null,
+            note = "Synthetic cancellation test."
+        });
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+
+        using var allocation = await client.PostAsJsonAsync("/api/resource-allocations", new
+        {
+            emergencyRequestId = requestId,
+            resourceInventoryId = inventoryId,
+            quantity = 3,
+            note = "Allocate three for cancellation."
+        });
+        Assert.Equal(HttpStatusCode.Created, allocation.StatusCode);
+        using var allocationBody = JsonDocument.Parse(await allocation.Content.ReadAsStringAsync());
+        var allocationId = allocationBody.RootElement.GetProperty("id").GetInt32();
+
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var inventory = await db.ResourceInventories.SingleAsync(row => row.Id == inventoryId);
+            Assert.Equal(9m, inventory.QuantityAvailable);
+        }
+
+        using var cancel = await client.PutAsJsonAsync($"/api/resource-allocations/{allocationId}/status",
+            new { status = "Cancelled" });
+        Assert.Equal(HttpStatusCode.NoContent, cancel.StatusCode);
+
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var inventory = await db.ResourceInventories.SingleAsync(row => row.Id == inventoryId);
+            Assert.Equal(12m, inventory.QuantityAvailable);
+        }
+
+        using var repeatedCancel = await client.PutAsJsonAsync($"/api/resource-allocations/{allocationId}/status",
+            new { status = "Cancelled" });
+        Assert.Equal(HttpStatusCode.NoContent, repeatedCancel.StatusCode);
+
+        await using var verifyScope = app.Services.CreateAsyncScope();
+        var verifyDb = verifyScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var remainingInventory = await verifyDb.ResourceInventories.SingleAsync(row => row.Id == inventoryId);
+        Assert.Equal(12m, remainingInventory.QuantityAvailable);
+        Assert.Equal("Cancelled",
+            (await verifyDb.ResourceAllocations.SingleAsync(row => row.Id == allocationId)).Status);
     }
 
     [Fact]

@@ -18,7 +18,7 @@ All 9 provinces and 25 districts carry official Sinhala and Tamil names.
   - Every name was compared with the rendered page.
   - The generic words "Province" and "District" are omitted, matching the stored English names.
 - **Notes from the source:**
-  - Mannar's district heading prints මන්නාරම් (with hal kirima).
+  - Mannar is stored as මන්නාරම, the spelling printed in the table's Mannar DS row and in the MOHA register. The district heading prints මන්නාරම්. This was corrected at the owner's request by migration `20261126201959_CorrectMannarSinhalaName`, which replaces only that exact previous value.
   - Kurunegala is printed குருனாகல் (with ன) in both its district and DS rows. The common form is குருநாகல். It is kept as printed, and a native-speaker review is recommended.
   - Kegalle's Tamil district heading is corrupt in the text layer, so கேகாலை comes from the table's Kegalle DS row.
 - **How existing databases get the names:** migration `20261126190729_AddOfficialProvinceDistrictNames` fills them, matched by code. It only fills empty fields; English names, codes, IDs, relationships and any recorded name are never changed. Its `Down` clears only the exact values it wrote.
@@ -40,9 +40,55 @@ The website shows province and district names in the selected language, everywhe
 
 Free text is translated only when it is exactly an official name. DS and GN dropdowns use the stored Sinhala and Tamil names, falling back to English where no name is recorded.
 
-**DS and GN name review (live database, counted with `DATALENGTH`):**
+### Official Tamil GN division names (Ministry of Home Affairs)
+
+- **Source:** Ministry of Home Affairs LIFe code register, http://moha.gov.lk:8090/lifecode. Each district's GN list (`views/rpt_gn_list.php`) returns the LIFe code, GN code and the Sinhala, Tamil and English names.
+- **Retrieval:** all 25 district lists were retrieved directly on 27 November 2026, one request per district. They hold 14,020 rows, and their SHA-256 checksums are archived with the HTML. Every official row is accounted for: 11,917 imported plus 2,103 excluded equals 14,020. An earlier note said 14,019; that figure came from a line count that missed the file's last row, which has no trailing newline.
+- **Supplementary dataset:** `vinodliyanage/lk-moha-gn-village-dataset` (commit `4ccff3a`, MIT licence for the scraper code) is an unofficial scrape of the same register. It was used only as a cross-check: 12,332 rows are identical in English and Tamil to the live official lists. Values were taken from the official lists, not the copy.
+- **Permitted use and attribution:**
+  - The MOHA register publishes no licence or terms of use.
+  - The DCS website states only "@ All Rights Reserved", with no reuse licence or attribution rule (checked 27 November 2026).
+  - The names are factual identifiers of public administrative units. They are redistributed here only as reference data, with the source cited in this document, in `backend/Data/Reference/README.md` and in each reference file.
+  - COD-AB remains under CC BY-IGO.
+  - If formal clearance is required before public hosting, request it from DCS (dgcensus@statistics.gov.lk) and the Ministry of Home Affairs.
+- **Matching rules.** A Tamil name is accepted only when all of these hold:
+  1. The LIFe code `p-d-ds-gn` maps to the same COD-AB GN code `LKpdDDGGG`.
+  2. The GN sits under the same DS code. The parent is checked by code, because DS English names differ by romanisation or alias, for example Polpithigama/Polpitigama and Hanwella/Seethawaka.
+  3. Either the English GN name agrees, ignoring case and punctuation (tier A, 11,179), or the Sinhala name is identical (tier B, 738).
+  4. The Tamil value contains only Tamil script, plus single A/B-style letters that also appear in the English name.
+  5. No other GN in the same DS has the same Tamil name.
+  6. The DS division has at least 60% name agreement overall, which guards against code-numbering differences.
+- **Normalisation:** invisible zero-width and direction marks (U+200B–U+200F, U+FEFF) and repeated spaces were removed from 2,126 accepted names. No letters were changed.
+- **Result:**
+  - 11,917 of 13,978 GN divisions (85.26%) have a verified official Tamil name.
+  - The other 2,061 (14.74%) show their English name as the documented fallback; the UI says "No verified official Tamil name; the English name is used."
+  - No IDs, English or Sinhala names, codes or relationships were changed, and no Tamil name was guessed, translated or generated.
+- **Excluded records** (2,103), each listed with its reason in `backend/Data/Reference/lka-gn-tamil-names-excluded.csv`:
+
+  | Reason | Records |
+  |---|---|
+  | English and Sinhala names both differ from the official record | 1,146 |
+  | The official LIFe code has no matching GN code here (MOHA lists 14,020 GN divisions; COD-AB lists 13,978 usable ones) | 638 |
+  | The DS division fell below the agreement threshold | 219 |
+  | Stray quotes or unexpected characters in the official Tamil value | 64 |
+  | Duplicate Tamil names within a DS | 36 |
+
+- **No official record:** 596 of our GN codes have no row in the official lists. They are listed in `lka-gn-tamil-names-no-official-record.csv`.
+- **How databases get the names:** migration `20261126194437_AddMohaGnTamilNames` fills existing databases from the embedded `lka-gn-tamil-names-moha-lifecode.csv`. It writes only where Tamil is empty and the English name is byte-identical. The administrator DS/GN import fills the same names in a new database.
+- **Caution:** MOHA's own data contains spelling variants and typos. Its district list has, for example, யாழ்பாணம் and இரத்திணபுரி, and its GN names include வெல்லவத்தை where the common form is வெள்ளவத்தை. The names are stored as officially published, and a native-speaker review is recommended.
+
+### Province/district spelling concerns, compared with MOHA
+
+| District | DCS Table 1.2 (stored) | MOHA register | Outcome |
+|---|---|---|---|
+| Kegalle (Tamil) | கேகாலை | கேகாலை | Confirmed |
+| Mannar (Sinhala) | මන්නාරම් (district heading); මන්නාරම (DS row) | මන්නාරම | **Corrected to මන්නාරම** (owner decision, 27 November 2026) |
+| Kurunegala (Tamil) | குருனாகல் | குருணாகலை | The two official sources disagree, and neither uses the common form குருநாகல். Unchanged; needs native-speaker or authority confirmation |
+
+**DS and GN name coverage (live database, counted with `DATALENGTH`):**
 - DS divisions: all 339 have Sinhala and Tamil names.
-- GN divisions: all 13,978 have Sinhala names. None has a Tamil name, because the COD-AB source contains none and no official Tamil GN list is bundled. 530 GN rows with conflicting Sinhala spellings remain unverified.
+- GN divisions: all 13,978 have Sinhala names, and 11,917 have Tamil names, as described above.
+- 530 GN rows with conflicting Sinhala spellings remain unverified.
 
 An earlier report of one DS division and 30 GN divisions without Sinhala names was a collation artefact.
 

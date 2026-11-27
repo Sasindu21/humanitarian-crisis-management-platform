@@ -1229,6 +1229,7 @@ export default {
   "Administrator accounts cannot be deactivated here.": "පරිපාලක ගිණුම් මෙහිදී අක්‍රිය කළ නොහැක.",
   "The account changed. Refresh before retrying.": "ගිණුම වෙනස් විය. නැවත උත්සාහ කිරීමට පෙර නැවුම් කරන්න.",
   "A case manager reopened your assistance request. You will receive further updates.": "ඔබගේ සහාය ඉල්ලීම සිද්ධි කළමනාකරුවෙකු නැවත විවෘත කළේය. ඔබට තවදුරටත් යාවත්කාලීන කිරීම් ලැබෙනු ඇත.",
+  "No verified official Tamil name; the English name is used.": "සත්‍යාපිත නිල දෙමළ නමක් නැත; ඉංග්‍රීසි නම භාවිත කෙරේ.",
   "until {date}": "{date} දක්වා",
   "Request cancelled": "ඉල්ලීම අවලංගු කළා",
   "Reason for cancelling": "අවලංගු කිරීමට හේතුව",

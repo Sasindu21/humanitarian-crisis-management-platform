@@ -191,7 +191,7 @@ export default function AdministrativeDivisionDirectory({ role }) {
             <div className="operations-row" key={row.id}>
               <strong>{row.nameEnglish} ({row.code}) · {t(row.isOfficiallyVerified ? 'Verified' : 'Pending verification')}</strong>
               {row.nameSinhala ? <p lang="si">{row.nameSinhala}</p> : <p className="operations-detail">{t('Sinhala name not provided by the official source.')}</p>}
-              {row.nameTamil ? <p lang="ta">{row.nameTamil}</p> : <p className="operations-detail">{t('Tamil name not provided by the official source.')}</p>}
+              {row.nameTamil ? <p lang="ta">{row.nameTamil}</p> : <p className="operations-detail">{t('No verified official Tamil name; the English name is used.')}</p>}
               {row.officialSourceUrl && <a href={row.officialSourceUrl} target="_blank" rel="noreferrer">{t('Official source ↗')}</a>}
               {isAdmin && (
                 <div className="operations-actions">

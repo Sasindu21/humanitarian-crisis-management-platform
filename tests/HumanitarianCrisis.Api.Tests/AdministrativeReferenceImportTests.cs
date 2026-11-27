@@ -49,12 +49,14 @@ public sealed class AdministrativeReferenceImportTests
             Assert.Equal(339, body.RootElement.GetProperty("dsInserted").GetInt32());
             Assert.Equal(13978, body.RootElement.GetProperty("gnInserted").GetInt32());
             Assert.Equal(530, body.RootElement.GetProperty("gnUnverified").GetInt32());
+            Assert.Equal(11917, body.RootElement.GetProperty("gnTamilFilled").GetInt32());
         }
         using (var second = await PostAsync(client, "/api/locations/import-ds-gn-reference", admin))
         {
             using var body = JsonDocument.Parse(await second.Content.ReadAsStringAsync());
             Assert.Equal(0, body.RootElement.GetProperty("dsInserted").GetInt32());
             Assert.Equal(0, body.RootElement.GetProperty("gnInserted").GetInt32());
+            Assert.Equal(0, body.RootElement.GetProperty("gnTamilFilled").GetInt32());
         }
 
         await using var scope = app.Services.CreateAsyncScope();
@@ -64,7 +66,12 @@ public sealed class AdministrativeReferenceImportTests
         // Northern Province codes differ between systems; matching by name keeps Mannar's DS divisions under Mannar.
         var mannarDs = await db.DSDivisions.Include(row => row.District).FirstAsync(row => row.Code.StartsWith("LK42"));
         Assert.Equal("Mannar", mannarDs.District.NameEnglish);
-        Assert.Equal(0, await db.GNDivisions.CountAsync(row => row.NameTamil != null));
+        // COD-AB has no Tamil GN names; only MOHA-matched names are filled, the rest fall back to English.
+        Assert.Equal(11917, await db.GNDivisions.CountAsync(row => row.NameTamil != null));
+        var wellawattaNorth = await db.GNDivisions.SingleAsync(row => row.Code == "LK1127085");
+        Assert.Equal("Wellawatta North", wellawattaNorth.NameEnglish);
+        Assert.Equal("வெல்லவத்தை வடக்கு", wellawattaNorth.NameTamil);
+        Assert.Equal("වැල්ලවත්ත උතුර", wellawattaNorth.NameSinhala);
         Assert.Equal(530, await db.GNDivisions.CountAsync(row => !row.IsOfficiallyVerified));
         Assert.Equal(AdministrativeReferenceImporter.SourceUrl, (await db.GNDivisions.FirstAsync()).OfficialSourceUrl);
     }

@@ -1,5 +1,19 @@
 # HUMANAID Final System Verification
 
+## Official Tamil GN division names: 27 November 2026 (main `0039ea6`)
+
+| Check | Result |
+|---|---|
+| Source verification | The 25 official MOHA district GN lists were retrieved directly (14,020 rows, SHA-256 archived; 11,917 imported + 2,103 excluded = 14,020). The supplementary GitHub copy agrees on 12,332 rows and was used only as a cross-check |
+| Matching | 11,917 accepted (tier A English 11,179; tier B Sinhala 738). 2,103 excluded with reasons. 596 of our GN codes have no official row |
+| Migration rehearsal (`HUMANAID_MigTest_20261127_02`) | Up, then Down, then Up again: 11,917 Tamil names, byte-identical to the reference. A recorded different Tamil value was preserved. IDs, English/Sinhala names, DS, provinces, districts and password hashes unchanged |
+| Backend xUnit | **209/209 passed** (1 new reference-integrity test; the import test now asserts the 11,917 Tamil names) |
+| Frontend | lint clean; **51/51 passed**; build succeeded |
+| SQL Server + Chrome E2E (`HUMANAID_E2E_20261127_03`) | **240/240 checks passed** (all 238 earlier checks plus 2 new: the import fills 11,917 MOHA Tamil names; Tamil GN search); 0 unhandled server errors; axe 0 violations |
+| `HumanitarianCrisisDB` after migration 14 | 11,917 GN Tamil names, byte-identical to the reference. Checksums unchanged for users, password hashes, requests, inventory, shelters, donations, provinces, districts, DS and all other GN columns |
+
+**Defect found and fixed during the run.** The first DS/GN import on a new SQL Server database timed out after 30 s. It had filled Tamil names with one `UPDATE` per GN while the machine was under memory pressure. On SQL Server the fill is now set-based (shared with the migration), and the one-off import allows 5 minutes per command.
+
 ## Official multilingual location names: 27 November 2026 (main `c8324e3`)
 
 | Check | Result |

@@ -6,7 +6,7 @@
     "retrieved": "2026-11-27",
     "method": "Sinhala from the PDF Unicode text layer with doubled vowel signs removed, checked against the rendered page; Tamil decoded from the PDF's Bamini-font text layer and checked against the rendered page. Generic words (Province / District, පළාත / දිස්ත්‍රික්කය, மாகாணம் / மாவட்டம்) are omitted, matching the stored English names.",
     "notes": [
-      "LK-43 Mannar: the district heading prints මන්නාරම් (with hal kirima); the DS row prints මන්නාරම.",
+      "LK-43 Mannar: stored as මන්නාරම, as printed in the DCS table's Mannar DS row and in the Ministry of Home Affairs LIFe code register (http://moha.gov.lk:8090/lifecode); the DCS district heading prints මන්නාරම් (with hal kirima). Corrected on 27 November 2026 at the owner's request.",
       "LK-61 Kurunegala: the source prints குருனாகல் (with ன) in both the district and DS rows; the commonly used form is குருநாகல். Kept as printed; native-speaker review recommended.",
       "LK-92 Kegalle: the district heading's Tamil text layer is corrupt; கேகாலை is taken from the same table's Kegalle DS row."
     ]
@@ -137,7 +137,7 @@
     {
       "code": "LK-43",
       "nameEnglish": "Mannar",
-      "nameSinhala": "මන්නාරම්",
+      "nameSinhala": "මන්නාරම",
       "nameTamil": "மன்னார்"
     },
     {
