@@ -49,6 +49,8 @@ Documentation files:
 
 ## 4. Test and Build Results
 
+The results in this section are the historical FE-001 implementation checkpoint. They are retained for context; see Section 14 for the later synchronized frontend and isolated integration verification.
+
 Before FE-001:
 
 - ESLint: passed.
@@ -74,7 +76,7 @@ Available browser verification:
 - Landing page at `http://localhost:5173` loaded and exposed the expected language switcher, navigation, emergency contacts, and content landmarks.
 - Backend readiness at `http://localhost:5083/health/ready` was reachable.
 
-Not yet verified in this session:
+Not yet verified at that implementation checkpoint:
 
 - Authenticated citizen or staff workflow.
 - FE-001 empty-state in the rendered citizen request page.
@@ -86,9 +88,9 @@ Not yet verified in this session:
 
 ## 6. API, Database, and Safety Status
 
-The FE-001 change does not bypass backend validation or authorization. It only improves frontend presentation and navigation. The assistance request submit action remains disabled unless a report is ready and selected.
+The FE-001 change does not bypass backend validation or authorization. It only improves frontend presentation and navigation. The assistance request submit action remains disabled unless report data is ready; the required crisis-report selector prevents submission until a report is selected.
 
-No database reset, data deletion, migration change, backend logic change, AI algorithm change, secret commit, external email/SMS, or emergency call was performed. No synthetic report was created because database isolation and cleanup behavior was not first executed or reviewed.
+At that checkpoint, no database reset, data deletion, migration change, backend logic change, AI algorithm change, secret commit, external email/SMS, or emergency call was performed. No synthetic report had been created because database isolation and cleanup behavior had not yet been executed or reviewed. Later synthetic testing is described separately in Section 8 and used the local Development database.
 
 ## 7. Known Limitations and Dependencies
 
@@ -96,7 +98,7 @@ No database reset, data deletion, migration change, backend logic change, AI alg
 - Browser role testing requires authenticated accounts and browser automation state.
 - Native Sinhala and Tamil speakers must review translated text.
 - End-to-end tests must only run against an isolated database or explicitly designed test database.
-- The original coursework or final presentation guidelines were not separately located during this session; implementation remains based on the repository compliance matrix and the supplied prompt.
+- The original coursework or final presentation guidelines had not been separately located at that checkpoint; implementation was based on the repository compliance matrix and the supplied prompt.
 
 ## 8. Continuation Session Browser and Integration Evidence
 
@@ -147,7 +149,9 @@ The local readiness endpoint returned HTTP 200 and the actual browser successful
 - Temporary credential-rotation and AI acceptance scripts were kept outside the repository and removed after use.
 - Remaining role provisioning is limited only by the normal API registration rate limit. No limiter bypass was attempted.
 
-## 12. Final Continuation Audit Results
+## 12. Historical Continuation Audit Results
+
+The E2E limitation below records the status before the later isolated real-backend integration run. It is not the current synchronized verification status; see Section 14.
 
 - The exact branch divergence values were captured from `git rev-list --left-right --count` in the final terminal verification and are included in the final acceptance report rather than being restated as fixed documentation counts.
 - Normal registration availability was tested once and returned HTTP 201. No registration limiter was disabled or evaded.
@@ -156,8 +160,8 @@ The local readiness endpoint returned HTTP 200 and the actual browser successful
 - Individual staff browser dashboards could not be driven without exposing protected passwords to browser automation code. API authentication and role permissions were verified, but UI dashboard sessions remain human/secret-safe automation blocked.
 - Keyboard Tab/Shift+Tab and visible focus were tested on landing/authentication pages. Axe scans returned 0 violations in sampled scopes. Native screen-reader, physical-device, and dialog focus-restoration tests remain pending.
 - English, Sinhala, and Tamil public/authentication text switched successfully and showed no document overflow at the sampled widths. Native-speaker review remains pending.
-- E2E artifacts were published successfully, but execution was blocked because the E2E script requires SQL Server at `localhost` and this machine exposes only LocalDB/MSSQLLocalDB. The script will not be modified to weaken its isolated-database guard.
-- Final automated results: 46 tests passed, lint passed, and production build passed.
+- At this point E2E execution was blocked because the E2E script required SQL Server at `localhost` and the test environment exposed only LocalDB/MSSQLLocalDB. The script was not modified to weaken its isolated-database guard.
+- At this point the frontend suite had 46 tests passing, lint passed, and the production build passed.
 
 ## 13. Remaining Manual Actions
 
@@ -185,3 +189,44 @@ Completes the Member 1 FE-001 assistance-request empty-state experience with loa
 ## Sinhala Summary
 
 Member 1 scope එකේ ප්‍රධාන පුරෝකථනය වූ FE-001 සහාය ඉල්ලීම් පිටුව සඳහා තවමත් අර්බුද වාර්තා නොමැති අවස්ථාවේ clear guidance එකක් එකතු කරන ලදී. වාර්තා පූරණය වෙමින් තිබීම, API දෝෂයක්, හෝ වාර්තා නොමැති වීම වෙන් වෙන්ව පෙන්වනු ලබන අතර වාර්තා සෑදීමට ඊළඟ ක්‍රියාව සිදු කිරීමට බොත්තමක් ඇත. Backend validation, authorization, database records, AI logic හෝ secrets කිසිවක් වෙනස් කර නැත. Post-change tests 46ම pass වී ඇත. Browser role testing, synthetic database workflow, responsive testing සහ native language review තවම manual සත්‍යාපනය අවශ්‍ය වේ.
+
+## 14. Current Synchronized Verification — 2026-11-27
+
+These results supersede the historical frontend and E2E status above where they differ. The E2E results came from a separate isolated test worktree and disposable local SQL Server databases; they are not production deployment verification.
+
+### Synchronized frontend and CI
+
+- Frontend automated tests: 54 passed, 0 failed, 0 skipped.
+- ESLint: 0 errors and 0 warnings.
+- Production build: PASS.
+- Frontend CI and Backend CI: SUCCESS.
+
+### Separate isolated real-backend integration
+
+- Ledger entries: 263; executed: 255; passed: 255; failed: 0; blocked: 4; not tested: 4.
+- Browser-specific checks: 65; API/backend checks: 190.
+- SQL Server EF Core migrations applied: 15/15.
+- Real external notifications sent: 0.
+- These results verify the recorded isolated scenarios only; they do not establish production service readiness or external-provider delivery.
+
+### Targeted staff dashboard evidence
+
+- Evidence 109 targeted run: 15 PASS, 1 FAIL.
+- Evidence 109 remains recorded as 15 PASS, 1 FAIL. Its failed browser-error assertion counted two request-cancellation `AbortError` values in the instrumentation; it is preserved as a failure and is not relabeled as a pass or confirmed application defect.
+- Evidence 111 is a separate targeted real-backend browser run against disposable SQL Server database `HUMANAID_E2E_FINAL_20261127_09`. All 15 migrations were applied; `DBCC CHECKDB` passed.
+- Dashboard statistics settled at Reports 2, Critical reports 1, Pending reports 1, and People affected 49. Operations widgets settled, the reports view showed both synthetic reports, and navigation back to the dashboard succeeded. All 13 observed dashboard API responses returned HTTP 200.
+- Reliable instrumentation recorded 0 uncaught page exceptions, 0 console errors, 0 unhandled promise rejections, 0 page error events, 0 failed API responses, 0 API network failures, and 0 request cancellations.
+- The page made no non-loopback requests. The browser's deny-only local proxy blocked 14 external connection attempts; no external destination was contacted, but the proxy did not retain destination details, so the source of those attempts is unverified. The zero-external-attempt assertion is therefore not marked as passed.
+- No notification captures or real external notifications occurred during Evidence 111. See the external Evidence 111 screenshot and instrumentation JSON for raw results.
+
+### FE-001 screenshot evidence
+
+- The corrected tracked FE-001 image and Evidence 110 show the Tamil empty state at a 390px mobile viewport with zero crisis reports, translated guidance, a create-report action, and disabled submission.
+- Evidence 110 used local frontend API mocks only; it is not evidence of a real-backend or production workflow.
+
+### Human acceptance still outstanding
+
+- Sinhala and Tamil native-speaker review.
+- Actual screen-reader evaluation.
+- Physical Android/iOS device testing.
+- Staff dashboard usability review.
