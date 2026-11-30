@@ -1,3 +1,5 @@
+import { apiUrl } from './apiUrl.js'
+
 const STORAGE_KEY = 'humanaid.session'
 
 export function clearSession() {
@@ -35,7 +37,8 @@ export async function authenticatedFetch(url, options = {}) {
   }
   const headers = new Headers(options.headers || {})
   headers.set('Authorization', `Bearer ${token}`)
-  const response = await fetch(url, { ...options, headers })
+  const resolvedUrl = apiUrl(url)
+  const response = await fetch(resolvedUrl, { ...options, headers })
   if (response.status === 401) {
     const activeToken = getStoredSession()?.accessToken
     if (!activeToken || activeToken === token) {

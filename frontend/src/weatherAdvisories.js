@@ -1,3 +1,5 @@
+import { apiUrl } from './apiUrl.js'
+
 export const WEATHER_SOURCE = 'https://was.meteo.gov.lk'
 export const WEATHER_LANGUAGES = { en: 'English', si: 'සිංහල', ta: 'தமிழ்' }
 
@@ -33,7 +35,7 @@ export function parseAdvisories(xml) {
 }
 
 export async function getAdvisories(language, signal) {
-  const response = await fetch(`/api/weather-advisories/${language}`, {
+  const response = await fetch(apiUrl(`/api/weather-advisories/${language}`), {
     credentials: 'omit',
     signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
   })

@@ -568,7 +568,7 @@ function App({ user, onLogout }) {
                   <p>{t(canCoordinate ? 'Search and manage submitted incidents.' : 'Search submitted incidents.')}</p>
                 </div>
                 {!loading && !apiError && <span className="count-chip">
-                  {filteredReports.length} reports
+                  {t('{count} reports', { count: filteredReports.length })}
                 </span>}
               </div>
 
@@ -609,7 +609,15 @@ function App({ user, onLogout }) {
           )}
 
           <Suspense fallback={<p className="state-message" role="status">{t('Loading…')}</p>}>
-          {page === 'requests' && <RequestsPage crisisReports={apiError ? [] : reports} canCoordinate={canCoordinate} canManageCases={access.cases} />}
+          {page === 'requests' && <RequestsPage
+            crisisReports={apiError ? [] : reports}
+            canCoordinate={canCoordinate}
+            canManageCases={access.cases}
+            loadingReports={loading}
+            reportsError={apiError}
+            onCreateReport={openCreate}
+            onRetryReports={refreshReports}
+          />}
           {page === 'inventory' && access.logistics && <InventoryPage canEdit={access.logistics} />}
           </Suspense>
           {(page === 'map' || page === 'directory') && (

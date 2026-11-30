@@ -646,6 +646,14 @@ button:disabled {
 }
 
 @media (max-width: 540px) {
+  .topbar {
+    padding-inline: 12px;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
   .stat-grid {
     grid-template-columns: 1fr;
   }

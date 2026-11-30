@@ -36,9 +36,10 @@ export default function OpenStreetMapMap({
   useEffect(() => {
     if (!element.current) return undefined
     const map = L.map(element.current, { scrollWheelZoom: false }).setView([7.8731, 80.7718], 7)
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+      subdomains: 'abc',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Tiles style by <a href="https://www.hotosm.org/" target="_blank" rel="noreferrer">Humanitarian OpenStreetMap Team</a> hosted by <a href="https://openstreetmap.fr/" target="_blank" rel="noreferrer">OpenStreetMap France</a>',
     }).addTo(map)
     const layers = L.layerGroup().addTo(map)
     mapRef.current = map

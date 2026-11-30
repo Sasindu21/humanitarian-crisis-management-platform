@@ -108,6 +108,45 @@
   line-height: 1.5;
 }
 
+.emergency-info-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 14px 22px 4px;
+  padding: 10px 14px;
+  background: #fff5f5;
+  border: 1px solid #f5c2c7;
+  border-radius: 10px;
+  color: #7f1d1d;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.emergency-info-icon {
+  flex-shrink: 0;
+  color: #b91c1c;
+  margin-top: 2px;
+}
+
+.emergency-info-text {
+  margin: 0;
+}
+
+.emergency-tel-link {
+  font-weight: 700;
+  color: #991b1b;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.emergency-tel-link:hover,
+.emergency-tel-link:focus-visible {
+  color: #7f1d1d;
+  outline: 2px solid #b91c1c;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 .operations-reasons {
   margin: 8px 0;
   padding-inline-start: 23px;
@@ -120,7 +159,8 @@
     padding-inline: 14px;
   }
 
-  .operations-feedback {
+  .operations-feedback,
+  .emergency-info-banner {
     margin-inline: 14px;
   }
 }
