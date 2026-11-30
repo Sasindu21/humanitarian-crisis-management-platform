@@ -1,0 +1,1 @@
+var e=((globalThis.process!==void 0&&{}.VITE_API_BASE_URL?{}.VITE_API_BASE_URL:``)||``).replace(/\/+$/,``);function t(t){if(!t||typeof t!=`string`||/^https?:\/\//i.test(t))return t;let n=t.startsWith(`/`)?t:`/${t}`;return e?`${e}${n}`:n}export{t};
