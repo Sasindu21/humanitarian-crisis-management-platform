@@ -119,6 +119,22 @@ Prices and free-tier limits change; confirm them before choosing. No paid resour
 | Azure App Service (Linux, B1 or free F1 for trials) + Azure SQL Database (free serverless offer or Basic) | Managed HTTPS, managed backups | Set the environment variables as App Settings and the secrets in Key Vault; Azure for Students credit may apply |
 | Free ASP.NET + MS SQL shared hosts | Coursework demonstrations only | Limited resources and custom-domain HTTPS; not for real personal data |
 
+### Separate frontend and backend hosting (for example Vercel + Railway)
+
+Contributed by IsumDilhara and adapted for SQL Server. The single-origin options above remain the default.
+
+- **Frontend:** deploy `frontend/` as a static Vite site. `frontend/vercel.json` rewrites every path to
+  `index.html` so `/reset-password` and other client routes load. Set `VITE_API_BASE_URL` to the backend's
+  public HTTPS origin at build time (see `frontend/.env.example`); `frontend/src/apiUrl.js` prefixes `/api/...`
+  requests with it. Leave it empty for local and single-origin hosting.
+- **Backend:** use the `Dockerfile` and the variables in `railway.env.example`. `Cors__AllowedOrigins__0` and
+  `PasswordReset__FrontendOrigin` must be the exact frontend HTTPS origin. Mount a persistent volume for
+  `DataProtection__KeysPath`.
+- **Database:** SQL Server only. The PostgreSQL migration in the source repository was not adopted.
+- **Map tiles:** the map uses Humanitarian OpenStreetMap tiles from `*.tile.openstreetmap.fr`; the backend
+  Content-Security-Policy allows that host (checked by `frontend/test/mapTileCsp.test.js`).
+- **Not verified:** no hosted Vercel or Railway deployment was created or tested during this work.
+
 A public deployment that holds real personal data also needs a privacy notice, a data-retention decision,
 monitoring and alerting, and a penetration test. None of these exist yet.
 

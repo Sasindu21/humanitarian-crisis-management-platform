@@ -3,6 +3,13 @@
 The latest entry is first. Each entry records what was done, the evidence, and what remains, so another
 coding agent can continue without repeating work.
 
+## 30 November 2026: final integration of IsumDilhara's repository (Claude Code)
+
+- Compared file contents against `IsumDilhara/humanitarian-crisis-management-platform-2026@4c6ae2a`; every decision is in `docs/FINAL-INTEGRATION-REPORT.md`.
+- Integrated the capture-only E2E mode (with stronger database validation), SQL Server error helpers, the CSP fix for HOT map tiles and a safer `railway.env.example`; rebuilt `backend/wwwroot`.
+- Rejected: PostgreSQL provider and migration, weaker Production checks, trusting every proxy, ignoring role-seeding failures.
+- Results: xUnit 232/232, frontend 55/55, E2E 260/260 (`HUMANAID_E2E_FINAL_20261130_04`). E2E databases `_01`–`_04` left in place (drop only with owner approval).
+
 ## 27 November 2026: official Tamil GN names (Claude Code)
 
 - **Git:** PR #17 merged; main fast-forwarded to `0039ea6` (107 commits) and main CI passed. The PR #17 branch was deleted after a bundle backup (`HUMANAID-after-pr17-0039ea6.bundle`).

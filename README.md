@@ -100,6 +100,7 @@ No credentials are committed. To demonstrate every role on your own machine:
 | AI decision support | [docs/AI.md](docs/AI.md) |
 | Security | [docs/SECURITY.md](docs/SECURITY.md) |
 | Testing and results | [docs/TESTING.md](docs/TESTING.md), [docs/FINAL-TEST-REPORT.md](docs/FINAL-TEST-REPORT.md) |
+| Final integration (IsumDilhara's repository) and change summary | [docs/FINAL-INTEGRATION-REPORT.md](docs/FINAL-INTEGRATION-REPORT.md) |
 | Runtime stability and performance | [docs/RUNTIME-STABILITY.md](docs/RUNTIME-STABILITY.md) |
 | Deployment, hosting, backups, providers | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [deploy/](deploy) |
 | Troubleshooting | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
@@ -131,6 +132,7 @@ No credentials are committed. To demonstrate every role on your own machine:
 - Financial donation and expenditure processing is disabled; the application records manual bookkeeping entries only. It does not move money or supplies.
 - AI features (classification, triage, matching, shortage ranking, anomaly signals, crisis briefings and the help assistant) are deterministic rules and fixed templates, not machine-learning or generative models. They are advisory; an authorized human approves operational decisions.
 - Evidence files are stored in SQL Server (up to 5 MB, 5 per request); plan database storage accordingly.
+- Separate frontend/backend hosting (Vercel + Railway templates) is documented but has not been deployed or tested. Behind a proxy with changing addresses, the per-IP login and registration limits are shared by all clients.
 - See the final test report for the full list of unverified external-service and operational scenarios.
 
 Production packaging, configuration and rollback are documented in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The repeatable SQL Server, browser and stability tests are in [tests/e2e](tests/e2e/README.md). The implementation traceability matrix is in [docs/REQUIREMENTS-COMPLIANCE.md](docs/REQUIREMENTS-COMPLIANCE.md).
