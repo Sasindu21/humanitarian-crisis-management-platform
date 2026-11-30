@@ -1,5 +1,11 @@
 # HUMANAID Final System Verification
 
+## Final integration of IsumDilhara's repository: 30 November 2026
+
+Backend xUnit **232/232**; frontend lint clean, **55/55**, build succeeded; SQL Server + Chrome E2E in capture-only
+mode **260/260** (`HUMANAID_E2E_FINAL_20261130_04`). Full details, defects found and what is not verified:
+[FINAL-INTEGRATION-REPORT.md](FINAL-INTEGRATION-REPORT.md).
+
 ## Official Tamil GN division names: 27 November 2026 (main `0039ea6`)
 
 | Check | Result |

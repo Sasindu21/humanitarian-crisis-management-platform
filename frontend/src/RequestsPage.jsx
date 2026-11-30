@@ -8,6 +8,7 @@ import LocationCapture from './LocationCapture.jsx'
 import './RequestsPage.css'
 import { t } from './i18n.js'
 import CaseDetails from './CaseDetails.jsx'
+import { getCrisisReportSelectionState } from './crisisReportSelection.js'
 
 const types = ['Food', 'Water', 'Medicine', 'Shelter', 'Rescue', 'Transport', 'Accessibility']
 const PAGE_SIZE = 25
@@ -100,7 +101,10 @@ async function readError(response) {
   return body?.message || body?.title || t('Request failed (HTTP {status}).', { status: response.status })
 }
 
-export default function RequestsPage({ crisisReports = [], canCoordinate = true, canManageCases = false }) {
+export default function RequestsPage({
+  crisisReports = [], canCoordinate = true, canManageCases = false,
+  loadingReports = false, reportsError = '', onCreateReport = () => {}, onRetryReports = () => {},
+}) {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(true)
   const [listError, setListError] = useState('')
@@ -123,6 +127,11 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true,
   const [page, setPage] = useState(1)
   const [paging, setPaging] = useState({ total: 0, totalPages: 1 })
   const [query, setQuery] = useState('')
+  const crisisReportSelectionState = getCrisisReportSelectionState({
+    loading: loadingReports,
+    error: reportsError,
+    reportCount: crisisReports.length,
+  })
 
   // Debounce typing so the server is queried once the user pauses.
   useEffect(() => {
@@ -356,8 +365,23 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true,
               <textarea required maxLength={2000} rows={4} name="description" value={form.description} onChange={changeField} placeholder={t('What is needed and why? English, Sinhala or Tamil are supported.')} />
             </label>
           </div>
-          {crisisReports.length === 0 && <p className="request-hint">{t('No crisis reports available yet. Create a crisis report first, then return here.')}</p>}
-          <button type="submit" disabled={saving || crisisReports.length === 0} className="primary-button">
+          {crisisReportSelectionState === 'loading' && <p className="request-hint" role="status">{t('Loading crisis reports...')}</p>}
+          {crisisReportSelectionState === 'error' && (
+            <div className="request-crisis-empty request-crisis-error" role="alert">
+              <strong>{t('Crisis report data unavailable.')}</strong>
+              <button type="button" className="outline-button" onClick={onRetryReports}>{t('Retry loading crisis reports')}</button>
+            </div>
+          )}
+          {crisisReportSelectionState === 'empty' && (
+            <div className="request-crisis-empty" role="status">
+              <div>
+                <strong>{t('No crisis reports available')}</strong>
+                <p>{t('No crisis reports are available yet. Create a crisis report first, then return here.')}</p>
+              </div>
+              <button type="button" className="primary-button" onClick={onCreateReport}>{t('Create crisis report')}</button>
+            </div>
+          )}
+          <button type="submit" disabled={saving || crisisReportSelectionState !== 'ready'} className="primary-button">
             {t(saving ? 'Submitting…' : 'Submit assistance request')}
           </button>
         </form>

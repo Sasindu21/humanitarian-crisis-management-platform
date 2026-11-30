@@ -65,9 +65,28 @@ export function SupportAssistantPanel({ onNavigate }) {
     }
   }
 
+  const emergencyNotice = t('In immediate danger call 119 (police) or 1990 (ambulance).')
+
   return (
     <RecordsPanel title="Help assistant" description="Ask about emergencies, shelter, supplies, request status, volunteering, donations or alerts. Answers are fixed guidance, not a person.">
-      <p className="operations-detail">{t('In immediate danger call 119 (police) or 1990 (ambulance).')}</p>
+      <div className="emergency-info-banner" role="note" aria-label={t('Emergency contact numbers')}>
+        <svg className="emergency-info-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+        <p className="emergency-info-text" lang={language}>
+          {emergencyNotice.split(/(119|1990)/g).map((part, index) =>
+            part === '119' || part === '1990' ? (
+              <a key={index} href={`tel:${part}`} className="emergency-tel-link">
+                {part}
+              </a>
+            ) : (
+              part
+            )
+          )}
+        </p>
+      </div>
       <div className="assistant-log" aria-live="polite">
         {conversation.map((item, index) => (
           <div key={index} className="assistant-turn">

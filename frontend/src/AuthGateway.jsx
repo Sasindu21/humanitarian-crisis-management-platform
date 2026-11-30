@@ -7,6 +7,7 @@ import BrandMark from './BrandMark.jsx'
 import './AuthGateway.css'
 
 import { clearSession, getStoredSession, saveSession } from './authApi.js'
+import { apiUrl } from './apiUrl.js'
 import { browserStorage, clearOfflineData } from './offlineRequests.js'
 import { disablePushOnSignOut } from './pushClient.js'
 import { AUTH_LANGUAGES, getAuthText } from './authTranslations.js'
@@ -129,7 +130,7 @@ export default function AuthGateway({ recoveryEntry }) {
         setInfo(message)
         return
       }
-      const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register'
+      const endpoint = apiUrl(mode === 'login' ? '/api/auth/login' : '/api/auth/register')
       const payload = mode === 'login'
         ? { email: form.email.trim(), password: form.password }
         : { fullName: form.fullName.trim(), email: form.email.trim(), password: form.password }

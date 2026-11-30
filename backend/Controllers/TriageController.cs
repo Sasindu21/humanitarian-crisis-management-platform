@@ -7,7 +7,6 @@ using HumanitarianCrisis.Api.Operations;
 using HumanitarianCrisis.Api.Operations.Triage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace HumanitarianCrisis.Api.Controllers;
@@ -152,7 +151,7 @@ public sealed class TriageController(
         {
             return Conflict(new { message = "The request was updated while it was being assessed. Refresh the queue." });
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 or 547 })
+        catch (DbUpdateException ex) when (SqlErrors.IsUniqueViolation(ex) || SqlErrors.IsForeignKeyViolation(ex))
         {
             return Conflict(new { message = "This request already has an assessment or was removed. Refresh the queue." });
         }

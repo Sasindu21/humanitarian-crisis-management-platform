@@ -1,3 +1,5 @@
+import { apiUrl } from './apiUrl.js'
+
 export const FORGOT_PASSWORD_MESSAGE = 'If an account matches that email, a password reset link will be sent.'
 export const RESET_PASSWORD_MESSAGE = 'Password reset successfully. Please sign in.'
 const INVALID_LINK_MESSAGE = 'This reset link is invalid or has expired. Request a new link.'
@@ -45,7 +47,7 @@ export function validateResetPassword(password, confirmation) {
 async function recoveryRequest(path, payload) {
   let response
   try {
-    response = await fetch(path, {
+    response = await fetch(apiUrl(path), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

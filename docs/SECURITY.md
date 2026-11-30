@@ -53,6 +53,23 @@ Each control is listed with where it is implemented and how it is verified. Auto
 - **Scan on 26 November 2026.** The scan covered the 267 Git-bound text files. It found only synthetic test passwords for in-memory test databases and CI passwords generated per run. No real keys, tokens or personal email addresses.
 - **Demo accounts** (`scripts/New-DemoAccounts.ps1`): only on a local Development site; random passwords written to `%LOCALAPPDATA%\HUMANAID\demo-accounts.txt`, readable only by the current Windows user.
 
+## Isolated end-to-end test mode
+
+`backend/E2eTestSupport.cs` (adapted from IsumDilhara's repository) is active only when **both**
+`ASPNETCORE_ENVIRONMENT=E2E` and `Testing:E2E=true` are set; either one alone stops startup. In that mode:
+
+- The connection string must name a local SQL Server (`localhost`, `.`, `(local)` or `127.0.0.1`, optionally
+  with an instance name) and a disposable `HUMANAID_E2E_[FINAL_]<yyyymmdd>_<nn>` database. `HumanitarianCrisisDB`
+  and other names are refused at startup (`E2eTestSafetyTests`).
+- Email, SMS and Web Push senders are replaced by a sender that posts to an HTTP loopback `/capture`
+  endpoint, and every `HttpClient` request to a non-loopback host is rejected before it is sent.
+- HTTPS redirection and HSTS are skipped because the harness uses plain HTTP on loopback. Production and
+  Development behaviour is unchanged.
+
+The source repository's other startup changes were **not** adopted: trusting every forwarding proxy
+(`KnownNetworks.Clear()`), which would let clients spoof their IP and bypass rate limits, and catching role-seeding
+failures at startup, which would let the app run without its roles.
+
 ## Production fail-fast (`ProductionReadiness`)
 
 The API will not start in Production if any of these is true:
@@ -77,4 +94,7 @@ vulnerabilities on 26 November 2026. The only new dependencies:
 - No external penetration test.
 - No formal WCAG audit.
 - TLS is configured on the host or proxy (see `deploy/`), not inside the app.
+- Behind a platform proxy with changing addresses (for example Railway), the app sees the proxy IP, so the
+  per-IP login and registration limits are shared by all clients until fixed proxy addresses can be listed in
+  `ForwardedHeaders:KnownProxies`.
 - Production log retention and alerting are the host's responsibility.

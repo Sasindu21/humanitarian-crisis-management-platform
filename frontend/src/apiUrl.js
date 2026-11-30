@@ -6,8 +6,8 @@
  */
 const envBase = (typeof import.meta !== 'undefined' && import.meta?.env?.VITE_API_BASE_URL)
   ? import.meta.env.VITE_API_BASE_URL
-  : (typeof process !== 'undefined' && process?.env?.VITE_API_BASE_URL)
-    ? process.env.VITE_API_BASE_URL
+  : (typeof globalThis.process !== 'undefined' && globalThis.process?.env?.VITE_API_BASE_URL)
+    ? globalThis.process.env.VITE_API_BASE_URL
     : ''
 
 const API_BASE = (envBase || '').replace(/\/+$/, '')

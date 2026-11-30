@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using HumanitarianCrisis.Api;
 using HumanitarianCrisis.Api.Analytics;
 using HumanitarianCrisis.Api.Data;
 using HumanitarianCrisis.Api.Events;
@@ -23,10 +24,23 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Isolated end-to-end test mode (tests/e2e/e2e-api.mjs). Both switches must agree, the database must be a
+// disposable local HUMANAID_E2E_* database, and notifications are captured on loopback instead of sent.
+var isE2eEnvironment = builder.Environment.IsEnvironment("E2E");
+if (isE2eEnvironment != builder.Configuration.GetValue<bool>("Testing:E2E"))
+    throw new InvalidOperationException("The E2E environment and Testing:E2E flag must be enabled together.");
+if (isE2eEnvironment)
+{
+    E2eTestSafety.ValidateConnectionString(builder.Configuration.GetConnectionString("DefaultConnection"));
+    E2eTestSafety.ValidateCaptureEndpoint(builder.Configuration["Testing:CaptureUri"]);
+}
 
 var corsOrigins = new List<string>();
 foreach (var configuredOrigin in builder.Configuration.GetSection("Cors:AllowedOrigins")
@@ -39,7 +53,8 @@ foreach (var configuredOrigin in builder.Configuration.GetSection("Cors:AllowedO
         || origin.Query.Length != 0
         || origin.Fragment.Length != 0
         || (origin.Scheme != Uri.UriSchemeHttps
-            && !(builder.Environment.IsDevelopment() && origin.Scheme == Uri.UriSchemeHttp && origin.IsLoopback)))
+            && !((builder.Environment.IsDevelopment() || isE2eEnvironment)
+                && origin.Scheme == Uri.UriSchemeHttp && origin.IsLoopback)))
         throw new InvalidOperationException(
             "Cors:AllowedOrigins must contain exact HTTPS origins; HTTP loopback is allowed only in Development.");
     corsOrigins.Add(origin.GetLeftPart(UriPartial.Authority));
@@ -70,7 +85,8 @@ builder.Services.AddSingleton<PasswordResetQueue>();
 builder.Services.AddHostedService<PasswordResetEmailWorker>();
 builder.Services.AddOptions<PasswordResetOptions>()
     .Bind(builder.Configuration.GetSection("PasswordReset"))
-    .Validate(options => PasswordResetOptions.IsValidOrigin(options.FrontendOrigin, builder.Environment.IsDevelopment()),
+    .Validate(options => PasswordResetOptions.IsValidOrigin(options.FrontendOrigin,
+            builder.Environment.IsDevelopment() || isE2eEnvironment),
         "PasswordReset:FrontendOrigin must be an HTTPS origin; HTTP loopback is allowed only in Development.")
     .ValidateOnStart();
 if (builder.Environment.IsProduction() && ProductionReadiness.Check(builder.Configuration) is { Count: > 0 } productionProblems)
@@ -280,6 +296,19 @@ builder.Services.AddHttpClient(VapidWebPushSender.HttpClientName, (services, cli
         services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PushOptions>>().Value.TimeoutSeconds, 2, 30)))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
 builder.Services.AddSingleton<IWebPushSender, VapidWebPushSender>();
+if (isE2eEnvironment)
+{
+    // Capture-only senders: no real email, SMS or Web Push provider is contacted, and any other
+    // outbound HttpClient request to a non-loopback host is rejected before it is sent.
+    builder.Services.RemoveAll<IEmailSender>();
+    builder.Services.AddSingleton<E2eCapturingNotificationSender>();
+    builder.Services.AddSingleton<IEmailSender>(services => services.GetRequiredService<E2eCapturingNotificationSender>());
+    builder.Services.RemoveAll<ISmsSender>();
+    builder.Services.AddSingleton<ISmsSender>(services => services.GetRequiredService<E2eCapturingNotificationSender>());
+    builder.Services.RemoveAll<IWebPushSender>();
+    builder.Services.AddSingleton<IWebPushSender>(services => services.GetRequiredService<E2eCapturingNotificationSender>());
+    builder.Services.AddSingleton<IHttpMessageHandlerBuilderFilter, E2eLoopbackOnlyHttpMessageHandlerBuilderFilter>();
+}
 builder.Services.AddScoped<INotificationChannel, PushNotificationChannel>();
 builder.Services.AddScoped<IOutboxEventSubscriber, ExternalChannelSubscriber>();
 
@@ -474,7 +503,7 @@ app.Use(async (context, next) =>
         context.Response.Headers["Content-Security-Policy"] =
             "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; "
             + "script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: "
-            + "https://tile.openstreetmap.org https://*.tile.openstreetmap.org; "
+            + "https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.tile.openstreetmap.fr; "
             + "font-src 'self' data:; connect-src 'self' https://was.meteo.gov.lk";
     }
     // Browsers must always fetch the newest service worker so fixes reach installed clients.
@@ -490,8 +519,11 @@ app.Use(async (context, next) =>
     }
     await next();
 });
-if (!app.Environment.IsDevelopment()) app.UseHsts();
-app.UseHttpsRedirection();
+if (isE2eEnvironment)
+    app.Logger.LogInformation("E2E local-only mode enabled: disposable SQL target validated; capture-only notifications and loopback HTTP guard active.");
+// The E2E harness talks plain HTTP on loopback only; every other environment keeps HSTS/redirect as before.
+if (!app.Environment.IsDevelopment() && !isE2eEnvironment) app.UseHsts();
+if (!isE2eEnvironment) app.UseHttpsRedirection();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -507,7 +539,7 @@ if (app.Configuration.GetValue<bool>("Operations:MigrateOnStartup"))
 
 await IdentityRoleSeeder.SeedRolesAsync(app.Services);
 
-if (app.Environment.IsDevelopment() &&
+if ((app.Environment.IsDevelopment() || isE2eEnvironment) &&
     app.Configuration["Operations:GrantAdminEmail"] is { Length: > 0 } adminEmail)
 {
     await using var adminScope = app.Services.CreateAsyncScope();
@@ -663,6 +695,8 @@ if (app.Environment.IsDevelopment())
 // 13. Run Application
 // =====================================================
 
-app.Run();
+await app.RunAsync();
+if (isE2eEnvironment)
+    app.Logger.LogInformation("E2E_LOOPBACK_HTTP_BLOCKED={BlockedRequests}", E2eLoopbackOnlyHttpMessageHandler.BlockedRequests);
 
 public partial class Program { }

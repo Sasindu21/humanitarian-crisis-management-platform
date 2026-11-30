@@ -85,7 +85,7 @@ public sealed class VolunteersController(ApplicationDbContext db) : ControllerBa
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException { Number: 2601 or 2627 })
+        catch (DbUpdateException ex) when (SqlErrors.IsUniqueViolation(ex))
         {
             return Conflict(new { message = "A profile was saved in another session. Refresh before retrying." });
         }
