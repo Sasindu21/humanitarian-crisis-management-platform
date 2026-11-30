@@ -96,3 +96,7 @@ The implementation results below are retained as a historical checklist. Current
 - [ ] Actual screen-reader evaluation.
 - [ ] Physical Android/iOS device testing.
 - [ ] Staff dashboard usability review.
+
+## 30 November reconciliation addendum
+
+See [final reconciliation](MEMBER-1-FINAL-RECONCILIATION.md) for the verified 22-file remote comparison, separate historical test scopes, academic drafts and remaining human acceptance. Existing historical results are preserved; no new runtime tests are claimed.
