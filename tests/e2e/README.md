@@ -1,55 +1,62 @@
-# End-to-end, UAT and stability tests
+# Isolated end-to-end testing
 
-These scripts run the **published application against an isolated SQL Server database** and drive it
-through the real HTTP API and a real Chrome browser. They are the repeatable UAT scenario from the
-coursework brief:
+`e2e-api.mjs` runs the real ASP.NET Core application against a newly created local SQL Server database and uses Chrome for browser workflows. It writes a case-by-case ledger, API results, server logs, and numbered screenshots to a new evidence directory outside the worktree.
 
-submit request → review → AI recommendation → approve/override → allocate resource and shelter → notify → complete and audit.
+## Safety controls
 
-## Safety
-
-- **Isolated database only.** The scripts refuse any database not named `HUMANAID_E2E_<yyyymmdd>_<nn>`, and EF creates it on first start. Never point them at `HumanitarianCrisisDB`.
-- **No stored credentials.** Every synthetic account gets a random password that is held in memory only and never written to disk or printed.
-- **No real email or SMS.** Email and SMS stay disabled, so deliveries are recorded as skipped. Web Push uses the developer's VAPID keys from user secrets, if they are set.
-- **Results are written to the output folder you choose:** `e2e-api-results.json`, server logs and screenshots.
+- The API harness accepts only a local instance (`localhost` or `localhost\SQLEXPRESS`) and a database named `HUMANAID_E2E_FINAL_<yyyymmdd>_<nn>`. It refuses the named protected databases and refuses an already-existing target before creating the new database.
+- Backend E2E mode requires both `ASPNETCORE_ENVIRONMENT=E2E` and `Testing:E2E=true`; it validates the effective connection string at startup. Production cannot enable these registrations accidentally.
+- Test accounts and passwords are synthetic and kept in memory. The runner creates no more than five accounts, uses one loopback client, and stops if registration returns HTTP 429.
+- `IEmailSender`, `ISmsSender`, and `IWebPushSender` are replaced by a capture-only sender. Captures go to an HTTP loopback endpoint. No real email, SMS, or Web Push service is called.
+- E2E `HttpClient` requests to non-loopback hosts are rejected before sending. Chrome uses a deny-only local proxy for non-loopback requests; the proxy has no upstream.
+- Frontend browser checks use normal form authentication where relevant and reuse tokens obtained through normal API authentication for additional role workspaces. Chrome uses a fresh temporary profile, which is removed during cleanup.
+- JWT, VAPID, account passwords, reset tokens, and temporary Data Protection keys are not written to evidence files. Evidence and logs must still be reviewed before sharing.
+- No production/Azure services, existing databases, source worktrees, or real notification providers are test targets.
 
 ## Prerequisites
 
-- .NET 10 SDK.
-- Node 22 or later.
-- Google Chrome (set `CHROME_PATH` if it is not installed in the default location).
-- Local SQL Server with Windows authentication.
-- The JWT settings in the backend user secrets; `scripts/Start-Website.ps1` creates them on first run.
-- For push checks, VAPID keys created with `scripts/New-VapidKeys.ps1`.
+- .NET 10 SDK and Node.js 22 or later.
+- Google Chrome at the default path, or `CHROME_PATH` pointing to the local executable.
+- A running local SQL Server instance (default `localhost`, or Express `localhost\SQLEXPRESS`) with Windows authentication and permission to create a disposable database.
+- `sqlcmd.exe` available on `PATH`.
+- Frontend dependencies already installed from the checked-in lockfile.
 
-## Run
+The harness does not use Development user secrets. Do not copy production credentials into its environment.
+
+## Run from a fresh isolated worktree
+
+Use a unique, currently absent temporary root and evidence directory. Example PowerShell commands:
 
 ```powershell
-# 1. Publish the app with a fresh frontend build into a temporary folder
-cd frontend; npm ci; npm run build; cd ..
-dotnet publish backend/HumanitarianCrisis.Api.csproj -c Release -o $env:TEMP\humanaid-e2e\app
-Remove-Item -Recurse -Force $env:TEMP\humanaid-e2e\app\wwwroot; Copy-Item -Recurse frontend\dist $env:TEMP\humanaid-e2e\app\wwwroot
+$repo = 'C:\path\to\isolated-worktree'
+$runRoot = Join-Path $env:TEMP 'humanaid-e2e-final-20261127-01'
+$evidence = Join-Path $runRoot 'evidence'
+$database = 'HUMANAID_E2E_FINAL_20261127_01'
 
-# 2. API + browser end-to-end run (port 5120) on a new isolated database
-node tests/e2e/e2e-api.mjs $env:TEMP\humanaid-e2e\app $env:TEMP\humanaid-e2e HUMANAID_E2E_20261126_01
+if (Test-Path $runRoot) { throw 'Choose a new, absent run directory.' }
+New-Item -ItemType Directory -Path $runRoot | Out-Null
+Set-Location (Join-Path $repo 'frontend')
+npm.cmd run build
+if (-not $?) { throw 'Frontend build failed.' }
 
-# 3. Sustained-load stability run (port 5121), here for 10 minutes
-node tests/e2e/stability.mjs $env:TEMP\humanaid-e2e\app $env:TEMP\humanaid-e2e HUMANAID_E2E_20261126_01 10
+Set-Location $repo
+dotnet publish backend\HumanitarianCrisis.Api.csproj --configuration Release --no-restore --output (Join-Path $runRoot 'app')
+if (-not $?) { throw 'Backend publish failed.' }
+Copy-Item -Path frontend\dist\* -Destination (Join-Path $runRoot 'app\wwwroot') -Recurse -Force
+
+node tests\e2e\e2e-api.mjs (Join-Path $runRoot 'app') $evidence $database 'localhost'   # or 'localhost\SQLEXPRESS'
 ```
 
-Use a new `_nn` suffix for each clean run. Old E2E databases can be dropped by a database administrator
-once their results are no longer needed.
+The API runner validates that `$evidence` does not already exist. It creates the database only after the local SQL Server and absent-database preflight succeeds. Existing databases and Azure targets are not accepted.
 
-## What is covered
+The evidence directory includes `e2e-test-ledger.json`, `e2e-api-results.json`, `e2e-server.log`, `evidence-index.json`, and `screens\`. Counts are derived from ledger entries; `PASS`, `FAIL`, `BLOCKED`, and `NOT TESTED` are distinct statuses.
 
-| Area | Checks |
-|---|---|
-| Accounts and roles | Registration; administrator bootstrap; granting all nine roles; JWT role claims; live permission matrix for 10 roles; anonymous 401 |
-| Citizen | Profile and language; requests with location; Sri Lanka bounds; own-records filtering; evidence upload (type sniffing, sandboxed download); feedback once after delivery |
-| AI and human decisions | Duplicate detection; anomaly signals; recommendation with score, confidence and reasons; approve, override (reason required) and reject; second decision refused |
-| Operations | Stock limits; allocation lifecycle to Fulfilled; shelter over-allocation refused; volunteer verification, matching and assignment; supply request → partner pledge → receipt; escalation, merge and timeline; crisis briefing in Sinhala; Tamil help assistant; OSRM route |
-| Lifecycle and records | Location reference import (admin only, 9/25/339/13,978, idempotent, hierarchy, GN search); crisis Pending→Active→Closed with closure blocked by open requests; request cancel (reason, audited) and DELETE refused once history exists; offline resubmission idempotency; authorised reopen; allocation cancel restores stock; negative stock and duplicate codes refused; shortage simulation saves nothing; expired volunteer windows not suggested or assignable; decline; donations review/receipt/collection/distribution limits, campaign progress, expenditure approval and audit; announcements publish/withdraw; map privacy; profile validation; password-reset enumeration; account deactivation and reactivation with audit |
-| Notifications | In-app notices; one Email, SMS and Push ledger row per notice; preferred language; volunteer assignment notice |
-| Security | Tampered JWT; immediate session end on role revocation; SQL-injection text; security headers; login rate limit 429 |
-| Browser | Sign-in in si/ta; password toggle; menus per role; si/ta translation coverage; 375/768/1440 px layouts; mobile menu; assistant; case timeline; real Web Push subscription, test delivery and unsubscribe on sign-out |
-| Runtime | EF command logging stays below Information; memory, handles and threads under sustained load (`stability.mjs`) |
+## Scope and limitations
+
+The actual case ledger records authentication, role authorization, citizen requests, request idempotency, rule-based triage and human reviews, resource allocation/concurrency/cancellation, shelter and volunteer workflows, donations/cases, location data, notifications, and browser behavior when those cases execute.
+
+The browser runner checks sign-in and password reset, logout, role-based workspace access, English/Sinhala/Tamil switching, axe WCAG A/AA findings, keyboard focus, request validation, delayed loading, offline queue synchronization, responsive widths, mobile navigation, and browser error recovery. Browser PushManager subscription is deliberately not attempted.
+
+Real SMTP/SMS/Web Push, external routing/geocoding/weather services, physical-device review, native-speaker review, and actual screen-reader testing are not represented as passing. See `BLOCKED` and `NOT TESTED` ledger entries.
+
+`stability.mjs` is not approved by this safety setup. It inherits the invoking environment, uses `Development`, accepts a broader database pattern, can load user secrets, registers accounts, and generates sustained write traffic. Do not run it against any database until it is independently rewritten and reviewed for the same database, network, notification, rate-limit, workload, and cleanup safeguards.
