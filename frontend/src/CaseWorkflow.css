@@ -5,3 +5,5 @@
 .case-workflow select, .case-workflow textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #adc5cf; border-radius: 8px; background: white; color: #123247; font: inherit; }
 .case-workflow [role="alert"] { color: #a7213d; }
 .case-workflow small { line-height: 1.6; }
+.case-workflow .merge-confirm { display: flex; align-items: flex-start; gap: 8px; }
+.case-workflow .merge-confirm input { width: auto; margin-top: 4px; }

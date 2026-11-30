@@ -1,6 +1,21 @@
 // Sinhala translations keyed by English source text. Placeholders in {braces} must be kept.
 // Prepared for the coursework prototype; review by a native Sinhala speaker is recommended before production use.
 export default {
+  'Current status': 'වත්මන් තත්ත්වය',
+  'This case is closed.': 'මෙම ඉල්ලීම අවසන් කර ඇත.',
+  'Action': 'ක්‍රියාව',
+  'Start work': 'වැඩ ආරම්භ කරන්න',
+  'Complete case': 'සහාය ලබාදීම අවසන් කරන්න',
+  'Cancel case': 'ඉල්ලීම අවලංගු කරන්න',
+  'Merge confirmed duplicate': 'තහවුරු කළ අනුපිටපත සම්බන්ධ කරන්න',
+  'Keep this main request': 'ප්‍රධාන ඉල්ලීම තෝරන්න',
+  'Choose main request': 'ප්‍රධාන ඉල්ලීම තෝරන්න',
+  'Merged into request #{id}': 'අංක {id} ප්‍රධාන ඉල්ලීමට සම්බන්ධ කර ඇත',
+  'Only merge the same person’s identical need. Original records and evidence are retained; quantities are not added.': 'එකම පුද්ගලයාගේ එකම අවශ්‍යතාව පමණක් සම්බන්ධ කරන්න. මුල් වාර්තා සහ සාක්ෂි රැකේ; ප්‍රමාණ එකතු නොකෙරේ.',
+  'I verified that both reports describe the same need, not two separate needs.': 'මෙම වාර්තා දෙක එකම අවශ්‍යතාව පිළිබඳ බව මම තහවුරු කළෙමි.',
+  'No matching open requests for the same person, crisis, type, quantity and unit.': 'එකම පුද්ගලයා, සිද්ධිය, වර්ගය, ප්‍රමාණය සහ ඒකකය ඇති විවෘත ඉල්ලීම් නොමැත.',
+  'Record delivery or shelter placement first. Resolve escalations and unfinished tasks before completion.': 'මුලින් සැපයුම් ලබාදීම හෝ නවාතැන් වෙන් කිරීම සටහන් කරන්න. ඉහළ මට්ටමේ සමාලෝචන සහ ඉතිරි වැඩ අවසන් කරන්න.',
+  'This closes the request. Finish or cancel active allocations and release shelter placements first.': 'මෙය ඉල්ලීම අවසන් කරයි. මුලින් ඉතිරි සම්පත් වැඩ අවසන් හෝ අවලංගු කර නවාතැන් වෙන් කිරීම් නිදහස් කරන්න.',
   'Supporting evidence': 'තහවුරු කිරීමේ ගොනු',
   'Photos and documents': 'ඡායාරූප සහ ලේඛන',
   'Hide evidence': 'ගොනු සඟවන්න',

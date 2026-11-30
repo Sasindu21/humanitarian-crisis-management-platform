@@ -1,6 +1,21 @@
 // Tamil translations keyed by English source text. Placeholders in {braces} must be kept.
 // Prepared for the coursework prototype; review by a native Tamil speaker is recommended before production use.
 export default {
+  'Current status': 'தற்போதைய நிலை',
+  'This case is closed.': 'இந்த வழக்கு மூடப்பட்டுள்ளது.',
+  'Action': 'செயல்',
+  'Start work': 'பணியைத் தொடங்கவும்',
+  'Complete case': 'வழக்கை நிறைவு செய்யவும்',
+  'Cancel case': 'வழக்கை ரத்து செய்யவும்',
+  'Merge confirmed duplicate': 'உறுதிப்படுத்திய நகலை இணைக்கவும்',
+  'Keep this main request': 'முதன்மைக் கோரிக்கையைத் தேர்ந்தெடுக்கவும்',
+  'Choose main request': 'முதன்மைக் கோரிக்கையைத் தேர்ந்தெடுக்கவும்',
+  'Merged into request #{id}': 'கோரிக்கை #{id} உடன் இணைக்கப்பட்டது',
+  'Only merge the same person’s identical need. Original records and evidence are retained; quantities are not added.': 'ஒரே நபரின் ஒரே தேவையை மட்டும் இணைக்கவும். அசல் பதிவுகளும் ஆதாரங்களும் பாதுகாக்கப்படும்; அளவுகள் சேர்க்கப்படாது.',
+  'I verified that both reports describe the same need, not two separate needs.': 'இரண்டு அறிக்கைகளும் ஒரே தேவையை விவரிக்கின்றன என்பதை உறுதிப்படுத்தினேன்.',
+  'No matching open requests for the same person, crisis, type, quantity and unit.': 'அதே நபர், நிகழ்வு, வகை, அளவு மற்றும் அலகுக்கான திறந்த கோரிக்கைகள் இல்லை.',
+  'Record delivery or shelter placement first. Resolve escalations and unfinished tasks before completion.': 'முதலில் விநியோகம் அல்லது தங்குமிட ஒதுக்கீட்டைப் பதிவு செய்யவும். மேல்நிலை மதிப்பாய்வையும் முடிக்காத பணிகளையும் முடிக்கவும்.',
+  'This closes the request. Finish or cancel active allocations and release shelter placements first.': 'இது கோரிக்கையை மூடும். முதலில் நடப்பு ஒதுக்கீடுகளை முடிக்கவும் அல்லது ரத்து செய்யவும்; தங்குமிடங்களை விடுவிக்கவும்.',
   'Supporting evidence': 'ஆதாரக் கோப்புகள்',
   'Photos and documents': 'புகைப்படங்கள் மற்றும் ஆவணங்கள்',
   'Hide evidence': 'ஆதாரங்களை மறைக்கவும்',

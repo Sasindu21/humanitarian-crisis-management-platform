@@ -48,15 +48,31 @@ For SQL Express, pass its instance name:
 .\START-WEBSITE.cmd -SqlServer '.\SQLEXPRESS'
 ```
 
-The launcher creates a local development JWT signing key outside the repository, sets development-only configuration, and disables SMTP delivery. Public registration creates a Viewer account. For local testing, the launcher supports an Admin bootstrap after you have registered a synthetic account: restart it with `.\START-WEBSITE.cmd -GrantAdminEmail 'registered-address@example.test'`. Use the Admin interface to grant other roles. Do not use this bootstrap procedure in production.
+The launcher creates a local development JWT signing key outside the repository and sets development-only configuration. SMTP is disabled by default. Public registration creates a Viewer account. For local testing, the launcher supports an Admin bootstrap after you have registered an account: restart it with `.\START-WEBSITE.cmd -GrantAdminEmail 'your-registered-address@example.test'`. Log out and sign in again to refresh roles. Use the Admin interface to grant other roles. Do not use this bootstrap procedure in production.
+
+### Gmail notifications and another team member's laptop
+
+Stop the running website before starting `.\START-WEBSITE-WITH-GMAIL.cmd`. This asks for the sending Gmail address and a Google app password in a hidden prompt, then starts the integrated website with SMTP enabled. It configures only that process; it does not commit credentials or persist them in the repository. Use the Gmail account that generated the app password. Ordinary startup disables email again.
+
+Recipients must register using an email address whose inbox they can access, enable **My profile > Email**, and save their profile. Updates are sent after supported staff actions such as assigning their request. Registering or saving preferences alone does not send a case update. SMTP configuration success is not delivery confirmation; verify receipt in the recipient's inbox and check the communication ledger when troubleshooting. A real assignment email for request #3 was received during the 26 November local verification.
+
+GitHub shares source code and migration files, not the development database, accounts, uploads, JWT signing key or Gmail app password. On another laptop, pull `feature/ai-testing` (or merge it through the team's reviewed process), install the prerequisites above, create the fixed database only if it does not already exist, and run the launcher. Use `-SqlServer '.\SQLEXPRESS'` consistently in database creation and startup when using SQL Express; the sample creation commands above use `localhost` for a default instance. Never replace a teammate's existing database or discard their uncommitted changes. Create separate test accounts and configure email on that computer if required.
+
+### Requests, evidence and case management
+
+Citizens can attach up to five JPG/PNG/PDF files of up to 5 MB each to an open submitted request through **Photos and documents**. Evidence is stored in SQL Server and downloaded through authenticated endpoints; it is not hosted as public static content. File signature checks do not provide antivirus scanning.
+
+Admin, Coordinator and CaseManager users can assign cases, escalate, start approved work, complete recorded assistance, or cancel cases through **Manage case**. Only Admin/Coordinator can resolve escalations. Completion refuses outstanding allocations/tasks and requires sufficient delivered supplies, active shelter placements or a completed rescue task. Cancelling a case does not silently return stock or release shelter occupancy: handle those operations first.
+
+Human-confirmed duplicate consolidation preserves both request records, assessments, history and evidence, marks the duplicate as cancelled with a link to its main case, and retains the higher priority and any active escalation on the main case. It does not sum the same need twice. Only the same requester/crisis/type/unit/quantity can be merged; operational records on the duplicate block consolidation. Different households' or different-sized needs remain separate.
 
 The launcher is deliberately fixed to the verified isolated database; it will reject other database names. To use a different fresh database, follow the guarded manual setup and EF migration instructions in [the operations guide](docs/HUMANAID-operations.md) and run the API directly with that database configuration.
 
 ## Configuration and database
 
-- EF Core migrations are the authoritative database setup mechanism. The repository includes eight ordered migrations, including the notification-outbox migration. The SQL file at [database/schema/HumanitarianCrisisDB_Schema.sql](database/schema/HumanitarianCrisisDB_Schema.sql) is a schema-only reference; it contains no migration-history rows or application records and must not be executed for setup.
+- EF Core migrations are the authoritative database setup mechanism. The launcher applies pending migrations, including case workflow, private evidence and merge links. The SQL file at [database/schema/HumanitarianCrisisDB_Schema.sql](database/schema/HumanitarianCrisisDB_Schema.sql) is a schema-only reference; it contains no migration-history rows or application records and must not be executed for setup.
 - A new database receives the Identity roles at startup. An Admin can import the verified nine provinces and 25 districts through the authorized import operation. No DS or GN division records are seeded.
-- The launcher disables password-reset email even if SMTP credentials are present in the environment or .NET User Secrets. SMTP has not been approved or tested with a live provider. See [password recovery and SMTP configuration](docs/PASSWORD-RECOVERY.md) for the exact keys and private setup instructions; do not enable live delivery without approval.
+- Default startup disables SMTP. The Gmail launcher enables it for the current run; `Start-Website.ps1 -EnableEmail` also preserves separately configured SMTP settings. See [password recovery and SMTP configuration](docs/PASSWORD-RECOVERY.md) for the exact keys and private setup instructions.
 - Store local development values in environment variables or .NET User Secrets, never in checked-in configuration. Do not add credentials, tokens, private exports, or database files to Git.
 - Vite development uses `http://localhost:5173` and proxies `/api` to the backend at `http://localhost:5083`. The integrated production-style launcher serves the frontend and API on port 5110.
 
@@ -64,7 +80,7 @@ For feature-specific setup and operational details, see the [operations guide](d
 
 ## Verification
 
-The [final test report](docs/FINAL-TEST-REPORT.md) records the full browser and isolated SQL Server verification performed on the preceding integration tip. On the current feature tip, the backend Release build passes with 0 warnings and 0 errors, backend tests pass 80/80, frontend lint and production build pass, frontend tests pass 22/22, the dependency audit reports 0 vulnerabilities, and EF Core reports no pending model changes. The report's external-service and operational limitations still apply.
+The [final test report](docs/FINAL-TEST-REPORT.md) records historical browser and isolated SQL Server verification; its old counts are not proof for subsequent changes. Current checks must be rerun after integration. Double-click `VERIFY-PROJECT.cmd` to run isolated backend tests, frontend lint/tests and a production build. Backend tests build in Debug so they do not overwrite the running Release executable, and write a TRX result to the Git-ignored `TestResults` folder. Live provider and SQL Server/browser workflow checks remain separate from these automated checks.
 
 Run the automated checks from the repository root:
 

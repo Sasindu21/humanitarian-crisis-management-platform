@@ -6,6 +6,18 @@
 
 ## Final integration status - 24 November 2026
 
+### Follow-up verification - 26 November 2026
+
+This section supersedes earlier limitations only where evidence is stated below. It is not a claim that every coursework requirement is complete.
+
+- Local map tiles loaded after the Leaflet request referrer policy was corrected; the user supplied a working-map screenshot.
+- Assignment, escalation and request timelines were exercised in the local website and confirmed through user screenshots.
+- Gmail SMTP delivered a real case-assignment update for request #3 to the requester's inbox. Credentials remain outside source control; other computers must configure their own sender.
+- Supporting JPG/PNG/PDF attachments have authenticated upload/download, size/count limits, duplicate-file checks and timeline entries. Signature checks are not antivirus scanning. Storage is in SQL Server; local browser upload verification remains pending.
+- The next update implements conservative human-confirmed duplicate consolidation and case transitions. Merge retains both original records, evidence and assessments; it does not add duplicate quantities. It is restricted to the same requester, crisis, type, unit and quantity, with operational-record safeguards. It does not merge different households' needs or migrate existing allocations.
+- Case completion requires recorded delivered supplies, enough active shelter placements, or a completed rescue task, and refuses unfinished allocations/tasks. A reason, role checks and audit records are required. These changes have isolated integration tests; installation and SQL Server/browser verification on the user's laptop remain pending.
+- Still outstanding: a full current requirements traceability review; professional dashboard/home/mobile design; current end-to-end allocation/shelter/volunteer/donation UAT; final academic report, diagrams and submission evidence. SMS delivery and external AI-provider integration have not been verified. Current AI rules must not be presented as a validated machine-learning model.
+
 This update records the latest available verification evidence.
 The original planning sections below are retained as the
 historical baseline from 18 November 2026.

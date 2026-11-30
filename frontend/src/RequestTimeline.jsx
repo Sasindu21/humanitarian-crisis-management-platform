@@ -15,6 +15,9 @@ const messages = {
     Assign: 'Assigned to a case staff member', Escalate: 'Escalated for coordinator attention',
     ResolveEscalation: 'Escalation review completed',
     EvidenceUploaded: 'Supporting evidence attached',
+    StartWork: 'Case work started', Complete: 'Assistance completed', Cancel: 'Case cancelled after staff review',
+    MergeDuplicate: 'Duplicate merged into the main request', DuplicateLinked: 'Duplicate request linked to this case',
+    related: 'Related request', merged: 'Merged into request',
   },
   si: {
     open: 'ප්‍රගතිය බලන්න', close: 'ප්‍රගතිය සඟවන්න', refresh: 'ප්‍රගතිය යාවත්කාලීන කරන්න',
@@ -27,6 +30,9 @@ const messages = {
     Assign: 'ඉල්ලීම නිලධාරියෙකුට පවරා ඇත', Escalate: 'සම්බන්ධීකරණ නිලධාරියා වෙත යොමු කර ඇත',
     ResolveEscalation: 'ඉහළ මට්ටමේ සමාලෝචනය අවසන්',
     EvidenceUploaded: 'තහවුරු කිරීමේ ගොනුවක් එක් කර ඇත',
+    StartWork: 'ඉල්ලීමේ වැඩ ආරම්භ කළා', Complete: 'සහාය ලබාදීම අවසන්', Cancel: 'නිලධාරී සමාලෝචනයෙන් පසු අවලංගු කළා',
+    MergeDuplicate: 'අනුපිටපත ප්‍රධාන ඉල්ලීමට සම්බන්ධ කළා', DuplicateLinked: 'මෙම ඉල්ලීමට අනුපිටපතක් සම්බන්ධ කළා',
+    related: 'සම්බන්ධිත ඉල්ලීම', merged: 'සම්බන්ධ කළ ප්‍රධාන ඉල්ලීම',
   },
   ta: {
     open: 'முன்னேற்றத்தைப் பார்க்கவும்', close: 'முன்னேற்றத்தை மறைக்கவும்', refresh: 'முன்னேற்றத்தைப் புதுப்பிக்கவும்',
@@ -39,6 +45,9 @@ const messages = {
     Assign: 'வழக்கு அலுவலரிடம் ஒப்படைக்கப்பட்டது', Escalate: 'ஒருங்கிணைப்பாளரின் கவனத்திற்கு அனுப்பப்பட்டது',
     ResolveEscalation: 'மேல்நிலை மதிப்பாய்வு முடிந்தது',
     EvidenceUploaded: 'ஆதாரக் கோப்பு இணைக்கப்பட்டது',
+    StartWork: 'வழக்குப் பணி தொடங்கியது', Complete: 'உதவி வழங்கல் முடிந்தது', Cancel: 'அலுவலர் மதிப்பாய்வின் பின் ரத்து செய்யப்பட்டது',
+    MergeDuplicate: 'நகல் முதன்மைக் கோரிக்கையுடன் இணைக்கப்பட்டது', DuplicateLinked: 'நகல் கோரிக்கை இந்த வழக்குடன் இணைக்கப்பட்டது',
+    related: 'தொடர்புடைய கோரிக்கை', merged: 'இணைக்கப்பட்ட முதன்மைக் கோரிக்கை',
   },
 }
 const dates = new Intl.DateTimeFormat('en-LK', {
@@ -83,12 +92,14 @@ function TimelineContent({ requestId, text }) {
       {failed && <p role="alert">{text.error}</p>}
       {!busy && !failed && result && <>
         <p>{text.current}: {t(result.currentStatus)}</p>
+        {result.mergedIntoRequestId && <p>{text.merged}: #{result.mergedIntoRequestId}</p>}
         {result.incomplete && <p role="status">{text.incomplete}</p>}
         <ol>{result.events.map((event) => (
           <li key={event.id}>
             <strong>{text[event.kind] || text.CaseUpdate}</strong>
             <time dateTime={event.occurredAt}>{dates.format(new Date(event.occurredAt))}</time>
             {event.detail && <p>{t(event.detail)}</p>}
+            {event.relatedRequestId && <p>{text.related}: #{event.relatedRequestId}</p>}
             {event.actorId && <small>{text.actor}: {event.actorId}</small>}
           </li>
         ))}</ol>

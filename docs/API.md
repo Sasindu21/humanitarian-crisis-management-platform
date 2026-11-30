@@ -12,6 +12,24 @@ The backend is an ASP.NET Core Web API (.NET 10) over SQL Server. Every operatio
 
 ## Authentication
 
+### Follow-up request workflow endpoints
+
+The generated endpoint collection may predate these follow-up operations; refresh it from the running Development OpenAPI document after integration.
+
+| Method | Route | Access / purpose |
+|---|---|---|
+| GET | `/api/emergency-requests/{id}/timeline` | Owner or case reader; staff-only notes and actor IDs are redacted for citizens |
+| GET / POST | `/api/emergency-requests/{id}/evidence` | Private attachment metadata / upload; uploads restricted to owner or case managers |
+| GET | `/api/emergency-requests/{requestId}/evidence/{id}` | Owner or case reader; authenticated attachment download |
+| GET | `/api/case-workflow` | Case roles; assignment and escalation filter metadata |
+| GET | `/api/case-workflow/staff` | Case roles; eligible staff directory |
+| GET / POST | `/api/case-workflow/{id}` | Case roles; load version / assign or escalate with a reason |
+| GET | `/api/case-workflow/{id}/merge-candidates` | Case roles; possible same-owner, same-need open requests; not an automatic duplicate decision |
+| POST | `/api/case-workflow/{id}/merge` | Case roles; confirmed duplicate, both versions and reason required |
+| POST | `/api/case-workflow/{id}/transition` | Case roles; StartWork, Complete or Cancel with version and reason |
+
+Stale versions return HTTP 409. Read the current workflow state before retrying. Completion requires recorded delivery/placement/task evidence; uploading a photo alone is not proof of fulfilment. Duplicate consolidation preserves original records and does not transfer evidence or increase quantities. External case notices contain general progress text rather than internal staff reasons.
+
 1. `POST /api/auth/register` creates an Affected Person / Citizen account (role `Viewer`). Public
    registration can never grant another role.
 2. `POST /api/auth/login` returns `accessToken` (JWT, 60 minutes) and the user's roles.

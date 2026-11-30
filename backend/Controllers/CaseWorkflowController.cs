@@ -35,7 +35,7 @@ public sealed class CaseWorkflowController(ApplicationDbContext db) : Controller
     {
         var request = await db.EmergencyRequests.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id, ct);
         if (request is null) return NotFound();
-        return Ok(new { request.AssignedCaseWorkerId, request.IsEscalated, request.Version, request.Status });
+        return Ok(new { request.AssignedCaseWorkerId, request.IsEscalated, request.Version, request.Status, request.MergedIntoRequestId });
     }
 
     [HttpPost("{id:int}")]

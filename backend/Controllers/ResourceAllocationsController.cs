@@ -108,9 +108,19 @@ public sealed class ResourceAllocationsController(ApplicationDbContext db) : Con
             {
                 var delivered = await db.ResourceAllocations.Where(row => row.EmergencyRequestId == request.Id
                     && row.Status == "Delivered").SumAsync(row => row.QuantityAllocated, ct);
-                if (delivered >= request.QuantityRequested)
+                if (delivered >= request.QuantityRequested && !request.IsEscalated
+                    && !await db.VolunteerAssignments.AnyAsync(row => row.EmergencyRequestId == request.Id
+                        && row.CompletedAt == null && row.Status != "Completed"
+                        && row.Status != "Cancelled" && row.Status != "Declined", ct))
                 {
                     request.Status = "Fulfilled";
+                    db.CaseWorkflowEvents.Add(new CaseWorkflowEvent
+                    {
+                        EmergencyRequestId = request.Id, Action = "Complete", ActorId = User.ActorId(),
+                        Note = "Recorded delivered allocations fulfil the requested quantity.",
+                        OccurredAt = DateTimeOffset.UtcNow
+                    });
+                    CaseNotices.Add(db, request, "Your assistance request has been completed. You can now provide feedback.");
                     await db.SaveChangesAsync(ct);
                 }
             }

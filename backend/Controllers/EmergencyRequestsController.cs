@@ -72,11 +72,10 @@ public class EmergencyRequestsController : ControllerBase
                 Longitude = r.Longitude,
                 Priority = r.Priority,
                 Status = r.Status,
+                // One assessment per request is enforced by the database's unique index.
                 AiReviewState = _context.TriageRecommendations
                     .Where(assessment =>
                         assessment.EmergencyRequestId == r.Id)
-                    .OrderByDescending(assessment => assessment.CreatedAt)
-                    .ThenByDescending(assessment => assessment.Id)
                     .Select(assessment => assessment.State)
                     .FirstOrDefault() ?? "NotAssessed",
                 RequestedAt = r.RequestedAt
@@ -116,8 +115,6 @@ public class EmergencyRequestsController : ControllerBase
                 AiReviewState = _context.TriageRecommendations
                     .Where(assessment =>
                         assessment.EmergencyRequestId == r.Id)
-                    .OrderByDescending(assessment => assessment.CreatedAt)
-                    .ThenByDescending(assessment => assessment.Id)
                     .Select(assessment => assessment.State)
                     .FirstOrDefault() ?? "NotAssessed",
                 RequestedAt = r.RequestedAt
@@ -248,6 +245,7 @@ public class EmergencyRequestsController : ControllerBase
             .AnyAsync(a => a.EmergencyRequestId == id);
 
         if (hasAllocations ||
+            await _context.EmergencyRequests.AnyAsync(row => row.MergedIntoRequestId == id) ||
             await _context.RequestEvidence.AnyAsync(row => row.EmergencyRequestId == id) ||
             await _context.CaseWorkflowEvents.AnyAsync(row => row.EmergencyRequestId == id) ||
             await _context.TriageRecommendations

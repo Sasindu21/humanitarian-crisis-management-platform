@@ -13,6 +13,7 @@ public class EmergencyRequest
     public bool IsEscalated { get; set; }
     public DateTimeOffset? CaseWorkflowUpdatedAt { get; set; }
     public DateTimeOffset? EvidenceUpdatedAt { get; set; }
+    public int? MergedIntoRequestId { get; set; }
 
     [StringLength(450)]
     public string? RequesterUserId { get; set; }

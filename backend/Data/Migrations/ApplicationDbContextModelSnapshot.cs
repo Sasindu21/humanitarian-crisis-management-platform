@@ -224,6 +224,9 @@ namespace HumanitarianCrisis.Api.Data.Migrations
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<int?>("RelatedRequestId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("EmergencyRequestId", "Id");
@@ -852,6 +855,9 @@ namespace HumanitarianCrisis.Api.Data.Migrations
                     b.Property<double?>("Longitude")
                         .HasColumnType("float");
 
+                    b.Property<int?>("MergedIntoRequestId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -894,6 +900,8 @@ namespace HumanitarianCrisis.Api.Data.Migrations
                     b.HasIndex("CrisisReportId");
 
                     b.HasIndex("GNDivisionId");
+
+                    b.HasIndex("MergedIntoRequestId");
 
                     b.HasIndex("RequesterUserId");
 
@@ -1856,6 +1864,11 @@ namespace HumanitarianCrisis.Api.Data.Migrations
                     b.HasOne("HumanitarianCrisis.Api.Models.GNDivision", "GNDivision")
                         .WithMany()
                         .HasForeignKey("GNDivisionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("HumanitarianCrisis.Api.Models.EmergencyRequest", null)
+                        .WithMany()
+                        .HasForeignKey("MergedIntoRequestId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("HumanitarianCrisis.Api.Models.ApplicationUser", null)

@@ -69,6 +69,10 @@ public class ApplicationDbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<EmergencyRequest>()
+            .HasOne<EmergencyRequest>().WithMany().HasForeignKey(row => row.MergedIntoRequestId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<RequestEvidence>()
             .HasOne(row => row.EmergencyRequest).WithMany().OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<RequestEvidence>()

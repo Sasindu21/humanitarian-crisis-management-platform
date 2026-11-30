@@ -225,6 +225,8 @@ public sealed class TriageController(
 
         var recommendation = await triage.FindForReviewAsync(id, cancellationToken);
         if (recommendation is null) return NotFound();
+        if (recommendation.EmergencyRequest.Status != "Pending")
+            return Conflict(new { message = "Only pending requests can receive a triage decision. This request may have been closed or merged." });
         if (recommendation.State is not ("Pending" or "Deferred"))
             return Conflict(new { message = "A final decision has already been recorded." });
 

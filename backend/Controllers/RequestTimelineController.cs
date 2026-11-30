@@ -20,7 +20,7 @@ public sealed class RequestTimelineController(ApplicationDbContext db) : Control
         var owner = User.ActorId();
         var request = await db.EmergencyRequests.AsNoTracking()
             .Where(row => row.Id == id && (staff || row.RequesterUserId == owner))
-            .Select(row => new { row.Id, row.Status, row.RequestedAt, row.RequesterUserId })
+            .Select(row => new { row.Id, row.Status, row.RequestedAt, row.RequesterUserId, row.MergedIntoRequestId })
             .SingleOrDefaultAsync(cancellationToken);
         if (request is null) return NotFound();
 
@@ -46,7 +46,7 @@ public sealed class RequestTimelineController(ApplicationDbContext db) : Control
             .Where(row => row.EmergencyRequestId == id).ToListAsync(cancellationToken);
         foreach (var update in workflow)
             events.Add(new($"workflow:{update.Id}", update.Action, update.OccurredAt,
-                staff ? update.Note : null, staff ? update.ActorId : null));
+                staff ? update.Note : null, staff ? update.ActorId : null, update.RelatedRequestId));
 
         var evidence = await db.RequestEvidence.AsNoTracking().Where(row => row.EmergencyRequestId == id)
             .Select(row => new { row.Id, row.FileName, row.UploadedAt, row.UploadedBy }).ToListAsync(cancellationToken);
@@ -85,11 +85,12 @@ public sealed class RequestTimelineController(ApplicationDbContext db) : Control
         {
             requestId = id,
             currentStatus = request.Status,
+            request.MergedIntoRequestId,
             incomplete,
             events = events.OrderBy(row => row.OccurredAt).ThenBy(row => row.Id).ToArray()
         });
     }
 
     private sealed record TimelineEvent(
-        string Id, string Kind, DateTimeOffset OccurredAt, string? Detail, string? ActorId);
+        string Id, string Kind, DateTimeOffset OccurredAt, string? Detail, string? ActorId, int? RelatedRequestId = null);
 }

@@ -319,7 +319,10 @@ export default function RequestsPage({ crisisReports = [], canCoordinate = true 
                   {canCoordinate && <>
                     {workflow.find((row) => row.id === request.id)?.isEscalated &&
                       <p className="pill critical">{t('Escalated — coordinator attention required')}</p>}
-                    <CaseWorkflow requestId={request.id} onUpdated={() => setWorkflowReload((value) => value + 1)} />
+                    <CaseWorkflow requestId={request.id} onUpdated={() => {
+                      setWorkflowReload((value) => value + 1)
+                      setReloadCount((value) => value + 1)
+                    }} />
                   </>}
                   {!canCoordinate && request.status === 'Fulfilled' && <FeedbackForm requestId={request.id} />}</td>
                 <td>{t(request.requestType)}</td>

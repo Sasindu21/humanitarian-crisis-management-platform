@@ -6,6 +6,7 @@ public sealed class CaseWorkflowEvent
 {
     public int Id { get; set; }
     public int EmergencyRequestId { get; set; }
+    public int? RelatedRequestId { get; set; }
     public EmergencyRequest EmergencyRequest { get; set; } = null!;
     [MaxLength(20)] public string Action { get; set; } = "";
     [MaxLength(500)] public string Note { get; set; } = "";
