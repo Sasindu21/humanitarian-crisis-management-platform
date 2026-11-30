@@ -21,6 +21,6 @@ The implementation illustrates why loading, error and empty states must be disti
 ## References
 - [Member 1 frontend report](MEMBER-1-FRONTEND-REPORT.md)
 - [Member 1 checklist](MEMBER-1-FRONTEND-CHECKLIST.md)
-- [Final integration report](FINAL-INTEGRATION-REPORT.md) (main branch)
+- [Final integration report](https://github.com/Sasindu21/humanitarian-crisis-management-platform/blob/main/docs/FINAL-INTEGRATION-REPORT.md) (main branch)
 - [Architecture](ARCHITECTURE.md)
 - [Evidence index](MEMBER-1-EVIDENCE-INDEX.md)

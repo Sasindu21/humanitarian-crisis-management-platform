@@ -3,6 +3,9 @@
 ## Remote comparison
 Compared main 778c819aaacea63eb545747866e072d2716a1ec6, feature/frontend c87ad02743d91d1522fb461266d3afe3d450571f, and merge base 9ec9b47b0b8289f00a18ce60b33c22b9053cecb0 using Git tree blob identifiers. No deleted or missing paths among the 22 PR #19 changed files. At the inspected heads the branch was 11 ahead and 10 behind, PR #19 open/non-draft/not merged/not mergeable; PR #21 merged. These counts are a historical snapshot.
 
+## 30 November current head
+The latest remote feature/frontend head was verified as b3ca8ad8cc4d9e4779d33b7b95212845d6cd904b. It is synchronized with origin/feature/frontend and has a clean worktree. This documentation-only commit is present after the earlier c87ad027 comparison snapshot and does not add application-code changes.
+
 ### Identical (17)
 - frontend/src/App.css, App.jsx, LandingPage.css, OperationsTheme.css, RequestsPage.css, RequestsPage.jsx, colorContrast.js, crisisReportSelection.js, index.css
 - frontend/test/colorContrast.test.js and crisisReportSelection.test.js
