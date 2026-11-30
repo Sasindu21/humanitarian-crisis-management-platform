@@ -161,14 +161,14 @@ All AI features are deterministic rules and statistics behind Strategy interface
 | Requirement | Evidence | Status |
 |---|---|---|
 | Role-based UIs | Menus match permissions for all 10 roles (browser E2E) | Done |
-| Responsive (desktop, tablet, mobile) | No horizontal overflow at 375, 768 and 1440 px; the mobile menu opens | Done |
+| Responsive (desktop, tablet, mobile) | No horizontal overflow at 320, 360, 375, 390, 412, 430, 768, 1024, 1366, 1440 and 1920 px; the mobile menu opens with `aria-expanded` at every mobile width | Done |
 | Client-side validation, secure authentication, error feedback | Form constraints, evidence pre-checks, problem details | Done |
 | Accessible interfaces | Labels, skip link, focus styles, reduced motion; axe-core WCAG A/AA scan of every page: 0 violations | Partial: automated only, no formal WCAG audit |
 | Dashboard visualisations | Analytics dashboard, statistics, briefings | Done |
 | Paging, filtering, sorting, search at scale | `GET /api/emergency-requests/search` (server-side), staff requests screen | Done |
 | Usability testing and evidence-based improvements | — | Report (needs real participants) |
 | OOP, design patterns, Swagger/OpenAPI | [DESIGN-PATTERNS.md](DESIGN-PATTERNS.md); `/swagger` | Done |
-| Unit, integration and UAT testing | 204 backend, 43 frontend, 173 E2E checks (see [FINAL-TEST-REPORT.md](FINAL-TEST-REPORT.md)) | Done |
+| Unit, integration and UAT testing | Final integration: 232/232 backend tests, 55/55 frontend tests and 260/260 executed SQL Server/browser E2E checks; 4 blocked and 4 not tested are retained as limitations (see [FINAL-TEST-REPORT.md](FINAL-TEST-REPORT.md)) | Done |
 | UAT: submit → review → AI recommendation → approve/override → allocate resource/shelter → notify → complete and audit | `tests/e2e` follows exactly this flow on SQL Server | Done |
 
 ## 5. Deliverables (prototype)

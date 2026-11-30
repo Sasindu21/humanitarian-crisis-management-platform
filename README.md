@@ -54,7 +54,7 @@ The launcher is deliberately fixed to the verified database; it will reject othe
 
 ## Configuration and database
 
-- EF Core migrations are the authoritative database setup mechanism. The repository includes twelve ordered, additive migrations (latest: `AddAccountStatusAuditCrisisAreasAndOfflineRequests`). The SQL file at [database/schema/HumanitarianCrisisDB_Schema.sql](database/schema/HumanitarianCrisisDB_Schema.sql) is a schema-only reference; it contains no migration-history rows or application records and must not be executed for setup.
+- EF Core migrations are the authoritative database setup mechanism. The repository includes 15 ordered, additive migrations (latest: `CorrectMannarSinhalaName`). The SQL file at [database/schema/HumanitarianCrisisDB_Schema.sql](database/schema/HumanitarianCrisisDB_Schema.sql) is a schema-only reference; it contains no migration-history rows or application records and must not be executed for setup.
 - A new database receives the Identity roles at startup. An Admin imports the nine provinces and 25 districts, then the 339 DS and 13,978 GN divisions (Survey Department COD-AB v03), through the authorized import operations in **Location directory**. Nothing is seeded automatically.
 - The launcher disables password-reset email even if SMTP credentials are present in the environment or .NET User Secrets. SMTP has not been approved or tested with a live provider. See [password recovery and SMTP configuration](docs/PASSWORD-RECOVERY.md) for the exact keys and private setup instructions; do not enable live delivery without approval.
 - Store local development values in environment variables or .NET User Secrets, never in checked-in configuration. Do not add credentials, tokens, private exports, or database files to Git.
@@ -101,6 +101,7 @@ No credentials are committed. To demonstrate every role on your own machine:
 | Security | [docs/SECURITY.md](docs/SECURITY.md) |
 | Testing and results | [docs/TESTING.md](docs/TESTING.md), [docs/FINAL-TEST-REPORT.md](docs/FINAL-TEST-REPORT.md) |
 | Final integration (IsumDilhara's repository) and change summary | [docs/FINAL-INTEGRATION-REPORT.md](docs/FINAL-INTEGRATION-REPORT.md) |
+| Member 1 contribution, demonstration, presentation and evidence | [docs/MEMBER-1-INDIVIDUAL-CONTRIBUTION.md](docs/MEMBER-1-INDIVIDUAL-CONTRIBUTION.md), [docs/MEMBER-1-DEMO-GUIDE.md](docs/MEMBER-1-DEMO-GUIDE.md), [docs/MEMBER-1-PRESENTATION.md](docs/MEMBER-1-PRESENTATION.md), [docs/MEMBER-1-EVIDENCE-INDEX.md](docs/MEMBER-1-EVIDENCE-INDEX.md) |
 | Runtime stability and performance | [docs/RUNTIME-STABILITY.md](docs/RUNTIME-STABILITY.md) |
 | Deployment, hosting, backups, providers | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [deploy/](deploy) |
 | Troubleshooting | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
