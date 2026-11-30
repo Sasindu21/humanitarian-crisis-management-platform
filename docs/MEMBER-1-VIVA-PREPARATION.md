@@ -45,4 +45,4 @@ Practice in your own words; distinguish individual work from team modules. Answe
 41. **Why use synthetic data?** To avoid exposing real people or triggering actual emergency notifications.
 42. **What would you improve next?** Complete human acceptance checks and review any actual defects found, rather than duplicate existing functionality.
 
-Sources: [frontend report](MEMBER-1-FRONTEND-REPORT.md), [architecture](ARCHITECTURE.md), [API](API.md), [final reconciliation](MEMBER-1-FINAL-RECONCILIATION.md). 
+Sources: [frontend report](MEMBER-1-FRONTEND-REPORT.md), [architecture](ARCHITECTURE.md), [API](API.md), [final reconciliation](MEMBER-1-FINAL-RECONCILIATION.md).
