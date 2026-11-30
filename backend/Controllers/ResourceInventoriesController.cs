@@ -5,7 +5,6 @@ using HumanitarianCrisis.Api.Models;
 using HumanitarianCrisis.Api.Operations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace HumanitarianCrisis.Api.Controllers;
@@ -318,8 +317,7 @@ public class ResourceInventoriesController : ControllerBase
 
     private static bool IsForeignKeyViolation(DbUpdateException ex)
     {
-        return ex.InnerException is SqlException sql
-            && sql.Number == 547;
+        return SqlErrors.IsForeignKeyViolation(ex);
     }
 
     private static bool HasInvalidCoordinates(ResourceInventoryRequest request)

@@ -5,7 +5,6 @@ using HumanitarianCrisis.Api.Models;
 using HumanitarianCrisis.Api.Operations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace HumanitarianCrisis.Api.Controllers;
@@ -237,14 +236,12 @@ public class ResourceTypesController : ControllerBase
 
     private static bool IsUniqueViolation(DbUpdateException ex)
     {
-        return ex.InnerException is SqlException sql
-            && (sql.Number == 2601 || sql.Number == 2627);
+        return SqlErrors.IsUniqueViolation(ex);
     }
 
     private static bool IsForeignKeyViolation(DbUpdateException ex)
     {
-        return ex.InnerException is SqlException sql
-            && sql.Number == 547;
+        return SqlErrors.IsForeignKeyViolation(ex);
     }
 }
 

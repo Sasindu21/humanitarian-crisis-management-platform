@@ -5,7 +5,6 @@ using HumanitarianCrisis.Api.Models;
 using HumanitarianCrisis.Api.Operations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace HumanitarianCrisis.Api.Controllers;
@@ -144,7 +143,7 @@ public sealed class ResourceAllocationsController(ApplicationDbContext db, Resou
             await transaction.CommitAsync(ct);
             return NoContent();
         }
-        catch (Exception ex) when (SqlErrors.Number(ex) == 8115)
+        catch (Exception ex) when (SqlErrors.IsArithmeticOverflow(ex))
         {
             return Conflict(new { message = "The stock record changed or cannot hold this quantity. Refresh before retrying." });
         }
